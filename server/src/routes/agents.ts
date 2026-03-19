@@ -1,5 +1,6 @@
 import { Router, type Request } from "express";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Db } from "@paperclipai/db";
 import { agents as agentsTable, companies, heartbeatRuns } from "@paperclipai/db";
@@ -636,6 +637,68 @@ export function agentRoutes(db: Db) {
     }
     await assertCanReadConfigurations(req, agent.companyId);
     res.json(redactAgentConfiguration(agent));
+  });
+
+  router.get("/agents/:id/workspace-files", async (req, res) => {
+    const id = await normalizeAgentReference(req, req.params.id as string);
+    const agent = await svc.getById(id);
+    if (!agent) {
+      res.status(404).json({ error: "Agent not found" });
+      return;
+    }
+    assertCompanyAccess(req, agent.companyId);
+
+    const result: Record<string, string | null> = {
+      heartbeat: null,
+      soul: null,
+      tools: null,
+      agents: null,
+    };
+
+    const adapterConfig = asRecord(agent.adapterConfig) ?? {};
+    const pathKey = DEFAULT_INSTRUCTIONS_PATH_KEYS[agent.adapterType ?? ""];
+    const rawPath = asNonEmptyString(adapterConfig[pathKey ?? ""]);
+    if (!rawPath) {
+      res.json(result);
+      return;
+    }
+
+    const resolvedPath = path.isAbsolute(rawPath)
+      ? rawPath
+      : asNonEmptyString(adapterConfig.cwd)
+        ? path.resolve(adapterConfig.cwd as string, rawPath)
+        : null;
+    if (!resolvedPath) {
+      res.json(result);
+      return;
+    }
+
+    const dir = path.dirname(resolvedPath);
+    const MAX_FILE_SIZE = 64 * 1024;
+    const fileNames: Record<string, string> = {
+      heartbeat: "HEARTBEAT.md",
+      soul: "SOUL.md",
+      tools: "TOOLS.md",
+      agents: "AGENTS.md",
+    };
+
+    await Promise.all(
+      Object.entries(fileNames).map(async ([key, fileName]) => {
+        try {
+          const filePath = path.join(dir, fileName);
+          const stat = await fs.stat(filePath);
+          if (stat.size > MAX_FILE_SIZE) {
+            result[key] = `*File too large (${Math.round(stat.size / 1024)}KB, max 64KB)*`;
+            return;
+          }
+          result[key] = await fs.readFile(filePath, "utf-8");
+        } catch {
+          // File doesn't exist or not readable -- leave as null
+        }
+      }),
+    );
+
+    res.json(result);
   });
 
   router.get("/agents/:id/config-revisions", async (req, res) => {
