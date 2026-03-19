@@ -1,4 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { parse as parseEnvFileContents } from "dotenv";
+import { resolvePaperclipEnvPath } from "./paths.js";
 
 interface JwtHeader {
   alg: string;
@@ -18,6 +21,12 @@ export interface LocalAgentJwtClaims {
 }
 
 const JWT_ALGORITHM = "HS256";
+const JWT_ENV_KEYS = [
+  "PAPERCLIP_AGENT_JWT_SECRET",
+  "PAPERCLIP_AGENT_JWT_TTL_SECONDS",
+  "PAPERCLIP_AGENT_JWT_ISSUER",
+  "PAPERCLIP_AGENT_JWT_AUDIENCE",
+] as const;
 
 function parseNumber(value: string | undefined, fallback: number) {
   const parsed = Number(value);
@@ -25,15 +34,44 @@ function parseNumber(value: string | undefined, fallback: number) {
   return Math.floor(parsed);
 }
 
+function readTrimmedEnvValue(key: (typeof JWT_ENV_KEYS)[number]) {
+  const raw = process.env[key];
+  return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
+}
+
+function maybeLoadJwtConfigFromEnvFile() {
+  const envFilePath = resolvePaperclipEnvPath();
+  if (!existsSync(envFilePath)) return;
+
+  let parsed: Record<string, string>;
+  try {
+    parsed = parseEnvFileContents(readFileSync(envFilePath, "utf8"));
+  } catch {
+    return;
+  }
+
+  for (const key of JWT_ENV_KEYS) {
+    if (readTrimmedEnvValue(key)) continue;
+    const next = parsed[key];
+    if (typeof next === "string" && next.trim().length > 0) {
+      process.env[key] = next.trim();
+    }
+  }
+}
+
 function jwtConfig() {
-  const secret = process.env.PAPERCLIP_AGENT_JWT_SECRET;
+  let secret = readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_SECRET");
+  if (!secret) {
+    maybeLoadJwtConfigFromEnvFile();
+    secret = readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_SECRET");
+  }
   if (!secret) return null;
 
   return {
     secret,
-    ttlSeconds: parseNumber(process.env.PAPERCLIP_AGENT_JWT_TTL_SECONDS, 60 * 60 * 48),
-    issuer: process.env.PAPERCLIP_AGENT_JWT_ISSUER ?? "paperclip",
-    audience: process.env.PAPERCLIP_AGENT_JWT_AUDIENCE ?? "paperclip-api",
+    ttlSeconds: parseNumber(readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_TTL_SECONDS") ?? undefined, 60 * 60 * 48),
+    issuer: readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_ISSUER") ?? "paperclip",
+    audience: readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_AUDIENCE") ?? "paperclip-api",
   };
 }
 
