@@ -27,6 +27,7 @@ import { loadConfig } from "./config.js";
 import { logger } from "./middleware/logger.js";
 import { setupLiveEventsWebSocketServer } from "./realtime/live-events-ws.js";
 import { heartbeatService, reconcilePersistedRuntimeServicesOnStartup } from "./services/index.js";
+import { reapOrphanedProcesses } from "./services/pid-tracker.js";
 import { createStorageServiceFromConfig } from "./storage/index.js";
 import { printStartupBanner } from "./startup-banner.js";
 import { getBoardClaimWarningUrl, initializeBoardClaimChallenge } from "./board-claim.js";
@@ -527,14 +528,25 @@ export async function startServer(): Promise<StartedServer> {
   if (config.heartbeatSchedulerEnabled) {
     const heartbeat = heartbeatService(db as any);
   
-    // Reap orphaned running runs at startup while in-memory execution state is empty,
-    // then resume any persisted queued runs that were waiting on the previous process.
-    void heartbeat
-      .reapOrphanedRuns()
-      .then(() => heartbeat.resumeQueuedRuns())
-      .catch((err) => {
-        logger.error({ err }, "startup heartbeat recovery failed");
-      });
+    const orphanReapStaleThresholdMs = 5 * 60 * 1000;
+
+    // Kill any child processes orphaned by a previous server instance.
+    // PIDs are persisted to disk by the pid-tracker module, so we can
+    // safely identify and terminate them even after a crash/restart.
+    void reapOrphanedProcesses().catch((err) => {
+      logger.error({ err }, "startup reap of orphaned OS processes failed");
+    });
+
+    // Reap both queued AND running DB rows on startup. Process ownership
+    // is now tracked on disk (running-pids.json), so a fresh server can
+    // safely infer that untracked running rows are orphans.
+    void heartbeat.reapOrphanedRuns({
+      staleThresholdMs: orphanReapStaleThresholdMs,
+      includeRunning: true,
+    }).catch((err) => {
+      logger.error({ err }, "startup reap of orphaned heartbeat runs failed");
+    });
+
     setInterval(() => {
       void heartbeat
         .tickTimers(new Date())
