@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
 import { agentsApi, type OrgNode } from "../api/agents";
+import { issuesApi } from "../api/issues";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
@@ -10,14 +11,28 @@ import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { AgentIcon } from "../components/AgentIconPicker";
 import { Network } from "lucide-react";
-import { AGENT_ROLE_LABELS, type Agent } from "@paperclipai/shared";
+import { AGENT_ROLE_LABELS, type Agent, type Issue } from "@paperclipai/shared";
 
 // Layout constants
 const CARD_W = 200;
-const CARD_H = 100;
+const CARD_H = 140;
 const GAP_X = 32;
 const GAP_Y = 80;
 const PADDING = 60;
+
+/** Format a date as relative time (e.g. "3m ago", "2h ago") */
+function relativeTime(date: Date | string | null): string | null {
+  if (!date) return null;
+  const d = typeof date === "string" ? new Date(date) : date;
+  const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d ago`;
+}
 
 // ── Tree layout types ───────────────────────────────────────────────────
 
@@ -155,11 +170,30 @@ export function OrgChart() {
     enabled: !!selectedCompanyId,
   });
 
+  // Fetch in-progress issues to show current task per agent
+  const { data: inProgressIssues } = useQuery({
+    queryKey: ["issues", selectedCompanyId!, "status", "in_progress"] as const,
+    queryFn: () => issuesApi.list(selectedCompanyId!, { status: "in_progress" }),
+    enabled: !!selectedCompanyId,
+    refetchInterval: 15_000,
+  });
+
   const agentMap = useMemo(() => {
     const m = new Map<string, Agent>();
     for (const a of agents ?? []) m.set(a.id, a);
     return m;
   }, [agents]);
+
+  // Map agent ID -> their current in-progress issue
+  const agentCurrentIssue = useMemo(() => {
+    const m = new Map<string, Issue>();
+    for (const issue of inProgressIssues ?? []) {
+      if (issue.assigneeAgentId && !m.has(issue.assigneeAgentId)) {
+        m.set(issue.assigneeAgentId, issue);
+      }
+    }
+    return m;
+  }, [inProgressIssues]);
 
   useEffect(() => {
     setBreadcrumbs([{ label: "Org Chart" }]);
@@ -269,7 +303,7 @@ export function OrgChart() {
   return (
     <div
       ref={containerRef}
-      className="w-full h-[calc(100dvh-6rem)] overflow-hidden relative bg-muted/20 border border-border rounded-lg"
+      className="w-full h-[calc(100vh-4rem)] overflow-hidden relative bg-muted/20 border border-border rounded-lg"
       style={{ cursor: dragging ? "grabbing" : "grab" }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -374,6 +408,12 @@ export function OrgChart() {
         {allNodes.map((node) => {
           const agent = agentMap.get(node.id);
           const dotColor = statusDotColor[node.status] ?? defaultDotColor;
+          const currentIssue = agentCurrentIssue.get(node.id);
+          const heartbeatAgo = agent ? relativeTime(agent.lastHeartbeatAt) : null;
+          const hasBudget = agent && agent.budgetMonthlyCents > 0;
+          const budgetPct = hasBudget
+            ? Math.min(100, Math.round((agent.spentMonthlyCents / agent.budgetMonthlyCents) * 100))
+            : 0;
 
           return (
             <div
@@ -388,7 +428,7 @@ export function OrgChart() {
               }}
               onClick={() => navigate(agent ? agentUrl(agent) : `/agents/${node.id}`)}
             >
-              <div className="flex items-center px-4 py-3 gap-3">
+              <div className="flex items-center px-4 py-2.5 gap-3">
                 {/* Agent icon + status dot */}
                 <div className="relative shrink-0">
                   <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center">
@@ -399,7 +439,7 @@ export function OrgChart() {
                     style={{ backgroundColor: dotColor }}
                   />
                 </div>
-                {/* Name + role + adapter type */}
+                {/* Name + role + adapter */}
                 <div className="flex flex-col items-start min-w-0 flex-1">
                   <span className="text-sm font-semibold text-foreground leading-tight">
                     {node.name}
@@ -408,12 +448,43 @@ export function OrgChart() {
                     {agent?.title ?? roleLabel(node.role)}
                   </span>
                   {agent && (
-                    <span className="text-[10px] text-muted-foreground/60 font-mono leading-tight mt-1">
+                    <span className="text-[10px] text-muted-foreground/60 font-mono leading-tight mt-0.5">
                       {adapterLabels[agent.adapterType] ?? agent.adapterType}
+                      {heartbeatAgo && <> · {heartbeatAgo}</>}
                     </span>
                   )}
                 </div>
               </div>
+              {/* Current task */}
+              {currentIssue && (
+                <div className="px-4 pb-1">
+                  <div className="flex items-center gap-1.5 text-[10px] leading-tight">
+                    <span className="font-mono text-cyan-400 shrink-0">
+                      {currentIssue.identifier ?? currentIssue.id.slice(0, 8)}
+                    </span>
+                    <span className="text-muted-foreground truncate">
+                      {currentIssue.title}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {/* Budget bar */}
+              {hasBudget && (
+                <div className="px-4 pb-2 pt-1">
+                  <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${budgetPct}%`,
+                        backgroundColor: budgetPct > 90 ? "#f87171" : budgetPct > 70 ? "#facc15" : "#4ade80",
+                      }}
+                    />
+                  </div>
+                  <div className="text-[9px] text-muted-foreground/60 mt-0.5 text-right">
+                    ${(agent.spentMonthlyCents / 100).toFixed(0)} / ${(agent.budgetMonthlyCents / 100).toFixed(0)}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
