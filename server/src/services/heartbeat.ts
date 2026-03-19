@@ -14,6 +14,7 @@ import {
   heartbeatRuns,
   issues,
   projects,
+  platformSettings,
   projectWorkspaces,
 } from "@paperclipai/db";
 import { conflict, notFound } from "../errors.js";
@@ -1346,6 +1347,91 @@ export function heartbeatService(db: Db) {
     return Number(count ?? 0);
   }
 
+  function simpleHash(str: string): number {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash);
+  }
+
+  function isWithinWorkingHours(
+    now: Date,
+    startHHMM: string,
+    endHHMM: string,
+    timezone: string,
+    offsetMinutes: number,
+    agentId: string,
+  ): boolean {
+    if (!startHHMM || !endHHMM) return true;
+    const startParts = startHHMM.split(":").map(Number);
+    const endParts = endHHMM.split(":").map(Number);
+    if (startParts.length < 2 || endParts.length < 2) return true;
+    const startMinutes = (startParts[0] ?? 0) * 60 + (startParts[1] ?? 0);
+    const endMinutes = (endParts[0] ?? 0) * 60 + (endParts[1] ?? 0);
+
+    let currentHour: number;
+    let currentMinute: number;
+    try {
+      const formatter = new Intl.DateTimeFormat("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: timezone || undefined,
+      });
+      const parts = formatter.formatToParts(now);
+      currentHour = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+      currentMinute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    } catch {
+      currentHour = now.getHours();
+      currentMinute = now.getMinutes();
+    }
+    const currentMinutes = currentHour * 60 + currentMinute;
+
+    let inWindow: boolean;
+    if (startMinutes <= endMinutes) {
+      inWindow = currentMinutes >= startMinutes && currentMinutes < endMinutes;
+    } else {
+      inWindow = currentMinutes >= startMinutes || currentMinutes < endMinutes;
+    }
+    if (!inWindow) return false;
+
+    const effectiveOffset = offsetMinutes >= 0 ? offsetMinutes : simpleHash(agentId) % 60;
+    let minutesSinceStart: number;
+    if (startMinutes <= endMinutes) {
+      minutesSinceStart = currentMinutes - startMinutes;
+    } else {
+      minutesSinceStart =
+        currentMinutes >= startMinutes
+          ? currentMinutes - startMinutes
+          : currentMinutes + (1440 - startMinutes);
+    }
+    return minutesSinceStart >= effectiveOffset;
+  }
+
+  async function countAllRunningRuns() {
+    const [{ count }] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(heartbeatRuns)
+      .where(eq(heartbeatRuns.status, "running"));
+    return Number(count ?? 0);
+  }
+
+  async function getPlatformSettings() {
+    const rows = await db
+      .select()
+      .from(platformSettings)
+      .where(eq(platformSettings.id, "global"))
+      .limit(1);
+    if (rows.length > 0) return rows[0];
+    const [inserted] = await db
+      .insert(platformSettings)
+      .values({ id: "global", localMode: true, globalMaxConcurrentRuns: 1 })
+      .onConflictDoNothing()
+      .returning();
+    return inserted ?? { id: "global", localMode: true, globalMaxConcurrentRuns: 1, updatedAt: new Date() };
+  }
+
   async function claimQueuedRun(run: typeof heartbeatRuns.$inferSelect) {
     if (run.status !== "queued") return run;
     const agent = await getAgent(run.agentId);
@@ -1568,6 +1654,13 @@ export function heartbeatService(db: Db) {
 
   async function startNextQueuedRunForAgent(agentId: string) {
     return withAgentStartLock(agentId, async () => {
+      // Global concurrency check (Local Mode)
+      const settings = await getPlatformSettings();
+      if (settings.localMode) {
+        const globalRunning = await countAllRunningRuns();
+        if (globalRunning >= settings.globalMaxConcurrentRuns) return [];
+      }
+
       const agent = await getAgent(agentId);
       if (!agent) return [];
       if (agent.status === "paused" || agent.status === "terminated" || agent.status === "pending_approval") {
@@ -3412,6 +3505,21 @@ export function heartbeatService(db: Db) {
       let checked = 0;
       let enqueued = 0;
       let skipped = 0;
+
+      // Platform-level working hours gate (overrides per-agent when local mode is on)
+      const settings = await getPlatformSettings();
+      if (settings.localMode && settings.workingHoursEnabled) {
+        if (!isWithinWorkingHours(
+          now,
+          settings.workingHoursStart ?? "23:00",
+          settings.workingHoursEnd ?? "06:00",
+          settings.workingHoursTimezone ?? "UTC",
+          -1,
+          "platform",
+        )) {
+          return { checked: 0, enqueued: 0, skipped: allAgents.length };
+        }
+      }
 
       for (const agent of allAgents) {
         if (agent.status === "paused" || agent.status === "terminated" || agent.status === "pending_approval") continue;

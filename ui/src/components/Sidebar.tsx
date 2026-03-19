@@ -9,6 +9,7 @@ import {
   SquarePen,
   Network,
   Settings,
+  Paperclip,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { SidebarSection } from "./SidebarSection";
@@ -20,6 +21,7 @@ import { useCompany } from "../context/CompanyContext";
 import { heartbeatsApi } from "../api/heartbeats";
 import { queryKeys } from "../lib/queryKeys";
 import { useInboxBadge } from "../hooks/useInboxBadge";
+import { Link } from "@/lib/router";
 import { Button } from "@/components/ui/button";
 import { PluginSlotOutlet } from "@/plugins/slots";
 
@@ -46,8 +48,13 @@ export function Sidebar() {
 
   return (
     <aside className="w-60 h-full min-h-0 border-r border-border bg-background flex flex-col">
-      {/* Top bar: Company name (bold) + Search — aligned with top sections (no visible border) */}
+      {/* Top bar: Paperclip icon + Company name + Search */}
       <div className="flex items-center gap-1 px-3 h-12 shrink-0">
+        <Link to="/settings" className="shrink-0">
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Platform settings">
+            <Paperclip className="h-4 w-4" />
+          </Button>
+        </Link>
         {selectedCompany?.brandColor && (
           <div
             className="w-4 h-4 rounded-sm shrink-0 ml-1"

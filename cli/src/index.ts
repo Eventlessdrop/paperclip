@@ -18,7 +18,7 @@ import { registerDashboardCommands } from "./commands/client/dashboard.js";
 import { applyDataDirOverride, type DataDirOptionLike } from "./config/data-dir.js";
 import { loadPaperclipEnvFile } from "./config/env.js";
 import { registerWorktreeCommands } from "./commands/worktree.js";
-import { registerPluginCommands } from "./commands/client/plugin.js";
+import { registerSettingsCommand } from "./commands/settings.js";
 
 const program = new Command();
 const DATA_DIR_OPTION_HELP =
@@ -137,7 +137,7 @@ registerApprovalCommands(program);
 registerActivityCommands(program);
 registerDashboardCommands(program);
 registerWorktreeCommands(program);
-registerPluginCommands(program);
+registerSettingsCommand(program);
 
 const auth = program.command("auth").description("Authentication and bootstrap utilities");
 
