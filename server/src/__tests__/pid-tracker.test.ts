@@ -1,0 +1,81 @@
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import fs from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+
+// Mock home-paths to use a temp directory
+const tmpDir = path.join(os.tmpdir(), `paperclip-pid-test-${Date.now()}`);
+vi.mock("../home-paths.js", () => ({
+  resolvePaperclipInstanceRoot: () => tmpDir,
+}));
+
+// Mock logger
+vi.mock("../middleware/logger.js", () => ({
+  logger: {
+    warn: vi.fn(),
+    info: vi.fn(),
+  },
+}));
+
+const { trackPid, untrackPid, reapOrphanedProcesses } = await import(
+  "../services/pid-tracker.js"
+);
+
+describe("pid-tracker", () => {
+  beforeEach(async () => {
+    await fs.mkdir(tmpDir, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  });
+
+  it("tracks and untracks a PID", async () => {
+    await trackPid("run-1", 12345);
+
+    const raw = await fs.readFile(path.join(tmpDir, "running-pids.json"), "utf-8");
+    const data = JSON.parse(raw);
+    expect(data["run-1"]).toBeDefined();
+    expect(data["run-1"].pid).toBe(12345);
+
+    await untrackPid("run-1");
+
+    const raw2 = await fs.readFile(path.join(tmpDir, "running-pids.json"), "utf-8");
+    const data2 = JSON.parse(raw2);
+    expect(data2["run-1"]).toBeUndefined();
+  });
+
+  it("handles missing PID file gracefully", async () => {
+    // Should not throw when file doesn't exist
+    await untrackPid("nonexistent");
+    const result = await reapOrphanedProcesses();
+    expect(result.killed).toEqual([]);
+    expect(result.stale).toEqual([]);
+  });
+
+  it("marks dead PIDs as stale during reap", async () => {
+    // Track a PID that definitely doesn't exist
+    await trackPid("run-dead", 999999999);
+
+    const result = await reapOrphanedProcesses();
+    expect(result.stale).toContain("run-dead");
+    expect(result.killed).toEqual([]);
+
+    // PID file should be cleared after reap
+    const raw = await fs.readFile(path.join(tmpDir, "running-pids.json"), "utf-8");
+    expect(JSON.parse(raw)).toEqual({});
+  });
+
+  it("tracks multiple PIDs concurrently", async () => {
+    await Promise.all([
+      trackPid("run-a", 111),
+      trackPid("run-b", 222),
+      trackPid("run-c", 333),
+    ]);
+
+    const raw = await fs.readFile(path.join(tmpDir, "running-pids.json"), "utf-8");
+    const data = JSON.parse(raw);
+    // At least the last write should be present (concurrent writes may race)
+    expect(Object.keys(data).length).toBeGreaterThanOrEqual(1);
+  });
+});

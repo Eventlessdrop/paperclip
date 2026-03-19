@@ -442,6 +442,7 @@ export async function runChildProcess(
     graceSec: number;
     onLog: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
     onLogError?: (err: unknown, runId: string, message: string) => void;
+    onChildSpawned?: (pid: number) => void;
     stdin?: string;
   },
 ): Promise<RunProcessResult> {
@@ -481,6 +482,9 @@ export async function runChildProcess(
         }
 
         runningProcesses.set(runId, { child, graceSec: opts.graceSec });
+        if (child.pid != null && opts.onChildSpawned) {
+          opts.onChildSpawned(child.pid);
+        }
 
         let timedOut = false;
         let stdout = "";

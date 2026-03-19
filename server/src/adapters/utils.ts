@@ -2,6 +2,7 @@
 // This file is kept as a convenience shim so existing in-tree
 // imports (process/, http/, heartbeat.ts) don't need rewriting.
 import { logger } from "../middleware/logger.js";
+import { trackPid, untrackPid } from "../services/pid-tracker.js";
 export {
   type RunProcessResult,
   runningProcesses,
@@ -24,7 +25,9 @@ export {
   ensureCommandResolvable,
 } from "@paperclipai/adapter-utils/server-utils";
 
-// Re-export runChildProcess with the server's pino logger wired in.
+// Re-export runChildProcess with the server's pino logger and PID
+// tracking wired in. When a child spawns its PID is persisted to disk
+// so orphaned processes survive a server restart and can be reaped.
 import { runChildProcess as _runChildProcess } from "@paperclipai/adapter-utils/server-utils";
 import type { RunProcessResult } from "@paperclipai/adapter-utils/server-utils";
 
@@ -40,8 +43,13 @@ export async function runChildProcess(
     onLog: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
   },
 ): Promise<RunProcessResult> {
-  return _runChildProcess(runId, command, args, {
+  const result = await _runChildProcess(runId, command, args, {
     ...opts,
     onLogError: (err, id, msg) => logger.warn({ err, runId: id }, msg),
+    onChildSpawned: (pid) => {
+      void trackPid(runId, pid);
+    },
   });
+  void untrackPid(runId);
+  return result;
 }

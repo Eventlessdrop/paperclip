@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { untrackPid } from "./pid-tracker.js";
 import path from "node:path";
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
@@ -412,6 +413,47 @@ function deriveNormalizedUsageDelta(current: UsageTotals | null, previous: Usage
 function formatCount(value: number | null | undefined) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "0";
   return value.toLocaleString("en-US");
+}
+
+export function shouldReapHeartbeatRunAsOrphan(input: {
+  status: string;
+  updatedAt: Date | string | null;
+  startedAt?: Date | string | null;
+  now?: Date;
+  staleThresholdMs?: number;
+  hasTrackedProcess?: boolean;
+  includeRunning?: boolean;
+}) {
+  const includeRunning = input.includeRunning ?? false;
+  const reapableStatuses = includeRunning ? ["queued", "running"] : ["queued"];
+  if (!reapableStatuses.includes(input.status)) return false;
+  if (input.hasTrackedProcess) return false;
+
+  // Grace period: don't reap runs that just started -- there's a window between
+  // claimQueuedRun() setting status to "running" and the child process PID being
+  // registered. Without this, the reaper can kill runs still in startup phase
+  // (workspace resolution, git setup, runtime service startup).
+  const STARTUP_GRACE_MS = 30_000;
+  if (input.status === "running" && input.startedAt) {
+    const startedMs =
+      input.startedAt instanceof Date
+        ? input.startedAt.getTime()
+        : new Date(input.startedAt).getTime();
+    const now = input.now ?? new Date();
+    if (now.getTime() - startedMs < STARTUP_GRACE_MS) return false;
+  }
+
+  const staleThresholdMs = input.staleThresholdMs ?? 0;
+  if (staleThresholdMs <= 0) return true;
+
+  const refTime =
+    input.updatedAt instanceof Date
+      ? input.updatedAt.getTime()
+      : input.updatedAt
+        ? new Date(input.updatedAt).getTime()
+        : 0;
+  const now = input.now ?? new Date();
+  return now.getTime() - refTime >= staleThresholdMs;
 }
 
 export function parseSessionCompactionPolicy(agent: typeof agents.$inferSelect): SessionCompactionPolicy {
@@ -1479,25 +1521,34 @@ export function heartbeatService(db: Db) {
     }
   }
 
-  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number }) {
+  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number; includeRunning?: boolean }) {
     const staleThresholdMs = opts?.staleThresholdMs ?? 0;
+    const includeRunning = opts?.includeRunning ?? false;
     const now = new Date();
 
-    // Find all runs stuck in "running" state (queued runs are legitimately waiting; resumeQueuedRuns handles them)
+    // Process ownership is tracked in-memory only, so default to queued rows.
+    // Reaping running rows without an explicit ownership signal causes false
+    // positives when another control-plane process started the child.
     const activeRuns = await db
       .select()
       .from(heartbeatRuns)
-      .where(eq(heartbeatRuns.status, "running"));
+      .where(inArray(heartbeatRuns.status, includeRunning ? ["queued", "running"] : ["queued"]));
 
     const reaped: string[] = [];
 
     for (const run of activeRuns) {
-      if (runningProcesses.has(run.id) || activeRunExecutions.has(run.id)) continue;
-
-      // Apply staleness threshold to avoid false positives
-      if (staleThresholdMs > 0) {
-        const refTime = run.updatedAt ? new Date(run.updatedAt).getTime() : 0;
-        if (now.getTime() - refTime < staleThresholdMs) continue;
+      if (
+        !shouldReapHeartbeatRunAsOrphan({
+          status: run.status,
+          updatedAt: run.updatedAt,
+          startedAt: run.startedAt,
+          now,
+          staleThresholdMs,
+          hasTrackedProcess: runningProcesses.has(run.id),
+          includeRunning,
+        })
+      ) {
+        continue;
       }
 
       await setRunStatus(run.id, "failed", {
@@ -1522,6 +1573,7 @@ export function heartbeatService(db: Db) {
       await finalizeAgentStatus(run.agentId, "failed");
       await startNextQueuedRunForAgent(run.agentId);
       runningProcesses.delete(run.id);
+      void untrackPid(run.id);
       reaped.push(run.id);
     }
 
