@@ -10,6 +10,7 @@ import type {
 import type { AdapterModel } from "../api/agents";
 import { agentsApi } from "../api/agents";
 import { secretsApi } from "../api/secrets";
+import { settingsApi } from "../api/settings";
 import { assetsApi } from "../api/assets";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
@@ -165,6 +166,12 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const cards = props.sectionLayout === "cards";
   const { selectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
+
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform-settings"],
+    queryFn: () => settingsApi.get(),
+  });
+  const platformWorkingHoursActive = platformSettings?.localMode && platformSettings?.workingHoursEnabled;
 
   const { data: availableSecrets = [] } = useQuery({
     queryKey: selectedCompanyId ? queryKeys.secrets.list(selectedCompanyId) : ["secrets", "none"],
