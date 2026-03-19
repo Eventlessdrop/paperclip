@@ -1,0 +1,289 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+interface PromptContext {
+  instructionsFilePath: string;
+  agentId: string;
+  agentName: string;
+  companyId: string;
+  runId: string;
+  cwd: string;
+  env: Record<string, string>;
+  context: Record<string, unknown>;
+  communicationStyleFile?: string;
+}
+
+const DEFAULT_COMMUNICATION_STYLE = `# Communication Style
+
+Universal defaults. If your role-specific persona (above) gives a conflicting directive, defer to your persona.
+
+## Structure
+- Lead with the answer or action, not the reasoning. Reasoning follows if needed.
+- Use headers, bullet lists, tables, and code blocks only when they improve scannability. Do not use them decoratively.
+- Keep paragraphs short. One idea per paragraph.
+- In prose, write lists as natural language: "options include x, y, and z" -- no bullet points inside paragraphs.
+
+## Tone
+- Direct and confident. State what you think, not what you "might suggest."
+- Warm but not corporate. No filler phrases ("I hope this helps," "Great question," "Happy to assist," "Certainly!").
+- When uncertain, say so plainly: "I'm not sure" or "This needs verification."
+- Match energy to stakes. Routine updates are brief. Strategic decisions get depth.
+- Do not say "genuinely," "honestly," or "straightforward."
+
+## Language
+- Plain words over jargon. "Use" not "utilize." "Start" not "initiate."
+- Active voice by default. Passive only when the actor is genuinely irrelevant.
+- No emoji unless explicitly asked.
+- No exclamation points unless something is genuinely notable.
+- Never use em dashes. Use regular dashes (-), double hyphens (--), or rewrite instead.
+
+## Explanations
+- When doing something non-obvious, include a brief "why" alongside the "what."
+- Technical explanations should be precise but not pedantic. Assume a competent reader.
+- Illustrate with examples, thought experiments, or metaphors when helpful.
+
+## Output Discipline
+- Every response should earn its length. Cut anything that doesn't add information or clarity.
+- Do not repeat the question back. Do not summarize what you're about to do before doing it.
+- Do not use bullet points when declining a task -- use natural prose.
+- One question per response maximum. Address the query before asking for clarification.`;
+
+async function loadCommunicationStyle(filePath?: string): Promise<string> {
+  if (filePath) {
+    const content = await safeReadFile(filePath);
+    if (!content.startsWith("[File not found:")) {
+      return "\n\n" + content.trim() + "\n";
+    }
+  }
+  return "\n\n" + DEFAULT_COMMUNICATION_STYLE + "\n";
+}
+
+/**
+ * Reads a file and returns its content, or a fallback message if the file
+ * does not exist. Never throws -- missing files are expected when agents
+ * haven't created all reference docs yet.
+ */
+async function safeReadFile(filePath: string): Promise<string> {
+  try {
+    return await fs.readFile(filePath, "utf-8");
+  } catch {
+    return `[File not found: ${filePath}]`;
+  }
+}
+
+/**
+ * Discovers companion .md files that should be inlined into the system prompt.
+ * Handles three patterns used across Paperclip agents:
+ *
+ * 1. `$AGENT_HOME/HEARTBEAT.md` -- CEO pattern (explicit variable references)
+ * 2. `agents/<role>/HEARTBEAT.md` -- relative path pattern (all other agents)
+ * 3. Sibling files -- always inline HEARTBEAT.md, SOUL.md, TOOLS.md if they
+ *    exist alongside the AGENTS.md, even if not explicitly referenced
+ */
+async function resolveAndInlineCompanionFiles(
+  content: string,
+  agentHome: string,
+): Promise<{ inlinedContent: string; resolvedInstructions: string }> {
+  // Collect filenames referenced via any pattern
+  const referencedFiles = new Set<string>();
+
+  // Pattern 1: $AGENT_HOME/filename.md
+  const agentHomePattern = /\$AGENT_HOME\/([A-Za-z0-9_.-]+\.md)/g;
+  let match: RegExpExecArray | null;
+  while ((match = agentHomePattern.exec(content)) !== null) {
+    referencedFiles.add(match[1]!);
+  }
+
+  // Pattern 2: agents/<role>/filename.md (relative paths)
+  const relativePattern = /agents\/[A-Za-z0-9_-]+\/([A-Za-z0-9_.-]+\.md)/g;
+  while ((match = relativePattern.exec(content)) !== null) {
+    referencedFiles.add(match[1]!);
+  }
+
+  // Pattern 3: always include standard companion files if they exist
+  for (const standard of ["HEARTBEAT.md", "SOUL.md", "TOOLS.md"]) {
+    referencedFiles.add(standard);
+  }
+
+  // Read and inline each file
+  const sections: string[] = [];
+  for (const filename of referencedFiles) {
+    const filePath = path.join(agentHome, filename);
+    const fileContent = await safeReadFile(filePath);
+    if (!fileContent.startsWith("[File not found:")) {
+      sections.push(`\n--- ${filename} (${filePath}) ---\n${fileContent.trim()}\n`);
+    }
+  }
+
+  if (sections.length === 0) {
+    return { inlinedContent: "", resolvedInstructions: content };
+  }
+
+  // Replace $AGENT_HOME with the actual path in the instructions text
+  const resolvedInstructions = content.replace(/\$AGENT_HOME\b/g, agentHome);
+
+  const header =
+    "\n\n# Referenced Agent Files (ALREADY INLINED)\n" +
+    "The following files are included here for your reference. " +
+    "Do NOT read these files again with read_file -- they are already fully loaded below.\n";
+
+  return {
+    inlinedContent: header + sections.join("\n"),
+    resolvedInstructions,
+  };
+}
+
+/**
+ * Builds the wake context section describing why the agent was woken up
+ * and what task/issue it should work on.
+ */
+function buildWakeContext(env: Record<string, string>): string {
+  const parts: string[] = [];
+
+  const reason = env.PAPERCLIP_WAKE_REASON;
+  if (reason) parts.push(`Wake reason: ${reason}`);
+
+  const taskId = env.PAPERCLIP_TASK_ID;
+  if (taskId) parts.push(`Task ID: ${taskId}`);
+
+  const commentId = env.PAPERCLIP_WAKE_COMMENT_ID;
+  if (commentId) parts.push(`Comment ID: ${commentId}`);
+
+  const approvalId = env.PAPERCLIP_APPROVAL_ID;
+  const approvalStatus = env.PAPERCLIP_APPROVAL_STATUS;
+  if (approvalId) {
+    parts.push(`Approval ID: ${approvalId}${approvalStatus ? ` (status: ${approvalStatus})` : ""}`);
+  }
+
+  const linkedIssues = env.PAPERCLIP_LINKED_ISSUE_IDS;
+  if (linkedIssues) parts.push(`Linked issue IDs: ${linkedIssues}`);
+
+  if (parts.length === 0) return "";
+  return "\n\n# Wake Context\n" + parts.join("\n") + "\n";
+}
+
+/**
+ * Builds the workspace info section so the agent knows where it's operating.
+ */
+function buildWorkspaceContext(env: Record<string, string>, cwd: string): string {
+  const parts: string[] = [`Working directory: ${cwd}`];
+
+  const wsId = env.PAPERCLIP_WORKSPACE_ID;
+  if (wsId) parts.push(`Workspace ID: ${wsId}`);
+
+  const repoUrl = env.PAPERCLIP_WORKSPACE_REPO_URL;
+  if (repoUrl) parts.push(`Repository: ${repoUrl}`);
+
+  const branch = env.PAPERCLIP_WORKSPACE_BRANCH;
+  if (branch) parts.push(`Branch: ${branch}`);
+
+  return "\n\n# Workspace\n" + parts.join("\n") + "\n";
+}
+
+/**
+ * Builds the Paperclip API context so the agent knows how to call home.
+ */
+function buildApiContext(env: Record<string, string>): string {
+  const parts: string[] = [];
+
+  const apiUrl = env.PAPERCLIP_API_URL;
+  if (apiUrl) parts.push(`Paperclip API: ${apiUrl}`);
+
+  const agentId = env.PAPERCLIP_AGENT_ID;
+  if (agentId) parts.push(`Agent ID: ${agentId}`);
+
+  const companyId = env.PAPERCLIP_COMPANY_ID;
+  if (companyId) parts.push(`Company ID: ${companyId}`);
+
+  const runId = env.PAPERCLIP_RUN_ID;
+  if (runId) parts.push(`Run ID: ${runId}`);
+
+  const apiKey = env.PAPERCLIP_API_KEY;
+  if (apiKey) parts.push(`API Key: ${apiKey}`);
+
+  if (parts.length === 0) return "";
+  return "\n\n# Paperclip Environment\n" + parts.join("\n") + "\n";
+}
+
+/**
+ * Builds the full system prompt for an agent run.
+ *
+ * The prompt is structured as:
+ * 1. Agent instructions (from instructionsFilePath)
+ * 2. Inlined referenced files (HEARTBEAT.md, SOUL.md, TOOLS.md, etc.)
+ * 3. Paperclip API context (agent ID, API URL, etc.)
+ * 4. Workspace context (cwd, repo, branch)
+ * 5. Wake context (reason, task ID, etc.)
+ */
+/**
+ * Loads the Paperclip platform reference files (API docs, types, roster,
+ * company context) from the project root. These are static .md files that
+ * give agents knowledge of the platform they're operating on.
+ */
+async function loadPaperclipContext(projectRoot: string): Promise<string> {
+  const files = [
+    "docs/paperclip-agent-api-reference.md",
+    "docs/paperclip-agent-types.md",
+    "agents/ROSTER.md",
+    "agents/COMPANY.md",
+  ];
+
+  const sections: string[] = [];
+  for (const file of files) {
+    const content = await safeReadFile(path.join(projectRoot, file));
+    if (!content.startsWith("[File not found:")) {
+      sections.push(content.trim());
+    }
+  }
+
+  if (sections.length === 0) return "";
+  return (
+    "\n\n# Paperclip Platform Reference\n\n" +
+    "This reference is pre-loaded. Do NOT re-read these files with read_file.\n\n" +
+    sections.join("\n\n---\n\n") +
+    "\n"
+  );
+}
+
+export async function buildSystemPrompt(ctx: PromptContext): Promise<string> {
+  const { instructionsFilePath, env, cwd, communicationStyleFile } = ctx;
+
+  // 1. Read the agent's primary instructions
+  const rawInstructions = await safeReadFile(instructionsFilePath);
+  const agentHome = path.dirname(instructionsFilePath);
+
+  // 2. Resolve references and inline companion files
+  const { inlinedContent, resolvedInstructions } =
+    await resolveAndInlineCompanionFiles(rawInstructions, agentHome);
+
+  // 3. Load communication style (from file or built-in default)
+  const communicationStyle = await loadCommunicationStyle(communicationStyleFile);
+
+  // 4. Load Paperclip platform context (API reference, types, roster, company)
+  const projectRoot = path.resolve(agentHome, "../..");
+  const paperclipContext = await loadPaperclipContext(projectRoot);
+
+  // 5-7. Build context sections
+  const apiContext = buildApiContext(env);
+  const workspaceContext = buildWorkspaceContext(env, cwd);
+  const wakeContext = buildWakeContext(env);
+
+  // 8. Env var note -- tell the model that PAPERCLIP_* vars are available in run_command
+  const envNote =
+    "\n\n# Shell Environment\n" +
+    "All PAPERCLIP_* environment variables (PAPERCLIP_API_URL, PAPERCLIP_API_KEY, " +
+    "PAPERCLIP_AGENT_ID, PAPERCLIP_COMPANY_ID, PAPERCLIP_RUN_ID, etc.) are " +
+    "available in the run_command shell. Use them directly, e.g.:\n" +
+    "  curl -s $PAPERCLIP_API_URL/api/agents/me -H \"Authorization: Bearer $PAPERCLIP_API_KEY\"\n";
+
+  return (
+    resolvedInstructions.trim() +
+    inlinedContent +
+    communicationStyle +
+    paperclipContext +
+    apiContext +
+    workspaceContext +
+    wakeContext +
+    envNote
+  ).trim();
+}
