@@ -28,6 +28,7 @@ import {
   History,
   SquarePen,
   Plus,
+  Zap,
 } from "lucide-react";
 import { Identity } from "./Identity";
 import { agentUrl, projectUrl } from "../lib/utils";
@@ -75,15 +76,11 @@ export function CommandPalette() {
     enabled: !!selectedCompanyId && open,
   });
 
-  const { data: allProjects = [] } = useQuery({
+  const { data: projects = [] } = useQuery({
     queryKey: queryKeys.projects.list(selectedCompanyId!),
     queryFn: () => projectsApi.list(selectedCompanyId!),
     enabled: !!selectedCompanyId && open,
   });
-  const projects = useMemo(
-    () => allProjects.filter((p) => !p.archivedAt),
-    [allProjects],
-  );
 
   function go(path: string) {
     setOpen(false);
@@ -98,6 +95,21 @@ export function CommandPalette() {
   const visibleIssues = useMemo(
     () => (searchQuery.length > 0 ? searchedIssues : issues),
     [issues, searchedIssues, searchQuery],
+  );
+
+  // Quick assign: show when query is 4+ chars and looks like a task description
+  // (not an issue identifier like "MON-3" or a UUID-like string)
+  const isTaskLike = useMemo(() => {
+    if (searchQuery.length < 4) return false;
+    if (/^[A-Z]{2,5}-\d+$/i.test(searchQuery)) return false;
+    if (/^[0-9a-f-]{8,}$/i.test(searchQuery)) return false;
+    return true;
+  }, [searchQuery]);
+
+  // Filter agents that can be assigned (not terminated)
+  const assignableAgents = useMemo(
+    () => agents.filter((a) => a.status !== "terminated"),
+    [agents],
   );
 
   return (
@@ -138,6 +150,33 @@ export function CommandPalette() {
             Create new project
           </CommandItem>
         </CommandGroup>
+
+        {isTaskLike && assignableAgents.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading="Quick assign">
+              {assignableAgents.slice(0, 6).map((agent) => (
+                <CommandItem
+                  key={`assign-${agent.id}`}
+                  value={`quick assign ${searchQuery} ${agent.name} ${agent.role}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    openNewIssue({
+                      title: searchQuery,
+                      assigneeAgentId: agent.id,
+                    });
+                  }}
+                >
+                  <Zap className="mr-2 h-4 w-4 text-amber-500" />
+                  <span className="truncate">
+                    Assign to <span className="font-semibold">{agent.name}</span>
+                  </span>
+                  <span className="text-xs text-muted-foreground ml-2">{agent.role}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
 
         <CommandSeparator />
 
