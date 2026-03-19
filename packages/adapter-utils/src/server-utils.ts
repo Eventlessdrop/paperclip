@@ -235,6 +235,23 @@ export function ensurePathInEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...env, PATH: defaultPathForPlatform() };
 }
 
+function formatDirectoryAccessError(cwd: string, err: unknown): Error {
+  const code = (err as NodeJS.ErrnoException).code;
+  if (code === "ENOENT") {
+    return new Error(`Working directory does not exist: "${cwd}"`);
+  }
+  if (code === "EACCES" || code === "EPERM") {
+    const reason = err instanceof Error ? err.message : String(err);
+    return new Error(
+      `Working directory is not accessible: "${cwd}". ` +
+      "Paperclip must be able to read and enter this directory before starting an adapter process. " +
+      "On macOS, privacy controls can block folders like Documents, Desktop, and Downloads unless the runtime has permission. " +
+      `Original error: ${reason}`,
+    );
+  }
+  return err instanceof Error ? err : new Error(String(err));
+}
+
 export async function ensureAbsoluteDirectory(
   cwd: string,
   opts: { createIfMissing?: boolean } = {},
@@ -244,10 +261,15 @@ export async function ensureAbsoluteDirectory(
   }
 
   const assertDirectory = async () => {
-    const stats = await fs.stat(cwd);
+    const stats = await fs.stat(cwd).catch((err) => {
+      throw formatDirectoryAccessError(cwd, err);
+    });
     if (!stats.isDirectory()) {
       throw new Error(`Working directory is not a directory: "${cwd}"`);
     }
+    await fs.access(cwd, fsConstants.R_OK | fsConstants.X_OK).catch((err) => {
+      throw formatDirectoryAccessError(cwd, err);
+    });
   };
 
   try {
@@ -256,10 +278,7 @@ export async function ensureAbsoluteDirectory(
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     if (!opts.createIfMissing || code !== "ENOENT") {
-      if (code === "ENOENT") {
-        throw new Error(`Working directory does not exist: "${cwd}"`);
-      }
-      throw err instanceof Error ? err : new Error(String(err));
+      throw formatDirectoryAccessError(cwd, err);
     }
   }
 
