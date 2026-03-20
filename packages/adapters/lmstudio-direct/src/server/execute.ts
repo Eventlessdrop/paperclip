@@ -52,6 +52,65 @@ function emitEvent(
 }
 
 // ---------------------------------------------------------------------------
+// Retry wrapper for LM Studio API calls
+// ---------------------------------------------------------------------------
+
+const RETRY_STATUS_CODES = new Set([500, 502, 503]);
+const MAX_RETRIES = 3;
+const BACKOFF_MS = [2000, 4000, 8000];
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  onLog: (stream: "stdout" | "stderr", chunk: string) => Promise<void>,
+): Promise<Response> {
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+    try {
+      const res = await fetch(url, init);
+
+      // Don't retry client errors (400, 401, 404)
+      if (res.ok || (res.status >= 400 && res.status < 500)) {
+        return res;
+      }
+
+      // Retry on server errors (500, 502, 503)
+      if (RETRY_STATUS_CODES.has(res.status)) {
+        lastError = new Error(`HTTP ${res.status} ${res.statusText}`);
+        if (attempt < MAX_RETRIES - 1) {
+          const delay = BACKOFF_MS[attempt]!;
+          await onLog("stderr", `[paperclip:lmstudio] Retry ${attempt + 1}/${MAX_RETRIES} after ${res.status} (waiting ${delay}ms)\n`);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+      }
+
+      return res;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      const message = lastError.message;
+      const isRetryable =
+        message.includes("ECONNREFUSED") ||
+        message.includes("ECONNRESET") ||
+        message.includes("fetch failed") ||
+        message.includes("network");
+
+      if (isRetryable && attempt < MAX_RETRIES - 1) {
+        const delay = BACKOFF_MS[attempt]!;
+        await onLog("stderr", `[paperclip:lmstudio] Retry ${attempt + 1}/${MAX_RETRIES} after ${message} (waiting ${delay}ms)\n`);
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
+
+      throw lastError;
+    }
+  }
+
+  throw lastError ?? new Error("fetchWithRetry exhausted all attempts");
+}
+
+// ---------------------------------------------------------------------------
 // LM Studio API types
 // ---------------------------------------------------------------------------
 
@@ -118,11 +177,20 @@ function parseToolCallsFromText(text: string): LmStudioToolCall[] | null {
 // Safe JSON parse for tool arguments
 // ---------------------------------------------------------------------------
 
-function safeParseArgs(raw: string): Record<string, unknown> {
+interface ParsedArgs {
+  args: Record<string, unknown>;
+  parseError: boolean;
+}
+
+function safeParseArgs(raw: string): ParsedArgs {
   try {
-    return JSON.parse(raw) as Record<string, unknown>;
+    return { args: JSON.parse(raw) as Record<string, unknown>, parseError: false };
   } catch {
-    return {};
+    // If input was non-empty but unparseable, flag it as an error
+    if (raw.trim().length > 0) {
+      return { args: {}, parseError: true };
+    }
+    return { args: {}, parseError: false };
   }
 }
 
@@ -138,12 +206,13 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const model = asString(config.model, "");
   const maxTurns = asNumber(config.maxTurnsPerRun, 25);
   const temperature = asNumber(config.temperature, 0.7);
-  const timeoutSec = asNumber(config.timeoutSec, 0);
+  const timeoutSec = asNumber(config.timeoutSec, 120);
   const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
   const promptTemplate = asString(
     config.promptTemplate,
     "You are agent {{agent.id}} ({{agent.name}}). Continue your Paperclip work.",
   );
+  const suppressThinking = asBoolean(config.suppressThinking, true);
 
   const workspaceContext = parseObject(context.paperclipWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
@@ -242,7 +311,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   }
 
   // --- Build user prompt ---
-  const userPrompt = renderTemplate(promptTemplate, {
+  let userPrompt = renderTemplate(promptTemplate, {
     agentId: agent.id,
     companyId: agent.companyId,
     runId,
@@ -251,6 +320,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     run: { id: runId, source: "on_demand" },
     context,
   });
+
+  // Suppress thinking blocks for Qwen models by prepending /no_think
+  const modelLower = model.toLowerCase();
+  if (suppressThinking && modelLower.includes("qwen")) {
+    userPrompt = "/no_think\n" + userPrompt;
+  }
 
   // --- Session resume ---
   const runtimeSessionParams = parseObject(runtime.sessionParams);
@@ -295,6 +370,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   let timedOut = false;
   const startTime = Date.now();
 
+  let consecutiveMalformed = 0;
+
   for (let turn = 0; turn < maxTurns; turn++) {
     if (timeoutSec > 0) {
       const elapsedSec = (Date.now() - startTime) / 1000;
@@ -315,18 +392,22 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), fetchTimeout);
 
-      const res = await fetch(`${baseUrl}/v1/chat/completions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: model || undefined,
-          messages,
-          tools: toolDefinitions,
-          tool_choice: "auto",
-          temperature,
-        }),
-        signal: controller.signal,
-      });
+      const res = await fetchWithRetry(
+        `${baseUrl}/v1/chat/completions`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: model || undefined,
+            messages,
+            tools: toolDefinitions,
+            tool_choice: "auto",
+            temperature,
+          }),
+          signal: controller.signal,
+        },
+        onLog,
+      );
 
       clearTimeout(timer);
 
@@ -436,7 +517,31 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     // --- Execute tool calls ---
     for (const toolCall of toolCalls) {
       const toolName = toolCall.function.name;
-      const toolArgs = safeParseArgs(toolCall.function.arguments);
+      const { args: toolArgs, parseError } = safeParseArgs(toolCall.function.arguments);
+
+      if (parseError) {
+        consecutiveMalformed++;
+        await onLog("stderr", `[paperclip:lmstudio] Malformed tool args for ${toolName} (${consecutiveMalformed} consecutive)\n`);
+
+        const errorResult = "Failed to parse tool arguments as JSON. Please retry with valid JSON.";
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: errorResult,
+        });
+
+        // After 3 consecutive malformed calls, inject a system nudge
+        if (consecutiveMalformed >= 3) {
+          messages.push({
+            role: "system",
+            content: "IMPORTANT: Format all tool arguments as valid JSON objects. Use double quotes for strings, ensure brackets are balanced, and escape special characters.",
+          });
+          consecutiveMalformed = 0;
+        }
+        continue;
+      }
+
+      consecutiveMalformed = 0;
 
       emitEvent(onLog, {
         type: "assistant",

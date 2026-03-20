@@ -245,6 +245,59 @@ async function loadPaperclipContext(projectRoot: string): Promise<string> {
   );
 }
 
+/**
+ * Builds a tool usage preamble that teaches the model how to be a reliable
+ * agent. This goes at the TOP of the system prompt so the model understands
+ * its tools before reading role-specific instructions.
+ */
+function buildToolUsagePreamble(): string {
+  return `# Tool Usage Guide
+
+You have access to tools via function calling. Follow these rules precisely:
+
+## JSON Formatting (CRITICAL)
+- All tool arguments MUST be valid JSON objects
+- Always use double quotes for strings, never single quotes
+- Escape special characters in strings: \\n, \\t, \\"
+- Test your JSON mentally before submitting -- a missing comma or bracket will fail
+- If you need to include JSON inside a string argument (e.g. in a curl -d body), escape the inner quotes
+
+## Available Tools
+- **read_file**: Read file contents. Args: { "path": "/absolute/path" }
+- **write_file**: Create/overwrite file. Args: { "path": "...", "content": "..." }
+- **edit_file**: Replace exact string in file. Args: { "path": "...", "old_string": "...", "new_string": "..." }
+- **run_command**: Execute shell command. Args: { "command": "...", "cwd": "..." (optional) }
+
+## Shell Commands (run_command)
+- PAPERCLIP_* environment variables are pre-set in the shell
+- Use them directly: $PAPERCLIP_API_URL, $PAPERCLIP_API_KEY, etc.
+- For curl with JSON body, use single quotes around the -d value:
+  curl -s -X POST "$PAPERCLIP_API_URL/api/issues/ID/checkout" \\
+    -H "Authorization: Bearer $PAPERCLIP_API_KEY" \\
+    -H "Content-Type: application/json" \\
+    -d '{"agentId": "YOUR_AGENT_ID", "expectedStatuses": ["todo", "backlog"]}'
+- Always include -H "Content-Type: application/json" for POST/PATCH requests
+- Always include -H "Authorization: Bearer $PAPERCLIP_API_KEY" for API requests
+
+## Error Handling
+- If a tool call fails, read the error message carefully before retrying
+- If a curl command returns an error JSON, parse it and adjust your approach
+- If checkout returns 409 (conflict), try releasing the issue first:
+  curl -s -X POST "$PAPERCLIP_API_URL/api/issues/ID/release" -H "Content-Type: application/json"
+- Do NOT retry the same failing command more than 2 times
+
+## Heartbeat Procedure
+You are running in a heartbeat -- a short execution window. Follow this sequence:
+1. Check your identity: GET /api/agents/me
+2. Get assignments: GET /api/companies/{companyId}/issues?assigneeAgentId={agentId}&status=todo,in_progress,blocked
+3. Pick the highest priority task (in_progress first, then todo)
+4. Checkout before working: POST /api/issues/{issueId}/checkout
+5. Do the work using your tools
+6. Update status: PATCH /api/issues/{issueId} with status and comment
+7. Always include X-Paperclip-Run-Id header on mutating requests
+`;
+}
+
 export async function buildSystemPrompt(ctx: PromptContext): Promise<string> {
   const { instructionsFilePath, env, cwd, communicationStyleFile } = ctx;
 
@@ -276,7 +329,13 @@ export async function buildSystemPrompt(ctx: PromptContext): Promise<string> {
     "available in the run_command shell. Use them directly, e.g.:\n" +
     "  curl -s $PAPERCLIP_API_URL/api/agents/me -H \"Authorization: Bearer $PAPERCLIP_API_KEY\"\n";
 
+  // Tool usage preamble goes FIRST so the model understands its tools
+  // before reading role-specific instructions
+  const toolUsagePreamble = buildToolUsagePreamble();
+
   return (
+    toolUsagePreamble +
+    "\n" +
     resolvedInstructions.trim() +
     inlinedContent +
     communicationStyle +
