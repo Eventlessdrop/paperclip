@@ -3,7 +3,7 @@ import { untrackPid } from "./pid-tracker.js";
 import path from "node:path";
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import type { BillingType } from "@paperclipai/shared";
 import {
@@ -2061,6 +2061,48 @@ export function heartbeatService(db: Db) {
       const failedRun = await getRun(runId);
       if (failedRun) await releaseIssueExecutionAndPromote(failedRun);
       return;
+    }
+
+    // --- Idle agent pre-check (IDLE-01, IDLE-02, IDLE-03) ---
+    // Skip LM Studio invocation for timer-triggered runs when agent has no assigned work.
+    // CEO/CoS agents are exempt -- they generate their own work during heartbeats.
+    if (run.invocationSource === "timer") {
+      const agentNameLower = (agent.name ?? "").toLowerCase();
+      const isCeoOrCos = agentNameLower.includes("ceo")
+        || agentNameLower.includes("cos")
+        || agentNameLower.includes("chief of staff")
+        || agentNameLower.includes("chief-of-staff");
+
+      if (!isCeoOrCos) {
+        const assignedIssueCount = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(issues)
+          .where(
+            and(
+              eq(issues.assigneeAgentId, agent.id),
+              eq(issues.companyId, agent.companyId),
+              inArray(issues.status, ["backlog", "todo", "in_progress", "in_review", "blocked"]),
+              isNull(issues.hiddenAt),
+            ),
+          )
+          .then((rows) => rows[0]?.count ?? 0);
+
+        if (assignedIssueCount === 0) {
+          logger.info({ agentId: agent.id, agentName: agent.name, runId }, "no_work: agent has no assigned issues, skipping LM Studio call");
+
+          await setRunStatus(runId, "failed", {
+            error: "No assigned issues",
+            errorCode: "no_work",
+            finishedAt: new Date(),
+          });
+          await setWakeupStatus(run.wakeupRequestId, "skipped", {
+            finishedAt: new Date(),
+            error: "no_work",
+          });
+          activeRunExecutions.delete(run.id);
+          return;
+        }
+      }
     }
 
     const runtime = await ensureRuntimeState(agent);
