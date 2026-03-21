@@ -101,45 +101,43 @@ Deferred until overnight reliability is proven and validated.
 
 ## Traceability
 
-Updated during roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RECV-01 | TBD | Pending |
-| RECV-02 | TBD | Pending |
-| RECV-03 | TBD | Pending |
-| RERR-01 | TBD | Pending |
-| RERR-02 | TBD | Pending |
-| RERR-03 | TBD | Pending |
-| RERR-04 | TBD | Pending |
-| CTXM-01 | TBD | Pending |
-| CTXM-02 | TBD | Pending |
-| CTXM-03 | TBD | Pending |
-| CTXM-04 | TBD | Pending |
-| LOOP-01 | TBD | Pending |
-| LOOP-02 | TBD | Pending |
-| LOOP-03 | TBD | Pending |
-| LOOP-04 | TBD | Pending |
-| CEOX-01 | TBD | Pending |
-| CEOX-02 | TBD | Pending |
-| CEOX-03 | TBD | Pending |
-| COSD-01 | TBD | Pending |
-| COSD-02 | TBD | Pending |
-| COSD-03 | TBD | Pending |
-| COSD-04 | TBD | Pending |
-| IDLE-01 | TBD | Pending |
-| IDLE-02 | TBD | Pending |
-| IDLE-03 | TBD | Pending |
-| MREV-01 | TBD | Pending |
-| MREV-02 | TBD | Pending |
-| MREV-03 | TBD | Pending |
-| MREV-04 | TBD | Pending |
+| RECV-01 | Phase 1 | Pending |
+| RECV-02 | Phase 1 | Pending |
+| RECV-03 | Phase 1 | Pending |
+| RERR-01 | Phase 2 | Pending |
+| RERR-02 | Phase 2 | Pending |
+| RERR-03 | Phase 2 | Pending |
+| RERR-04 | Phase 2 | Pending |
+| CTXM-01 | Phase 1 | Pending |
+| CTXM-02 | Phase 1 | Pending |
+| CTXM-03 | Phase 1 | Pending |
+| CTXM-04 | Phase 1 | Pending |
+| LOOP-01 | Phase 1 | Pending |
+| LOOP-02 | Phase 1 | Pending |
+| LOOP-03 | Phase 1 | Pending |
+| LOOP-04 | Phase 1 | Pending |
+| CEOX-01 | Phase 3 | Pending |
+| CEOX-02 | Phase 3 | Pending |
+| CEOX-03 | Phase 3 | Pending |
+| COSD-01 | Phase 3 | Pending |
+| COSD-02 | Phase 3 | Pending |
+| COSD-03 | Phase 3 | Pending |
+| COSD-04 | Phase 3 | Pending |
+| IDLE-01 | Phase 1 | Pending |
+| IDLE-02 | Phase 1 | Pending |
+| IDLE-03 | Phase 1 | Pending |
+| MREV-01 | Phase 3 | Pending |
+| MREV-02 | Phase 3 | Pending |
+| MREV-03 | Phase 3 | Pending |
+| MREV-04 | Phase 3 | Pending |
 
 **Coverage:**
 - v1 requirements: 29 total
-- Mapped to phases: 0
-- Unmapped: 29
+- Mapped to phases: 29
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-21*
-*Last updated: 2026-03-21 after initial definition*
+*Last updated: 2026-03-21 after roadmap creation*
