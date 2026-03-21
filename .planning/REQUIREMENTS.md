@@ -1,0 +1,145 @@
+# Requirements: Paperclip Overnight Reliability
+
+**Defined:** 2026-03-21
+**Core Value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
+
+## v1 Requirements
+
+Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B A3B, 32K context) is the test case.
+
+### Startup Recovery
+
+- [ ] **RECV-01**: Server restart marks all orphaned "running" runs as failed with reason "server_restart"
+- [ ] **RECV-02**: Server restart releases issue checkouts (checkoutRunId) pointing to dead runs
+- [ ] **RECV-03**: Startup reap completes before first heartbeat scheduler tick
+
+### Error Recovery
+
+- [ ] **RERR-01**: Crashed agent auto-retries after configurable backoff (default: 2 retries, 5min intervals)
+- [ ] **RERR-02**: Agent in error state after max retries transitions to a reviewable state (not stuck in "running")
+- [ ] **RERR-03**: Error backoff is per-agent (one failing agent doesn't block others)
+- [ ] **RERR-04**: LM Studio connection failure (ECONNREFUSED) triggers global backoff rather than 7 simultaneous error runs
+
+### Context Management
+
+- [ ] **CTXM-01**: Pre-flight token budget check before each LM Studio API call (estimate message history + system prompt size)
+- [ ] **CTXM-02**: Warning logged at 28K tokens consumed
+- [ ] **CTXM-03**: Run aborted gracefully at 31K tokens with summary of work done (not a hard crash)
+- [ ] **CTXM-04**: Token estimation uses 4 chars/token heuristic (validated for Qwen3)
+
+### Loop Detection
+
+- [ ] **LOOP-01**: Detect N consecutive turns with identical tool calls (fingerprint-based)
+- [ ] **LOOP-02**: Detect N consecutive turns with no issue state change (no API calls, no status updates)
+- [ ] **LOOP-03**: Circuit breaker kills run after detection, emits "stuck_loop" error code
+- [ ] **LOOP-04**: Loop-killed run is eligible for auto-retry (RERR-01) with a different seed/approach
+
+### CEO Orchestration
+
+- [ ] **CEOX-01**: CEO heartbeat completes planning cycle within 32K context (focused prompts, not full org-state analysis)
+- [ ] **CEOX-02**: CEO heartbeat has deterministic exit contract (structured completion marker or exit tool call)
+- [ ] **CEOX-03**: CEO produces reviewable goal progress summary on each heartbeat
+
+### Chief of Staff Delegation
+
+- [ ] **COSD-01**: Chief of Staff identifies goal gaps from current issue/goal state
+- [ ] **COSD-02**: Chief of Staff creates specific actionable issues from identified gaps
+- [ ] **COSD-03**: Chief of Staff assigns issues to appropriate worker agents based on role
+- [ ] **COSD-04**: Chief of Staff detects idle workers and ensures they have assigned work
+
+### Idle Agent Efficiency
+
+- [ ] **IDLE-01**: Heartbeat pre-check exits early if agent has no assigned issues and no goal gaps
+- [ ] **IDLE-02**: Early exit does not consume an LM Studio slot (check happens before API call)
+- [ ] **IDLE-03**: Idle agents log a lightweight "no_work" status (not a full run record)
+
+### Morning Review
+
+- [ ] **MREV-01**: Morning digest summarizes all overnight agent activity (issues completed, created, errors)
+- [ ] **MREV-02**: Digest highlights runs needing human review (errors, stuck loops, unusual patterns)
+- [ ] **MREV-03**: Digest is accessible without reading individual run transcripts
+- [ ] **MREV-04**: Digest covers all 7 RenAI agents in a single view
+
+## v2 Requirements
+
+Deferred until overnight reliability is proven and validated.
+
+### Observability
+
+- **OBSV-01**: Error severity tagging in run list view (filter "needs review" vs routine completions)
+- **OBSV-02**: Per-run token metrics (input/output tokens, turn count) in UI list view
+- **OBSV-03**: Agent health dashboard (last run time, status, next scheduled, consecutive error count)
+
+### Context Compaction
+
+- **CPCT-01**: Mid-run context compaction when approaching 32K (summarize and continue)
+- **CPCT-02**: Single-layer compaction only (never compress a summary of a summary)
+- **CPCT-03**: Compacted sessions hand off cleanly to next heartbeat
+
+### Multi-Company
+
+- **MCMP-01**: MoneyDaruma agents activated with human-in-the-loop approval gates
+- **MCMP-02**: ChocFin agents reactivated with N8N workflow backend
+- **MCMP-03**: Cross-company resource allocation (LM Studio slot priority)
+
+### Model Scaling
+
+- **MODL-01**: Evaluate larger model (up to 50GB VRAM on M5 Max) if 30B proves insufficient
+- **MODL-02**: Per-company model routing (different model sizes for different autonomy levels)
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Durable execution (checkpoint/replay) | Zero API cost makes full retry from scratch cheap. Weeks of complexity for marginal gain. |
+| Agent-to-agent real-time messaging | Creates circular dependency risk with 30B model. Async issue-based handoffs are better for local LLM constraints. |
+| External observability stack (OpenTelemetry, Langfuse) | Single operator. Run log storage + morning digest achieves the same goal at zero infra cost. |
+| Human approval gates for worker actions | Defeats overnight unattended goal. Board approvals reserved for company-level decisions only. |
+| Multi-machine distribution | Single MacBook constraint. Optimize single-machine execution path. |
+| Real-time streaming UI | No operator watching overnight. Post-run transcript review is sufficient. |
+| Upstream contributions | Personal fork, not contributing back to paperclipai/paperclip. |
+
+## Traceability
+
+Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| RECV-01 | TBD | Pending |
+| RECV-02 | TBD | Pending |
+| RECV-03 | TBD | Pending |
+| RERR-01 | TBD | Pending |
+| RERR-02 | TBD | Pending |
+| RERR-03 | TBD | Pending |
+| RERR-04 | TBD | Pending |
+| CTXM-01 | TBD | Pending |
+| CTXM-02 | TBD | Pending |
+| CTXM-03 | TBD | Pending |
+| CTXM-04 | TBD | Pending |
+| LOOP-01 | TBD | Pending |
+| LOOP-02 | TBD | Pending |
+| LOOP-03 | TBD | Pending |
+| LOOP-04 | TBD | Pending |
+| CEOX-01 | TBD | Pending |
+| CEOX-02 | TBD | Pending |
+| CEOX-03 | TBD | Pending |
+| COSD-01 | TBD | Pending |
+| COSD-02 | TBD | Pending |
+| COSD-03 | TBD | Pending |
+| COSD-04 | TBD | Pending |
+| IDLE-01 | TBD | Pending |
+| IDLE-02 | TBD | Pending |
+| IDLE-03 | TBD | Pending |
+| MREV-01 | TBD | Pending |
+| MREV-02 | TBD | Pending |
+| MREV-03 | TBD | Pending |
+| MREV-04 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 29 total
+- Mapped to phases: 0
+- Unmapped: 29
+
+---
+*Requirements defined: 2026-03-21*
+*Last updated: 2026-03-21 after initial definition*
