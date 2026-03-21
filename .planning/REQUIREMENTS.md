@@ -9,9 +9,9 @@ Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B
 
 ### Startup Recovery
 
-- [ ] **RECV-01**: Server restart marks all orphaned "running" runs as failed with reason "server_restart"
-- [ ] **RECV-02**: Server restart releases issue checkouts (checkoutRunId) pointing to dead runs
-- [ ] **RECV-03**: Startup reap completes before first heartbeat scheduler tick
+- [x] **RECV-01**: Server restart marks all orphaned "running" runs as failed with reason "server_restart"
+- [x] **RECV-02**: Server restart releases issue checkouts (checkoutRunId) pointing to dead runs
+- [x] **RECV-03**: Startup reap completes before first heartbeat scheduler tick
 
 ### Error Recovery
 
@@ -22,10 +22,10 @@ Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B
 
 ### Context Management
 
-- [ ] **CTXM-01**: Pre-flight token budget check before each LM Studio API call (estimate message history + system prompt size)
-- [ ] **CTXM-02**: Warning logged at 28K tokens consumed
-- [ ] **CTXM-03**: Run aborted gracefully at 31K tokens with summary of work done (not a hard crash)
-- [ ] **CTXM-04**: Token estimation uses 4 chars/token heuristic (validated for Qwen3)
+- [x] **CTXM-01**: Pre-flight token budget check before each LM Studio API call (estimate message history + system prompt size)
+- [x] **CTXM-02**: Warning logged at 28K tokens consumed
+- [x] **CTXM-03**: Run aborted gracefully at 31K tokens with summary of work done (not a hard crash)
+- [x] **CTXM-04**: Token estimation uses 4 chars/token heuristic (validated for Qwen3)
 
 ### Loop Detection
 
@@ -49,9 +49,9 @@ Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B
 
 ### Idle Agent Efficiency
 
-- [ ] **IDLE-01**: Heartbeat pre-check exits early if agent has no assigned issues and no goal gaps
-- [ ] **IDLE-02**: Early exit does not consume an LM Studio slot (check happens before API call)
-- [ ] **IDLE-03**: Idle agents log a lightweight "no_work" status (not a full run record)
+- [x] **IDLE-01**: Heartbeat pre-check exits early if agent has no assigned issues and no goal gaps
+- [x] **IDLE-02**: Early exit does not consume an LM Studio slot (check happens before API call)
+- [x] **IDLE-03**: Idle agents log a lightweight "no_work" status (not a full run record)
 
 ### Morning Review
 
@@ -103,17 +103,17 @@ Deferred until overnight reliability is proven and validated.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RECV-01 | Phase 1 | Pending |
-| RECV-02 | Phase 1 | Pending |
-| RECV-03 | Phase 1 | Pending |
+| RECV-01 | Phase 1 | Complete |
+| RECV-02 | Phase 1 | Complete |
+| RECV-03 | Phase 1 | Complete |
 | RERR-01 | Phase 2 | Pending |
 | RERR-02 | Phase 2 | Pending |
 | RERR-03 | Phase 2 | Pending |
 | RERR-04 | Phase 2 | Pending |
-| CTXM-01 | Phase 1 | Pending |
-| CTXM-02 | Phase 1 | Pending |
-| CTXM-03 | Phase 1 | Pending |
-| CTXM-04 | Phase 1 | Pending |
+| CTXM-01 | Phase 1 | Complete |
+| CTXM-02 | Phase 1 | Complete |
+| CTXM-03 | Phase 1 | Complete |
+| CTXM-04 | Phase 1 | Complete |
 | LOOP-01 | Phase 1 | Pending |
 | LOOP-02 | Phase 1 | Pending |
 | LOOP-03 | Phase 1 | Pending |
@@ -125,9 +125,9 @@ Deferred until overnight reliability is proven and validated.
 | COSD-02 | Phase 3 | Pending |
 | COSD-03 | Phase 3 | Pending |
 | COSD-04 | Phase 3 | Pending |
-| IDLE-01 | Phase 1 | Pending |
-| IDLE-02 | Phase 1 | Pending |
-| IDLE-03 | Phase 1 | Pending |
+| IDLE-01 | Phase 1 | Complete |
+| IDLE-02 | Phase 1 | Complete |
+| IDLE-03 | Phase 1 | Complete |
 | MREV-01 | Phase 3 | Pending |
 | MREV-02 | Phase 3 | Pending |
 | MREV-03 | Phase 3 | Pending |

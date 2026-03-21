@@ -27,12 +27,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. An agent calling the same tool with the same args 3+ consecutive times gets its run killed with a "stuck_loop" error code
   3. After a server restart, no runs remain in "running" status and no issues remain checked out to dead runs
   4. An idle agent with no assigned issues exits the heartbeat without consuming an LM Studio slot
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [x] 01-01-PLAN.md -- Context budget guard (CTXM-01..04): new context-budget.ts module wired into execute.ts pre-turn check
 - [ ] 01-02-PLAN.md -- Loop detector (LOOP-01..04): new loop-detector.ts module wired into execute.ts agentic loop
-- [ ] 01-03-PLAN.md -- Startup orphan reap and idle pre-check (RECV-01..03, IDLE-01..03): startup cleanup in server init + heartbeat pre-check before LM Studio call
+- [x] 01-03-PLAN.md -- Startup orphan reap and idle pre-check (RECV-01..03, IDLE-01..03): startup cleanup in server init + heartbeat pre-check before LM Studio call
 
 ### Phase 2: Platform Stability
 **Goal**: Per-agent error backoff is persisted to DB so a crashed agent backs off automatically and does not consume LM Studio slots on retry
@@ -70,6 +70,6 @@ Phases execute in numeric order: 1 -> 2 -> 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Adapter Guards and Startup Cleanup | 1/3 | In Progress|  |
+| 1. Adapter Guards and Startup Cleanup | 2/3 | In Progress|  |
 | 2. Platform Stability | 0/1 | Not started | - |
 | 3. Orchestration and Morning Review | 0/2 | Not started | - |

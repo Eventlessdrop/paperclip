@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 01-adapter-guards-and-startup-cleanup/01-01-PLAN.md
-last_updated: "2026-03-21T22:07:31.832Z"
+stopped_at: Completed 01-adapter-guards-and-startup-cleanup/01-03-PLAN.md
+last_updated: "2026-03-21T22:08:34.959Z"
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 ## Current Position
 
 Phase: 01 (adapter-guards-and-startup-cleanup) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 
 ## Performance Metrics
 
@@ -47,6 +47,7 @@ Plan: 2 of 3
 
 *Updated after each plan completion*
 | Phase 01-adapter-guards-and-startup-cleanup P01 | 3 | 2 tasks | 5 files |
+| Phase 01-adapter-guards-and-startup-cleanup P03 | 7 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -61,6 +62,9 @@ Recent decisions affecting current work:
 - [Phase 01]: 4 chars/token heuristic on JSON-serialized messages array for token estimation (fast, no tokenizer dependency)
 - [Phase 01]: exitCode 0 for budget abort (graceful, not a crash) -- Phase 2 reads errorCode field instead
 - [Phase 01]: Session saved via saveMessages before abort return so next heartbeat can resume
+- [Phase 01-03]: Post-reap errorCode override as separate DB update preserves strangler-fig pattern without touching reapOrphanedRuns internals
+- [Phase 01-03]: Idle pre-check uses errorCode=no_work with status=failed as zero-migration exit path (no new DB columns needed)
+- [Phase 01-03]: CEO/CoS exemption via case-insensitive name heuristic (ceo, cos, chief of staff, chief-of-staff) per plan discretion note
 
 ### Pending Todos
 
@@ -74,6 +78,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T22:07:31.830Z
-Stopped at: Completed 01-adapter-guards-and-startup-cleanup/01-01-PLAN.md
+Last session: 2026-03-21T22:08:34.957Z
+Stopped at: Completed 01-adapter-guards-and-startup-cleanup/01-03-PLAN.md
 Resume file: None
