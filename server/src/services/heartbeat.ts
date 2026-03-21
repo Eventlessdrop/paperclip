@@ -425,9 +425,14 @@ export function shouldReapHeartbeatRunAsOrphan(input: {
   staleThresholdMs?: number;
   hasTrackedProcess?: boolean;
   includeRunning?: boolean;
+  excludeQueued?: boolean;
 }) {
   const includeRunning = input.includeRunning ?? false;
-  const reapableStatuses = includeRunning ? ["queued", "running"] : ["queued"];
+  const excludeQueued = input.excludeQueued ?? false;
+  let reapableStatuses = includeRunning ? ["queued", "running"] : ["queued"];
+  if (excludeQueued) {
+    reapableStatuses = reapableStatuses.filter((s) => s !== "queued");
+  }
   if (!reapableStatuses.includes(input.status)) return false;
   if (input.hasTrackedProcess) return false;
 
@@ -1620,18 +1625,24 @@ export function heartbeatService(db: Db) {
     }
   }
 
-  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number; includeRunning?: boolean }) {
+  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number; includeRunning?: boolean; excludeQueued?: boolean }) {
     const staleThresholdMs = opts?.staleThresholdMs ?? 0;
     const includeRunning = opts?.includeRunning ?? false;
+    const excludeQueued = opts?.excludeQueued ?? false;
     const now = new Date();
 
     // Process ownership is tracked in-memory only, so default to queued rows.
     // Reaping running rows without an explicit ownership signal causes false
     // positives when another control-plane process started the child.
+    let queryStatuses = includeRunning ? ["queued", "running"] : ["queued"];
+    if (excludeQueued) {
+      queryStatuses = queryStatuses.filter((s) => s !== "queued");
+    }
+    if (queryStatuses.length === 0) return;
     const activeRuns = await db
       .select()
       .from(heartbeatRuns)
-      .where(inArray(heartbeatRuns.status, includeRunning ? ["queued", "running"] : ["queued"]));
+      .where(inArray(heartbeatRuns.status, queryStatuses));
 
     const reaped: string[] = [];
 
@@ -1645,6 +1656,7 @@ export function heartbeatService(db: Db) {
           staleThresholdMs,
           hasTrackedProcess: runningProcesses.has(run.id),
           includeRunning,
+          excludeQueued,
         })
       ) {
         continue;
