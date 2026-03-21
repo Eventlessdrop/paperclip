@@ -657,3 +657,12 @@ export const PLUGIN_BRIDGE_ERROR_CODES = [
   "UNKNOWN",
 ] as const;
 export type PluginBridgeErrorCode = (typeof PLUGIN_BRIDGE_ERROR_CODES)[number];
+
+export const LEARNING_TYPES = ["correction", "error", "pattern", "preference"] as const;
+export type LearningType = (typeof LEARNING_TYPES)[number];
+
+export const LEARNING_STATUSES = ["pending", "confirmed", "promoted", "archived"] as const;
+export type LearningStatus = (typeof LEARNING_STATUSES)[number];
+
+export const LEARNING_AREAS = ["code", "content", "qa", "infra", "marketing", "design", "general"] as const;
+export type LearningArea = (typeof LEARNING_AREAS)[number];

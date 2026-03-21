@@ -235,10 +235,12 @@ export function ensurePathInEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...env, PATH: defaultPathForPlatform() };
 }
 
-function formatDirectoryAccessError(cwd: string, err: unknown): Error {
+function formatDirectoryAccessError(cwd: string, err: unknown): Error & { code?: string } {
   const code = (err as NodeJS.ErrnoException).code;
   if (code === "ENOENT") {
-    return new Error(`Working directory does not exist: "${cwd}"`);
+    const wrapped = new Error(`Working directory does not exist: "${cwd}"`) as Error & { code?: string };
+    wrapped.code = "ENOENT";
+    return wrapped;
   }
   if (code === "EACCES" || code === "EPERM") {
     const reason = err instanceof Error ? err.message : String(err);

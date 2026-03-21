@@ -133,3 +133,4 @@ export type {
   PluginJobRunRecord,
   PluginWebhookDeliveryRecord,
 } from "./plugin.js";
+export type { AgentLearning } from "./agent-learning.js";

@@ -16,6 +16,7 @@ import { projectRoutes } from "./routes/projects.js";
 import { issueRoutes } from "./routes/issues.js";
 import { executionWorkspaceRoutes } from "./routes/execution-workspaces.js";
 import { goalRoutes } from "./routes/goals.js";
+import { agentLearningRoutes } from "./routes/agent-learnings.js";
 import { approvalRoutes } from "./routes/approvals.js";
 import { secretRoutes } from "./routes/secrets.js";
 import { costRoutes } from "./routes/costs.js";
@@ -143,6 +144,7 @@ export async function createApp(
   api.use(issueRoutes(db, opts.storageService));
   api.use(executionWorkspaceRoutes(db));
   api.use(goalRoutes(db));
+  api.use(agentLearningRoutes(db));
   api.use(approvalRoutes(db));
   api.use(secretRoutes(db));
   api.use(costRoutes(db));

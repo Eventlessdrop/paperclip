@@ -53,3 +53,4 @@ export { pluginWebhookDeliveries } from "./plugin_webhooks.js";
 export { pluginLogs } from "./plugin_logs.js";
 export { platformSettings } from "./platform_settings.js";
 export type { PlatformIntegrations } from "./platform_settings.js";
+export { agentLearnings } from "./agent_learnings.js";

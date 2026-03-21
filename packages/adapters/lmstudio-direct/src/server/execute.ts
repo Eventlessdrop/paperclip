@@ -372,6 +372,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
   let consecutiveMalformed = 0;
 
+  try {
   for (let turn = 0; turn < maxTurns; turn++) {
     if (timeoutSec > 0) {
       const elapsedSec = (Date.now() - startTime) / 1000;
@@ -564,6 +565,47 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         content: result,
       });
     }
+  }
+  } catch (loopError) {
+    const errMsg = loopError instanceof Error ? loopError.message : String(loopError);
+    await onLog("stderr", `[paperclip:lmstudio] Agentic loop crashed: ${errMsg}\n`);
+
+    emitEvent(onLog, {
+      type: "result",
+      subtype: "error_crash",
+      is_error: true,
+      result: `Agent crashed: ${errMsg}`,
+      usage: {
+        input_tokens: totalInputTokens,
+        output_tokens: totalOutputTokens,
+        cache_read_input_tokens: 0,
+      },
+      total_cost_usd: 0,
+      model: resolvedModel,
+      session_id: sessionId,
+    });
+
+    return {
+      exitCode: 1,
+      signal: null,
+      timedOut: false,
+      errorMessage: errMsg,
+      errorCode: "crash",
+      usage: {
+        inputTokens: totalInputTokens,
+        outputTokens: totalOutputTokens,
+        cachedInputTokens: 0,
+      },
+      sessionId,
+      sessionParams: { sessionId, cwd },
+      sessionDisplayId: sessionId,
+      provider: "lmstudio",
+      model: resolvedModel,
+      billingType: "unknown",
+      costUsd: 0,
+      resultJson: { result: `Agent crashed: ${errMsg}`, model: resolvedModel, session_id: sessionId, turns: 0 },
+      summary: `Agent crashed: ${errMsg}`,
+    };
   }
 
   // --- Save session ---

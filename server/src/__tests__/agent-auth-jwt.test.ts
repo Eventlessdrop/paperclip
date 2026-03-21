@@ -1,4 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../paths.js", () => ({
+  resolvePaperclipEnvPath: () => "/tmp/nonexistent-paperclip-test/.env",
+}));
+
 import { createLocalAgentJwt, verifyLocalAgentJwt } from "../agent-auth-jwt.js";
 
 describe("agent local JWT", () => {

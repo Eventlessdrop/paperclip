@@ -27,6 +27,7 @@ import type { AdapterExecutionResult, AdapterInvocationMeta, AdapterSessionCodec
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
 import { parseObject, asBoolean, asNumber, appendWithCap, MAX_EXCERPT_BYTES } from "../adapters/utils.js";
 import { costService } from "./costs.js";
+import { agentLearningService } from "./agent-learnings.js";
 import { budgetService, type BudgetEnforcementScope } from "./budgets.js";
 import { secretService } from "./secrets.js";
 import { resolveDefaultAgentWorkspaceDir, resolveManagedProjectWorkspaceDir } from "../home-paths.js";
@@ -564,8 +565,12 @@ function deriveTaskKey(
 
 export function shouldResetTaskSessionForWake(
   contextSnapshot: Record<string, unknown> | null | undefined,
+  agentAdapterType?: string,
 ) {
   if (contextSnapshot?.forceFreshSession === true) return true;
+
+  // lmstudio_direct replays ALL messages on resume -- force fresh to avoid token bloat
+  if (agentAdapterType === "lmstudio_direct") return true;
 
   const wakeReason = readNonEmptyString(contextSnapshot?.wakeReason);
   if (wakeReason === "issue_assigned") return true;
@@ -581,8 +586,11 @@ export function formatRuntimeWorkspaceWarningLog(warning: string) {
 
 function describeSessionResetReason(
   contextSnapshot: Record<string, unknown> | null | undefined,
+  agentAdapterType?: string,
 ) {
   if (contextSnapshot?.forceFreshSession === true) return "forceFreshSession was requested";
+
+  if (agentAdapterType === "lmstudio_direct") return "lmstudio_direct always uses fresh sessions";
 
   const wakeReason = readNonEmptyString(contextSnapshot?.wakeReason);
   if (wakeReason === "issue_assigned") return "wake reason is issue_assigned";
@@ -1518,6 +1526,11 @@ export function heartbeatService(db: Db) {
       return null;
     }
 
+    // Auto-recover error agents: log recovery and proceed (fresh session handles the rest)
+    if (agent.status === "error") {
+      console.log(`[heartbeat] Agent "${agent.name}" (${agent.id}) auto-recovering from error state`);
+    }
+
     const context = parseObject(run.contextSnapshot);
     const budgetBlock = await budgets.getInvocationBlock(run.companyId, run.agentId, {
       issueId: readNonEmptyString(context.issueId),
@@ -1814,6 +1827,18 @@ export function heartbeatService(db: Db) {
 
     const runtime = await ensureRuntimeState(agent);
     const context = parseObject(run.contextSnapshot);
+
+    // Inject agent learnings into context for prompt builder
+    try {
+      const learningsSvc = agentLearningService(db);
+      const agentLearningsForContext = await learningsSvc.getForContext(agent.id);
+      if (agentLearningsForContext.length > 0) {
+        context.learnings = agentLearningsForContext;
+      }
+    } catch {
+      // Best-effort -- don't block the run if learnings fetch fails
+    }
+
     const taskKey = deriveTaskKey(context, null);
     const sessionCodec = getAdapterSessionCodec(agent.adapterType);
     const issueId = readNonEmptyString(context.issueId);
@@ -1861,8 +1886,8 @@ export function heartbeatService(db: Db) {
     const taskSession = taskKey
       ? await getTaskSession(agent.companyId, agent.id, agent.adapterType, taskKey)
       : null;
-    const resetTaskSession = shouldResetTaskSessionForWake(context);
-    const sessionResetReason = describeSessionResetReason(context);
+    const resetTaskSession = shouldResetTaskSessionForWake(context, agent.adapterType);
+    const sessionResetReason = describeSessionResetReason(context, agent.adapterType);
     const taskSessionForRun = resetTaskSession ? null : taskSession;
     const previousSessionParams = normalizeSessionParams(
       sessionCodec.deserialize(taskSessionForRun?.sessionParamsJson ?? null),
@@ -2405,6 +2430,23 @@ export function heartbeatService(db: Db) {
         outcome = "succeeded";
       } else {
         outcome = "failed";
+      }
+
+      // Auto-capture learnings from failures
+      if (outcome === "timed_out" || outcome === "failed") {
+        try {
+          const learningsSvc = agentLearningService(db);
+          const errorMsg = adapterResult.errorMessage ?? `Run ${outcome.replace("_", " ")}`;
+          await learningsSvc.create(run.agentId, run.companyId, {
+            type: "error",
+            area: "general",
+            priority: outcome === "timed_out" ? "high" : "medium",
+            body: `Heartbeat run ${outcome}: ${errorMsg}`.slice(0, 2000),
+            sourceRunId: run.id,
+          });
+        } catch {
+          // Best-effort -- don't fail run finalization if learning capture fails
+        }
       }
 
       let logSummary: { bytes: number; sha256?: string; compressed: boolean } | null = null;

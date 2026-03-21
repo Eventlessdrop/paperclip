@@ -672,9 +672,17 @@ export async function applyPendingMigrations(url: string): Promise<void> {
 
     const bootstrappedState = await inspectMigrations(url);
     if (bootstrappedState.status === "upToDate") return;
-    throw new Error(
-      `Failed to bootstrap migrations: ${bootstrappedState.pendingMigrations.join(", ")}`,
-    );
+
+    // Drizzle's migratePg only applies journal-tracked migrations.
+    // Apply any remaining manually-managed SQL files.
+    if (bootstrappedState.status === "needsMigrations" && bootstrappedState.pendingMigrations.length > 0) {
+      await applyPendingMigrationsManually(url, bootstrappedState.pendingMigrations);
+      const finalState = await inspectMigrations(url);
+      if (finalState.status === "upToDate") return;
+      throw new Error(
+        `Failed to bootstrap migrations: ${finalState.pendingMigrations.join(", ")}`,
+      );
+    }
   }
 
   if (initialState.reason === "no-migration-journal-non-empty-db") {

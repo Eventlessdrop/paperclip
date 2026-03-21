@@ -701,8 +701,8 @@ export function AgentDetail() {
         crumbs.push({ label: `Run ${urlRunId.slice(0, 8)}` });
       } else if (activeView === "configuration") {
         crumbs.push({ label: "Configuration" });
-      // } else if (activeView === "skills") { // TODO: bring back later
-      //   crumbs.push({ label: "Skills" });
+      } else if (activeView === "skills") {
+        crumbs.push({ label: "Instructions" });
       } else if (activeView === "runs") {
         crumbs.push({ label: "Runs" });
       } else if (activeView === "budget") {
@@ -862,7 +862,7 @@ export function AgentDetail() {
             items={[
               { value: "dashboard", label: "Dashboard" },
               { value: "configuration", label: "Configuration" },
-              // { value: "skills", label: "Skills" }, // TODO: bring back later
+              { value: "skills", label: "Instructions" },
               { value: "runs", label: "Runs" },
               { value: "budget", label: "Budget" },
             ]}
@@ -955,11 +955,11 @@ export function AgentDetail() {
         />
       )}
 
-      {/* {activeView === "skills" && (
+      {activeView === "skills" && (
         <SkillsTab
           agent={agent}
         />
-      )} */}{/* TODO: bring back later */}
+      )}
 
       {activeView === "runs" && (
         <RunsTab
@@ -1427,28 +1427,37 @@ function ConfigurationTab({
   );
 }
 
+const WORKSPACE_FILE_ORDER = [
+  { key: "agents", label: "AGENTS.md" },
+  { key: "heartbeat", label: "HEARTBEAT.md" },
+  { key: "soul", label: "SOUL.md" },
+  { key: "tools", label: "TOOLS.md" },
+] as const;
+
 function SkillsTab({ agent }: { agent: Agent }) {
   const instructionsPath =
     typeof agent.adapterConfig?.instructionsFilePath === "string" && agent.adapterConfig.instructionsFilePath.trim().length > 0
       ? agent.adapterConfig.instructionsFilePath
       : null;
+
+  const { data: workspaceFiles, isLoading: filesLoading } = useQuery({
+    queryKey: ["agents", agent.id, "workspace-files"],
+    queryFn: () => agentsApi.workspaceFiles(agent.id),
+    enabled: !!instructionsPath,
+  });
+
+  const adapterSupportsSkills = ["claude_local", "codex_local", "cursor"].includes(agent.adapterType ?? "");
+
   const { data, isLoading, error } = useQuery({
     queryKey: queryKeys.skills.available,
     queryFn: () => agentsApi.availableSkills(),
+    enabled: adapterSupportsSkills,
   });
   const skills = data?.skills ?? [];
 
   return (
     <div className="space-y-4">
       <div className="border border-border rounded-lg p-4 space-y-2">
-        <h3 className="text-sm font-medium">Skills</h3>
-        <p className="text-sm text-muted-foreground">
-          Skills are reusable instruction bundles the agent can invoke from its local tool environment.
-          This view shows the current instructions file and the skills currently visible to the local agent runtime.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Agent: <span className="font-mono">{agent.name}</span>
-        </p>
         <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm">
           <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
             Instructions file
@@ -1457,28 +1466,53 @@ function SkillsTab({ agent }: { agent: Agent }) {
             {instructionsPath ?? "No instructions file configured for this agent."}
           </div>
         </div>
-
-        <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            Available skills
-          </div>
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading available skills…</p>
-          ) : error ? (
-            <p className="text-sm text-destructive">
-              {error instanceof Error ? error.message : "Failed to load available skills."}
-            </p>
-          ) : skills.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No local skills were found.</p>
-          ) : (
-            <div className="space-y-2">
-              {skills.map((skill) => (
-                <SkillRow key={skill.name} skill={skill} />
-              ))}
-            </div>
-          )}
-        </div>
       </div>
+
+      {instructionsPath && (
+        <div className="space-y-3">
+          {filesLoading ? (
+            <p className="text-sm text-muted-foreground px-1">Loading instruction files...</p>
+          ) : workspaceFiles ? (
+            WORKSPACE_FILE_ORDER.map(({ key, label }) => {
+              const content = workspaceFiles[key];
+              if (!content) return null;
+              return (
+                <details key={key} className="border border-border rounded-lg" open={key === "heartbeat"}>
+                  <summary className="px-4 py-2.5 text-sm font-medium cursor-pointer select-none hover:bg-muted/50">
+                    {label}
+                  </summary>
+                  <div className="px-4 pb-4 border-t border-border pt-3">
+                    <MarkdownBody>{content}</MarkdownBody>
+                  </div>
+                </details>
+              );
+            })
+          ) : null}
+        </div>
+      )}
+
+      {adapterSupportsSkills && (
+        <div className="border border-border rounded-lg p-4 space-y-2">
+          <h3 className="text-sm font-medium">Skills</h3>
+          <div className="space-y-2">
+            {isLoading ? (
+              <p className="text-sm text-muted-foreground">Loading available skills...</p>
+            ) : error ? (
+              <p className="text-sm text-destructive">
+                {error instanceof Error ? error.message : "Failed to load available skills."}
+              </p>
+            ) : skills.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No local skills were found.</p>
+            ) : (
+              <div className="space-y-2">
+                {skills.map((skill) => (
+                  <SkillRow key={skill.name} skill={skill} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

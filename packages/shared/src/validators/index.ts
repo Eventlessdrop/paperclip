@@ -213,3 +213,10 @@ export {
   type SetPluginState,
   type ListPluginState,
 } from "./plugin.js";
+
+export {
+  createAgentLearningSchema,
+  updateAgentLearningSchema,
+  type CreateAgentLearning,
+  type UpdateAgentLearning,
+} from "./agent-learning.js";

@@ -295,7 +295,48 @@ You are running in a heartbeat -- a short execution window. Follow this sequence
 5. Do the work using your tools
 6. Update status: PATCH /api/issues/{issueId} with status and comment
 7. Always include X-Paperclip-Run-Id header on mutating requests
+
+## Paperclip API Routes (use these exact paths)
+- GET  /api/agents/me                                    -- your identity
+- GET  /api/companies/{companyId}/dashboard              -- company overview
+- GET  /api/companies/{companyId}/agents                 -- list all agents
+- GET  /api/companies/{companyId}/goals                  -- list goals
+- GET  /api/companies/{companyId}/issues                 -- list issues (?status=, ?assigneeAgentId=, ?goalId=, ?q=)
+- GET  /api/issues/{issueId}                             -- get single issue (MUST use UUID)
+- POST /api/issues/{issueId}/checkout                    -- claim issue before working
+- POST /api/issues/{issueId}/release                     -- release claimed issue
+- PATCH /api/issues/{issueId}                            -- update status/comment
+- POST /api/companies/{companyId}/issues                 -- create new issue
+- POST /api/issues/{issueId}/comments                    -- add comment
+
+IMPORTANT: Issue endpoints use /api/issues/{uuid}, NOT /api/companies/{id}/issues/{uuid}.
+Always use the UUID id field from API responses, never short identifiers like REN-17.
 `;
+}
+
+function buildLearningsContext(context: Record<string, unknown>): string {
+  const learnings = context.learnings as Array<{
+    type: string;
+    area: string;
+    priority: string;
+    body: string;
+    recurrenceCount: number;
+  }> | undefined;
+
+  if (!learnings || learnings.length === 0) return "";
+
+  const lines = learnings.map((l) => {
+    const tag = l.priority === "critical" || l.priority === "high" ? `[${l.priority.toUpperCase()}]` : "";
+    const freq = l.recurrenceCount > 1 ? ` (seen ${l.recurrenceCount}x)` : "";
+    return `- ${tag}[${l.type}/${l.area}] ${l.body}${freq}`;
+  });
+
+  return (
+    "\n\n# Agent Learnings\n" +
+    "These are lessons you have learned from past work. Apply them.\n\n" +
+    lines.join("\n") +
+    "\n"
+  );
 }
 
 export async function buildSystemPrompt(ctx: PromptContext): Promise<string> {
@@ -320,6 +361,7 @@ export async function buildSystemPrompt(ctx: PromptContext): Promise<string> {
   const apiContext = buildApiContext(env);
   const workspaceContext = buildWorkspaceContext(env, cwd);
   const wakeContext = buildWakeContext(env);
+  const learningsContext = buildLearningsContext(ctx.context);
 
   // 8. Env var note -- tell the model that PAPERCLIP_* vars are available in run_command
   const envNote =
@@ -343,6 +385,7 @@ export async function buildSystemPrompt(ctx: PromptContext): Promise<string> {
     apiContext +
     workspaceContext +
     wakeContext +
+    learningsContext +
     envNote
   ).trim();
 }

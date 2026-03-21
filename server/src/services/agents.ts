@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import {
   agents,
@@ -8,6 +8,7 @@ import {
   agentRuntimeState,
   agentTaskSessions,
   agentWakeupRequests,
+  costEvents,
   heartbeatRunEvents,
   heartbeatRuns,
 } from "@paperclipai/db";
@@ -232,7 +233,38 @@ export function agentService(db: Db) {
     });
   }
 
-  async function getById(id: string) {
+  function currentUtcMonthWindow(now = new Date()) {
+    const year = now.getUTCFullYear();
+    const month = now.getUTCMonth();
+    return {
+      start: new Date(Date.UTC(year, month, 1, 0, 0, 0, 0)),
+      end: new Date(Date.UTC(year, month + 1, 1, 0, 0, 0, 0)),
+    };
+  }
+
+  async function hydrateAgentSpend<T extends { id: string; spentMonthlyCents: number }>(row: T): Promise<T> {
+    const { start, end } = currentUtcMonthWindow();
+    const rows = await db
+      .select({
+        agentId: costEvents.agentId,
+        spentMonthlyCents: sql<number>`coalesce(sum(${costEvents.costCents}), 0)::int`,
+      })
+      .from(costEvents)
+      .where(
+        and(
+          eq(costEvents.agentId, row.id),
+          gte(costEvents.occurredAt, start),
+          lt(costEvents.occurredAt, end),
+        ),
+      )
+      .groupBy(costEvents.agentId);
+    return {
+      ...row,
+      spentMonthlyCents: rows[0] ? Number(rows[0].spentMonthlyCents ?? 0) : 0,
+    };
+  }
+
+  async function getByIdRaw(id: string) {
     const row = await db
       .select()
       .from(agents)
@@ -241,8 +273,14 @@ export function agentService(db: Db) {
     return row ? normalizeAgentRow(row) : null;
   }
 
+  async function getById(id: string) {
+    const row = await getByIdRaw(id);
+    if (!row) return null;
+    return hydrateAgentSpend(row);
+  }
+
   async function ensureManager(companyId: string, managerId: string) {
-    const manager = await getById(managerId);
+    const manager = await getByIdRaw(managerId);
     if (!manager) throw notFound("Manager not found");
     if (manager.companyId !== companyId) {
       throw unprocessable("Manager must belong to same company");
@@ -257,7 +295,7 @@ export function agentService(db: Db) {
     let cursor: string | null = reportsTo;
     while (cursor) {
       if (cursor === agentId) throw unprocessable("Reporting relationship would create cycle");
-      const next = await getById(cursor);
+      const next = await getByIdRaw(cursor);
       cursor = next?.reportsTo ?? null;
     }
   }
@@ -292,7 +330,7 @@ export function agentService(db: Db) {
     data: Partial<typeof agents.$inferInsert>,
     options?: UpdateAgentOptions,
   ) {
-    const existing = await getById(id);
+    const existing = await getByIdRaw(id);
     if (!existing) return null;
 
     if (existing.status === "terminated" && data.status && data.status !== "terminated") {
@@ -402,7 +440,7 @@ export function agentService(db: Db) {
     update: updateAgent,
 
     pause: async (id: string) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) return null;
       if (existing.status === "terminated") throw conflict("Cannot pause terminated agent");
 
@@ -416,7 +454,7 @@ export function agentService(db: Db) {
     },
 
     resume: async (id: string) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) return null;
       if (existing.status === "terminated") throw conflict("Cannot resume terminated agent");
       if (existing.status === "pending_approval") {
@@ -433,7 +471,7 @@ export function agentService(db: Db) {
     },
 
     terminate: async (id: string) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) return null;
 
       await db
@@ -450,7 +488,7 @@ export function agentService(db: Db) {
     },
 
     remove: async (id: string) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) return null;
 
       return db.transaction(async (tx) => {
@@ -471,7 +509,7 @@ export function agentService(db: Db) {
     },
 
     activatePendingApproval: async (id: string) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) return null;
       if (existing.status !== "pending_approval") return existing;
 
@@ -486,7 +524,7 @@ export function agentService(db: Db) {
     },
 
     updatePermissions: async (id: string, permissions: { canCreateAgents: boolean }) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) return null;
 
       const updated = await db
@@ -543,7 +581,7 @@ export function agentService(db: Db) {
     },
 
     createApiKey: async (id: string, name: string) => {
-      const existing = await getById(id);
+      const existing = await getByIdRaw(id);
       if (!existing) throw notFound("Agent not found");
       if (existing.status === "pending_approval") {
         throw conflict("Cannot create keys for pending approval agents");
@@ -621,11 +659,11 @@ export function agentService(db: Db) {
     getChainOfCommand: async (agentId: string) => {
       const chain: { id: string; name: string; role: string; title: string | null }[] = [];
       const visited = new Set<string>([agentId]);
-      const start = await getById(agentId);
+      const start = await getByIdRaw(agentId);
       let currentId = start?.reportsTo ?? null;
       while (currentId && !visited.has(currentId) && chain.length < 50) {
         visited.add(currentId);
-        const mgr = await getById(currentId);
+        const mgr = await getByIdRaw(currentId);
         if (!mgr) break;
         chain.push({ id: mgr.id, name: mgr.name, role: mgr.role, title: mgr.title ?? null });
         currentId = mgr.reportsTo ?? null;
@@ -646,7 +684,7 @@ export function agentService(db: Db) {
       }
 
       if (isUuidLike(raw)) {
-        const byId = await getById(raw);
+        const byId = await getByIdRaw(raw);
         if (!byId || byId.companyId !== companyId) {
           return { agent: null, ambiguous: false } as const;
         }
