@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 01-adapter-guards-and-startup-cleanup/01-03-PLAN.md
-last_updated: "2026-03-21T22:08:34.959Z"
+stopped_at: Completed 01-adapter-guards-and-startup-cleanup/01-02-PLAN.md
+last_updated: "2026-03-21T22:12:51.981Z"
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -48,6 +48,7 @@ Plan: 3 of 3
 *Updated after each plan completion*
 | Phase 01-adapter-guards-and-startup-cleanup P01 | 3 | 2 tasks | 5 files |
 | Phase 01-adapter-guards-and-startup-cleanup P03 | 7 | 2 tasks | 2 files |
+| Phase 01-adapter-guards-and-startup-cleanup P02 | 2 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -65,6 +66,8 @@ Recent decisions affecting current work:
 - [Phase 01-03]: Post-reap errorCode override as separate DB update preserves strangler-fig pattern without touching reapOrphanedRuns internals
 - [Phase 01-03]: Idle pre-check uses errorCode=no_work with status=failed as zero-migration exit path (no new DB columns needed)
 - [Phase 01-03]: CEO/CoS exemption via case-insensitive name heuristic (ceo, cos, chief of staff, chief-of-staff) per plan discretion note
+- [Phase 01-02]: Fingerprint check per-tool-call, progress check per-turn for two granularities of loop detection
+- [Phase 01-02]: stuck_loop errorCode on 3 identical tool calls, no_progress errorCode on 5 turns without Paperclip API call -- both exitCode 1 for Phase 2 retry
 
 ### Pending Todos
 
@@ -78,6 +81,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T22:08:34.957Z
-Stopped at: Completed 01-adapter-guards-and-startup-cleanup/01-03-PLAN.md
+Last session: 2026-03-21T22:12:51.979Z
+Stopped at: Completed 01-adapter-guards-and-startup-cleanup/01-02-PLAN.md
 Resume file: None
