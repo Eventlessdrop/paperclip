@@ -6,7 +6,7 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { pathToFileURL } from "node:url";
 import type { Request as ExpressRequest, RequestHandler } from "express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   createDb,
   ensurePostgresDatabase,
@@ -19,7 +19,9 @@ import {
   authUsers,
   companies,
   companyMemberships,
+  heartbeatRuns,
   instanceUserRoles,
+  issues,
 } from "@paperclipai/db";
 import detectPort from "detect-port";
 import { createApp } from "./app.js";
@@ -530,8 +532,6 @@ export async function startServer(): Promise<StartedServer> {
     const heartbeat = heartbeatService(db as any);
     const routines = routineService(db as any);
   
-    const orphanReapStaleThresholdMs = 5 * 60 * 1000;
-
     // Kill any child processes orphaned by a previous server instance.
     // PIDs are persisted to disk by the pid-tracker module, so we can
     // safely identify and terminate them even after a crash/restart.
@@ -539,15 +539,43 @@ export async function startServer(): Promise<StartedServer> {
       logger.error({ err }, "startup reap of orphaned OS processes failed");
     });
 
-    // Reap both queued AND running DB rows on startup. Process ownership
-    // is now tracked on disk (running-pids.json), so a fresh server can
-    // safely infer that untracked running rows are orphans.
-    void heartbeat.reapOrphanedRuns({
-      staleThresholdMs: orphanReapStaleThresholdMs,
-      includeRunning: true,
-    }).catch((err) => {
+    // --- Startup orphan reap (RECV-01, RECV-02, RECV-03) ---
+    // Must complete BEFORE setInterval to prevent first tick from racing orphan cleanup.
+    try {
+      const reapResult = await heartbeat.reapOrphanedRuns({ includeRunning: true });
+      if (reapResult && reapResult.reaped > 0) {
+        logger.warn(
+          { reaped: reapResult.reaped, runIds: reapResult.runIds },
+          "startup: reaped orphaned runs",
+        );
+
+        // Tag reaped runs with "server_restart" error code (D-12)
+        // reapOrphanedRuns uses "process_lost" -- override to "server_restart" for startup context
+        if (reapResult.runIds.length > 0) {
+          await db
+            .update(heartbeatRuns)
+            .set({ errorCode: "server_restart" })
+            .where(inArray(heartbeatRuns.id, reapResult.runIds));
+        }
+
+        // Clear checkoutRunId on issues still pointing to reaped runs (D-13)
+        if (reapResult.runIds.length > 0) {
+          const cleared = await db
+            .update(issues)
+            .set({ checkoutRunId: null, updatedAt: new Date() })
+            .where(inArray(issues.checkoutRunId, reapResult.runIds))
+            .returning({ id: issues.id });
+          if (cleared.length > 0) {
+            logger.info(
+              { count: cleared.length, issueIds: cleared.map((r) => r.id) },
+              "startup: released checkoutRunId on issues from reaped runs",
+            );
+          }
+        }
+      }
+    } catch (err) {
       logger.error({ err }, "startup reap of orphaned heartbeat runs failed");
-    });
+    }
 
     setInterval(() => {
       void heartbeat
