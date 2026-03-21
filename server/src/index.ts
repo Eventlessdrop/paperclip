@@ -27,6 +27,7 @@ import { loadConfig } from "./config.js";
 import { logger } from "./middleware/logger.js";
 import { setupLiveEventsWebSocketServer } from "./realtime/live-events-ws.js";
 import { heartbeatService, reconcilePersistedRuntimeServicesOnStartup } from "./services/index.js";
+import { agentLearningService } from "./services/agent-learnings.js";
 import { reapOrphanedProcesses } from "./services/pid-tracker.js";
 import { createStorageServiceFromConfig } from "./storage/index.js";
 import { printStartupBanner } from "./startup-banner.js";
@@ -569,8 +570,16 @@ export async function startServer(): Promise<StartedServer> {
           logger.error({ err }, "periodic heartbeat recovery failed");
         });
     }, config.heartbeatSchedulerIntervalMs);
+
+    // Decay stale learnings every 6 hours (HOT -> WARM -> COLD after 30 days unused)
+    setInterval(() => {
+      void agentLearningService(db as any).decayStale()
+        .catch((err) => {
+          logger.error({ err }, "learning decay failed");
+        });
+    }, 6 * 60 * 60 * 1000);
   }
-  
+
   if (config.databaseBackupEnabled) {
     const backupIntervalMs = config.databaseBackupIntervalMinutes * 60 * 1000;
     let backupInFlight = false;

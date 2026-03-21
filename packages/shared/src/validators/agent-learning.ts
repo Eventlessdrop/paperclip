@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LEARNING_TYPES, LEARNING_STATUSES, LEARNING_AREAS } from "../constants.js";
+import { LEARNING_TYPES, LEARNING_STATUSES, LEARNING_AREAS, LEARNING_TIERS } from "../constants.js";
 
 export const createAgentLearningSchema = z.object({
   type: z.enum(LEARNING_TYPES),
@@ -17,6 +17,7 @@ export const updateAgentLearningSchema = z.object({
   body: z.string().min(1).max(2000).optional(),
   priority: z.enum(["critical", "high", "medium", "low"]).optional(),
   area: z.enum(LEARNING_AREAS).optional(),
+  tier: z.enum(LEARNING_TIERS).optional(),
 });
 
 export type UpdateAgentLearning = z.infer<typeof updateAgentLearningSchema>;

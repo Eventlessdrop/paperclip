@@ -1840,12 +1840,14 @@ export function heartbeatService(db: Db) {
     const runtime = await ensureRuntimeState(agent);
     const context = parseObject(run.contextSnapshot);
 
-    // Inject agent learnings into context for prompt builder
+    // Inject agent learnings into context for prompt builder (HOT tier only)
     try {
       const learningsSvc = agentLearningService(db);
       const agentLearningsForContext = await learningsSvc.getForContext(agent.id);
       if (agentLearningsForContext.length > 0) {
         context.learnings = agentLearningsForContext;
+        // Track that these learnings were injected into the prompt
+        await learningsSvc.markApplied(agentLearningsForContext.map((l) => l.id));
       }
     } catch {
       // Best-effort -- don't block the run if learnings fetch fails
@@ -2460,6 +2462,11 @@ export function heartbeatService(db: Db) {
           // Best-effort -- don't fail run finalization if learning capture fails
         }
       }
+
+      // Auto-promote learnings that hit recurrence threshold
+      try {
+        await agentLearningService(db).promoteEligible(run.agentId);
+      } catch { /* best effort */ }
 
       let logSummary: { bytes: number; sha256?: string; compressed: boolean } | null = null;
       if (handle) {

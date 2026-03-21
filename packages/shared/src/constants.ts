@@ -666,3 +666,6 @@ export type LearningStatus = (typeof LEARNING_STATUSES)[number];
 
 export const LEARNING_AREAS = ["code", "content", "qa", "infra", "marketing", "design", "general"] as const;
 export type LearningArea = (typeof LEARNING_AREAS)[number];
+
+export const LEARNING_TIERS = ["hot", "warm", "cold"] as const;
+export type LearningTier = (typeof LEARNING_TIERS)[number];
