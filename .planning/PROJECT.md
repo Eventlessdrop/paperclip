@@ -33,6 +33,10 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 - ✓ Prompt preamble injection (API cheat sheet, anti-loop rules) -- local/jason
 - ✓ Agentic loop crash capture (try/catch around tool loop) -- local/jason
 - ✓ Proactive heartbeat orchestration (CEO planning loop) -- local/jason
+- ✓ Context budget guard (warns 28K, aborts 31K with session save) -- Phase 1
+- ✓ Loop detection circuit breaker (3 identical calls or 5 no-progress turns) -- Phase 1
+- ✓ Startup orphan reap (await before tick, server_restart tag, checkoutRunId clearing) -- Phase 1
+- ✓ Idle agent pre-check (skip LM Studio when no assigned issues) -- Phase 1
 
 ### Active
 
@@ -42,7 +46,7 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 - [ ] Chief of Staff heartbeat creates and assigns issues based on goal gaps
 - [ ] Worker agents reliably pick up assigned issues and execute them
 - [ ] Agent error recovery -- crashed agents get logged, retried, and don't block other agents
-- [ ] Heartbeat execution stays within 32K context window on local LLM
+- [x] Heartbeat execution stays within 32K context window on local LLM -- Phase 1
 - [ ] Concurrent agent runs (up to 5 parallel) don't conflict or deadlock
 - [ ] Agent run transcripts capture enough detail for morning review
 - [ ] System runs 8+ hours unattended without manual intervention
@@ -130,4 +134,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-21 after initialization*
+*Last updated: 2026-03-22 after Phase 1 completion (adapter guards and startup cleanup)*
