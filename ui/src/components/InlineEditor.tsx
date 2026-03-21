@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "../lib/utils";
 import { MarkdownEditor, type MarkdownEditorRef, type MentionOption } from "./MarkdownEditor";
+import { MarkdownBody } from "./MarkdownBody";
 import { useAutosaveIndicator } from "../hooks/useAutosaveIndicator";
 
 interface InlineEditorProps {
@@ -228,12 +229,24 @@ export function InlineEditor({
     );
   }
 
-  // Use div instead of Tag when rendering markdown to avoid invalid nesting
-  // (e.g. <p> cannot contain the <div>/<p> elements that markdown produces)
-  const DisplayTag = value && multiline ? "div" : Tag;
+  // Multiline content: render as markdown so descriptions are readable
+  if (value && multiline) {
+    return (
+      <div
+        className={cn(
+          "cursor-pointer rounded hover:bg-accent/50 transition-colors overflow-hidden",
+          pad,
+          className,
+        )}
+        onClick={() => setEditing(true)}
+      >
+        <MarkdownBody>{value}</MarkdownBody>
+      </div>
+    );
+  }
 
   return (
-    <DisplayTag
+    <Tag
       className={cn(
         "cursor-pointer rounded hover:bg-accent/50 transition-colors overflow-hidden",
         pad,
@@ -243,6 +256,6 @@ export function InlineEditor({
       onClick={() => setEditing(true)}
     >
       {value || placeholder}
-    </DisplayTag>
+    </Tag>
   );
 }
