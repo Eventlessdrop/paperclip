@@ -25,6 +25,7 @@ import {
   loadMessages,
 } from "./session.js";
 import { checkContextBudget } from "./context-budget.js";
+import { LoopDetector, FINGERPRINT_LOOP_THRESHOLD, NO_PROGRESS_THRESHOLD } from "./loop-detector.js";
 
 // ---------------------------------------------------------------------------
 // Thinking block extraction
@@ -386,6 +387,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const startTime = Date.now();
 
   let consecutiveMalformed = 0;
+  const loopDetector = new LoopDetector();
 
   try {
   for (let turn = 0; turn < maxTurns; turn++) {
@@ -632,6 +634,100 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         tool_call_id: toolCall.id,
         content: result,
       });
+
+      // --- Loop detection: fingerprint check (LOOP-01, LOOP-03) ---
+      if (!parseError) {
+        const fpResult = loopDetector.checkFingerprint(toolName, toolArgs);
+        if (fpResult === "loop") {
+          await onLog("stderr", `[paperclip:lmstudio] Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times\n`);
+          const messagesFile = await saveMessages(sessionId!, messages);
+          emitEvent(onLog, {
+            type: "result",
+            subtype: "stuck_loop",
+            is_error: true,
+            result: `Loop detected: ${toolName} repeated ${FINGERPRINT_LOOP_THRESHOLD} times`,
+            tool_name: toolName,
+            turns_completed: turn,
+            session_id: sessionId,
+          });
+          return {
+            exitCode: 1,
+            signal: null,
+            timedOut: false,
+            errorMessage: `Agent stuck in loop: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
+            errorCode: "stuck_loop",
+            usage: {
+              inputTokens: totalInputTokens,
+              outputTokens: totalOutputTokens,
+              cachedInputTokens: 0,
+            },
+            sessionId,
+            sessionParams: { sessionId, cwd, messagesFile },
+            sessionDisplayId: sessionId,
+            provider: "lmstudio",
+            model: resolvedModel,
+            billingType: "unknown",
+            costUsd: 0,
+            resultJson: {
+              result: `Loop detected: ${toolName}`,
+              model: resolvedModel,
+              session_id: sessionId,
+              turns: turn,
+            },
+            summary: `Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
+          };
+        }
+      }
+    }
+
+    // --- Loop detection: no-progress check (LOOP-02, LOOP-03) ---
+    if (toolCalls?.length) {
+      const paperclipApiUrl = env.PAPERCLIP_API_URL ?? process.env.PAPERCLIP_API_URL ?? "http://localhost:3100";
+      const hadApiCall = toolCalls.some((tc) => {
+        if (tc.function.name !== "http_request") return false;
+        const { args } = safeParseArgs(tc.function.arguments);
+        const url = String(args.url ?? "");
+        return url.startsWith(paperclipApiUrl);
+      });
+      const progressResult = loopDetector.checkProgress(hadApiCall);
+      if (progressResult === "no_progress") {
+        await onLog("stderr", `[paperclip:lmstudio] No progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without a Paperclip API call\n`);
+        const messagesFile = await saveMessages(sessionId!, messages);
+        emitEvent(onLog, {
+          type: "result",
+          subtype: "no_progress",
+          is_error: true,
+          result: `No progress: ${NO_PROGRESS_THRESHOLD} turns without Paperclip API call`,
+          turns_completed: turn,
+          session_id: sessionId,
+        });
+        return {
+          exitCode: 1,
+          signal: null,
+          timedOut: false,
+          errorMessage: `Agent making no progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without a Paperclip API call`,
+          errorCode: "no_progress",
+          usage: {
+            inputTokens: totalInputTokens,
+            outputTokens: totalOutputTokens,
+            cachedInputTokens: 0,
+          },
+          sessionId,
+          sessionParams: { sessionId, cwd, messagesFile },
+          sessionDisplayId: sessionId,
+          provider: "lmstudio",
+          model: resolvedModel,
+          billingType: "unknown",
+          costUsd: 0,
+          resultJson: {
+            result: "No progress detected",
+            model: resolvedModel,
+            session_id: sessionId,
+            turns: turn,
+          },
+          summary: `No progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without Paperclip API call`,
+        };
+      }
     }
   }
   } catch (loopError) {
