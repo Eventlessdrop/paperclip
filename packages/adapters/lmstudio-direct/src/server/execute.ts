@@ -225,7 +225,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const useConfiguredInsteadOfAgentHome = workspaceSource === "agent_home" && configuredCwd.length > 0;
   const effectiveWorkspaceCwd = useConfiguredInsteadOfAgentHome ? "" : workspaceCwd;
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
+  const isFallbackWorkspace = !effectiveWorkspaceCwd && !configuredCwd;
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
+
+  if (isFallbackWorkspace) {
+    await onLog(
+      "stderr",
+      `[paperclip:lmstudio] WARNING: Running in fallback workspace "${cwd}". ` +
+        `File writes and destructive commands are blocked. ` +
+        `Configure adapterConfig.cwd or link a project workspace to fix this.\n`,
+    );
+  }
 
   // --- Build environment ---
   const envConfig = parseObject(config.env);
@@ -554,7 +564,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
       await onLog("stderr", `[paperclip:lmstudio] tool: ${toolName}\n`);
 
-      const result = await executeTool(toolName, toolArgs, cwd, env);
+      const result = await executeTool(toolName, toolArgs, cwd, env, { readOnly: isFallbackWorkspace });
 
       const logResult = result.length > 500 ? result.slice(0, 500) + "..." : result;
       await onLog("stderr", `[paperclip:lmstudio] result: ${logResult}\n`);

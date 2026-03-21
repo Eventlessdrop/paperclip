@@ -218,6 +218,13 @@
       "when": 1773906588301,
       "tag": "0030_superb_leper_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1774062793462,
+      "tag": "0031_redundant_wasp",
+      "breakpoints": true
     }
   ]
 }

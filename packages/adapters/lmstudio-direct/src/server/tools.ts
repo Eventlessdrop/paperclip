@@ -576,12 +576,48 @@ async function execWebFetch(args: ToolArgs): Promise<string> {
 // Public API
 // ---------------------------------------------------------------------------
 
+const FALLBACK_WORKSPACE_BLOCKED_MSG =
+  "BLOCKED: This tool is disabled because you are running in a fallback workspace " +
+  "(no project workspace or adapterConfig.cwd configured). " +
+  "Do NOT attempt to create files or modify this directory. " +
+  "Instead, use http_request to call the Paperclip API and report this configuration error " +
+  "in your issue comment, then exit the heartbeat.";
+
+const DANGEROUS_COMMAND_PATTERNS = [
+  /\bnpm\s+init\b/,
+  /\bnpm\s+install\b/,
+  /\bpnpm\s+init\b/,
+  /\byarn\s+init\b/,
+  /\bgit\s+init\b/,
+  /\bmkdir\b/,
+  /\btouch\b/,
+  /\bpip\s+install\b/,
+];
+
 export async function executeTool(
   name: string,
   args: ToolArgs,
   cwd: string,
   env?: Record<string, string>,
+  options?: { readOnly?: boolean },
 ): Promise<string> {
+  const readOnly = options?.readOnly ?? false;
+
+  // Block destructive tools in fallback workspaces
+  if (readOnly) {
+    if (name === "write_file" || name === "edit_file") {
+      return FALLBACK_WORKSPACE_BLOCKED_MSG;
+    }
+    if (name === "run_command") {
+      const cmd = typeof args.command === "string" ? args.command : "";
+      const isDangerous = DANGEROUS_COMMAND_PATTERNS.some((p) => p.test(cmd));
+      if (isDangerous) {
+        return `BLOCKED: Command "${cmd}" is not allowed in a fallback workspace. ` +
+          "Report this workspace configuration error via the Paperclip API and exit.";
+      }
+    }
+  }
+
   try {
     switch (name) {
       case "read_file":

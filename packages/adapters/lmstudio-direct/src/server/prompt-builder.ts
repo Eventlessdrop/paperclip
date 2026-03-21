@@ -255,6 +255,15 @@ function buildToolUsagePreamble(): string {
 
 You have access to tools via function calling. Follow these rules precisely:
 
+## Workspace Verification (CRITICAL)
+Before doing any file work, verify your working directory contains expected project files (use list_directory).
+If the directory is EMPTY or contains only unfamiliar files:
+- Do NOT create files, initialize projects, or run npm/git init
+- This means the workspace is misconfigured
+- Report the error via the Paperclip API: PATCH your issue status to "blocked" with a comment explaining the workspace is missing
+- Exit the heartbeat immediately
+An empty workspace is ALWAYS a configuration error, never a prompt to scaffold a new project.
+
 ## JSON Formatting (CRITICAL)
 - All tool arguments MUST be valid JSON objects
 - Always use double quotes for strings, never single quotes
