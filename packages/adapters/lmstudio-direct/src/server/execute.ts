@@ -24,6 +24,7 @@ import {
   saveMessages,
   loadMessages,
 } from "./session.js";
+import { checkContextBudget } from "./context-budget.js";
 
 // ---------------------------------------------------------------------------
 // Thinking block extraction
@@ -331,10 +332,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     context,
   });
 
-  // Suppress thinking blocks for Qwen models by prepending /no_think
+  // Control thinking mode for Qwen models
   const modelLower = model.toLowerCase();
-  if (suppressThinking && modelLower.includes("qwen")) {
-    userPrompt = "/no_think\n" + userPrompt;
+  if (modelLower.includes("qwen")) {
+    if (suppressThinking) {
+      userPrompt = "/no_think\n" + userPrompt;
+    } else {
+      userPrompt = "/think\n" + userPrompt;
+    }
   }
 
   // --- Session resume ---
@@ -391,6 +396,59 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         await onLog("stderr", `[paperclip:lmstudio] Timed out after ${timeoutSec}s\n`);
         break;
       }
+    }
+
+    // --- Pre-turn context budget check (CTXM-01..04) ---
+    const budget = checkContextBudget(messages);
+    if (budget.status === "warn") {
+      emitEvent(onLog, {
+        type: "system",
+        subtype: "context_warning",
+        estimated_tokens: budget.estimatedTokens,
+        turn,
+      });
+      await onLog("stderr", `[paperclip:lmstudio] Context budget warning: ~${budget.estimatedTokens} tokens estimated (threshold: 28000)\n`);
+    }
+    if (budget.status === "abort") {
+      await onLog("stderr", `[paperclip:lmstudio] Context budget exceeded: ~${budget.estimatedTokens} tokens. Aborting gracefully.\n`);
+
+      const messagesFile = await saveMessages(sessionId!, messages);
+      emitEvent(onLog, {
+        type: "result",
+        subtype: "context_budget_abort",
+        is_error: false,
+        estimated_tokens: budget.estimatedTokens,
+        turns_completed: turn,
+        result: lastAssistantText,
+        session_id: sessionId,
+      });
+
+      return {
+        exitCode: 0,
+        signal: null,
+        timedOut: false,
+        errorMessage: null,
+        errorCode: "context_budget_abort",
+        usage: {
+          inputTokens: totalInputTokens,
+          outputTokens: totalOutputTokens,
+          cachedInputTokens: 0,
+        },
+        sessionId,
+        sessionParams: { sessionId, cwd, messagesFile },
+        sessionDisplayId: sessionId,
+        provider: "lmstudio",
+        model: resolvedModel,
+        billingType: "unknown",
+        costUsd: 0,
+        resultJson: {
+          result: lastAssistantText,
+          model: resolvedModel,
+          session_id: sessionId,
+          turns: turn,
+        },
+        summary: lastAssistantText || `Context budget abort at ~${budget.estimatedTokens} tokens after ${turn} turns`,
+      };
     }
 
     // --- Call LM Studio API ---
