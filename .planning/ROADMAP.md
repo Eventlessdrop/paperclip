@@ -58,11 +58,11 @@ Plans:
   2. Chief of Staff creates at least one actionable issue per heartbeat when goal gaps exist, assigns it to the correct worker agent
   3. Morning review page shows all overnight runs for all 7 RenAI agents with error highlights and turn counts without opening individual transcripts
   4. Idle agents with no work log a lightweight status rather than a full run record
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 03-01: CEO/CoS heartbeat contracts (CEOX-01..03, COSD-01..04) -- prompt engineering for structured completion markers, maxTurns calibration, gap detection logic
-- [ ] 03-02: Morning digest and review UI (MREV-01..04) -- run-digest.ts module, run_digests DB table, morning review query endpoint and UI view
+- [ ] 03-01-PLAN.md -- heartbeat_summary event + CEO/CoS validation (CEOX-01..03, COSD-01..04): add heartbeat_summary event to adapter clean exit path, validate CEO and CoS heartbeats on Qwen3 32B dense model
+- [ ] 03-02-PLAN.md -- Morning review API and UI (MREV-01..04): aggregation service, Express route, React page with per-agent cards, sidebar navigation link
 
 ## Progress
 
