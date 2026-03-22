@@ -2116,14 +2116,12 @@ export function heartbeatService(db: Db) {
         if (assignedIssueCount === 0) {
           logger.info({ agentId: agent.id, agentName: agent.name, runId }, "no_work: agent has no assigned issues, skipping LM Studio call");
 
-          await setRunStatus(runId, "failed", {
-            error: "No assigned issues",
+          await setRunStatus(runId, "completed", {
             errorCode: "no_work",
             finishedAt: new Date(),
           });
-          await setWakeupStatus(run.wakeupRequestId, "skipped", {
+          await setWakeupStatus(run.wakeupRequestId, "completed", {
             finishedAt: new Date(),
-            error: "no_work",
           });
           activeRunExecutions.delete(run.id);
           return;
