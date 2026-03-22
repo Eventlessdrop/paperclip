@@ -215,6 +215,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     "You are agent {{agent.id}} ({{agent.name}}). Continue your Paperclip work.",
   );
   const suppressThinking = asBoolean(config.suppressThinking, true);
+  const maxContextTokens = asNumber(config.maxContextTokens, 131_072);
 
   const workspaceContext = parseObject(context.paperclipWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
@@ -401,7 +402,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     }
 
     // --- Pre-turn context budget check (CTXM-01..04) ---
-    const budget = checkContextBudget(messages);
+    const budget = checkContextBudget(messages, maxContextTokens);
     if (budget.status === "warn") {
       emitEvent(onLog, {
         type: "system",
@@ -409,7 +410,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         estimated_tokens: budget.estimatedTokens,
         turn,
       });
-      await onLog("stderr", `[paperclip:lmstudio] Context budget warning: ~${budget.estimatedTokens} tokens estimated (threshold: 28000)\n`);
+      await onLog("stderr", `[paperclip:lmstudio] Context budget warning: ~${budget.estimatedTokens} tokens estimated (max: ${maxContextTokens})\n`);
     }
     if (budget.status === "abort") {
       await onLog("stderr", `[paperclip:lmstudio] Context budget exceeded: ~${budget.estimatedTokens} tokens. Aborting gracefully.\n`);

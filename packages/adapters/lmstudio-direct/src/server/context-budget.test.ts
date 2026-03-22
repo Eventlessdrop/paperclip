@@ -2,15 +2,24 @@ import { describe, expect, it } from "vitest";
 import {
   checkContextBudget,
   CHARS_PER_TOKEN,
-  WARN_TOKEN_THRESHOLD,
-  ABORT_TOKEN_THRESHOLD,
+  DEFAULT_MAX_CONTEXT_TOKENS,
+  getWarnThreshold,
+  getAbortThreshold,
 } from "./context-budget.js";
 
 describe("checkContextBudget", () => {
-  it("exports correct threshold constants", () => {
+  it("exports correct constants", () => {
     expect(CHARS_PER_TOKEN).toBe(4);
-    expect(WARN_TOKEN_THRESHOLD).toBe(28_000);
-    expect(ABORT_TOKEN_THRESHOLD).toBe(31_000);
+    expect(DEFAULT_MAX_CONTEXT_TOKENS).toBe(131_072);
+  });
+
+  it("threshold functions scale with context window", () => {
+    // 128K context
+    expect(getWarnThreshold(131_072)).toBe(114_688);
+    expect(getAbortThreshold(131_072)).toBe(126_976);
+    // 32K context (old behavior)
+    expect(getWarnThreshold(32_000)).toBe(28_000);
+    expect(getAbortThreshold(32_000)).toBe(31_000);
   });
 
   it("returns status 'ok' for an empty messages array", () => {
@@ -26,53 +35,44 @@ describe("checkContextBudget", () => {
     expect(result.estimatedTokens).toBe(Math.ceil(JSON.stringify(messages).length / 4));
   });
 
-  it("returns status 'warn' for messages at exactly 28K estimated tokens", () => {
-    // We need JSON.stringify(messages).length to be exactly 112000 chars (28000 * 4)
-    // The serialized array has overhead, so we pad with a string of known length.
-    // Target: 112000 chars total after JSON.stringify
-    // [{"role":"user","content":""}] = 30 chars with empty content
-    // So paddingLength = targetChars - 30
-    const targetChars = WARN_TOKEN_THRESHOLD * CHARS_PER_TOKEN; // 112000
-    const paddingLength = targetChars - 30; // fill exactly to boundary
-    const messages = [{ role: "user", content: "x".repeat(paddingLength) }];
-    const serialized = JSON.stringify(messages);
-    expect(serialized.length).toBe(targetChars);
-    const result = checkContextBudget(messages);
-    expect(result.status).toBe("warn");
-    expect(result.estimatedTokens).toBe(WARN_TOKEN_THRESHOLD);
-  });
-
-  it("returns status 'warn' for messages above warn but below abort threshold", () => {
-    // ~29K tokens = 116000 chars
-    const targetChars = 116_000;
-    const paddingLength = targetChars - 29;
+  it("returns status 'warn' at the warn threshold for default 128K context", () => {
+    const warnThreshold = getWarnThreshold(DEFAULT_MAX_CONTEXT_TOKENS);
+    const targetChars = warnThreshold * CHARS_PER_TOKEN;
+    const paddingLength = targetChars - 30;
     const messages = [{ role: "user", content: "x".repeat(paddingLength) }];
     const result = checkContextBudget(messages);
     expect(result.status).toBe("warn");
-    expect(result.estimatedTokens).toBeGreaterThanOrEqual(WARN_TOKEN_THRESHOLD);
-    expect(result.estimatedTokens).toBeLessThan(ABORT_TOKEN_THRESHOLD);
+    expect(result.estimatedTokens).toBe(warnThreshold);
   });
 
-  it("returns status 'abort' for messages at exactly 31K estimated tokens", () => {
-    // Target: 124000 chars total after JSON.stringify (31000 * 4)
-    const targetChars = ABORT_TOKEN_THRESHOLD * CHARS_PER_TOKEN; // 124000
+  it("returns status 'abort' at the abort threshold for default 128K context", () => {
+    const abortThreshold = getAbortThreshold(DEFAULT_MAX_CONTEXT_TOKENS);
+    const targetChars = abortThreshold * CHARS_PER_TOKEN;
     const paddingLength = targetChars - 30;
     const messages = [{ role: "user", content: "x".repeat(paddingLength) }];
     const serialized = JSON.stringify(messages);
     expect(serialized.length).toBe(targetChars);
     const result = checkContextBudget(messages);
     expect(result.status).toBe("abort");
-    expect(result.estimatedTokens).toBe(ABORT_TOKEN_THRESHOLD);
+    expect(result.estimatedTokens).toBe(abortThreshold);
   });
 
-  it("returns status 'abort' for messages significantly above 31K tokens", () => {
-    // ~40K tokens = 160000 chars
-    const targetChars = 160_000;
+  it("respects custom maxContextTokens parameter", () => {
+    // With a 32K context window, 28K should warn (same as old 32K behavior)
+    const targetChars = 28_000 * CHARS_PER_TOKEN;
+    const paddingLength = targetChars - 30;
+    const messages = [{ role: "user", content: "x".repeat(paddingLength) }];
+    const result = checkContextBudget(messages, 32_000);
+    expect(result.status).toBe("warn");
+  });
+
+  it("a message below 32K warn threshold is ok at 128K context", () => {
+    // 29K tokens would have warned at 32K context but is fine at 128K
+    const targetChars = 29_000 * CHARS_PER_TOKEN;
     const paddingLength = targetChars - 29;
     const messages = [{ role: "user", content: "x".repeat(paddingLength) }];
     const result = checkContextBudget(messages);
-    expect(result.status).toBe("abort");
-    expect(result.estimatedTokens).toBeGreaterThanOrEqual(ABORT_TOKEN_THRESHOLD);
+    expect(result.status).toBe("ok");
   });
 
   it("estimatedTokens equals Math.ceil(JSON.stringify(messages).length / CHARS_PER_TOKEN)", () => {
@@ -86,9 +86,9 @@ describe("checkContextBudget", () => {
     expect(result.estimatedTokens).toBe(expected);
   });
 
-  it("a single large message pushing over 31K returns abort", () => {
-    // One very large message that pushes total over 31K tokens
-    const largeContent = "x".repeat(140_000);
+  it("a single large message pushing over 128K returns abort", () => {
+    const abortThreshold = getAbortThreshold(DEFAULT_MAX_CONTEXT_TOKENS);
+    const largeContent = "x".repeat(abortThreshold * CHARS_PER_TOKEN + 1000);
     const messages = [{ role: "user", content: largeContent }];
     const result = checkContextBudget(messages);
     expect(result.status).toBe("abort");
