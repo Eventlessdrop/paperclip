@@ -16,6 +16,7 @@ import { isUuidLike, normalizeAgentUrlKey } from "@paperclipai/shared";
 import { conflict, notFound, unprocessable } from "../errors.js";
 import { normalizeAgentPermissions } from "./agent-permissions.js";
 import { REDACTED_EVENT_VALUE, sanitizeRecord } from "../redaction.js";
+import { clearAgentBackoff } from "./agent-health-state.js";
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -460,6 +461,9 @@ export function agentService(db: Db) {
       if (existing.status === "pending_approval") {
         throw conflict("Pending approval agents cannot be resumed");
       }
+
+      // D-17: Clear backoff state so agent can run immediately after manual resume
+      await clearAgentBackoff(db, id);
 
       const updated = await db
         .update(agents)
