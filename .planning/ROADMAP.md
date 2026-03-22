@@ -58,11 +58,11 @@ Plans:
   2. Chief of Staff creates at least one actionable issue per heartbeat when goal gaps exist, assigns it to the correct worker agent
   3. Morning review page shows all overnight runs for all 7 RenAI agents with error highlights and turn counts without opening individual transcripts
   4. Idle agents with no work log a lightweight status rather than a full run record
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 Plans:
 - [ ] 03-01-PLAN.md -- heartbeat_summary event + CEO/CoS validation (CEOX-01..03, COSD-01..04): add heartbeat_summary event to adapter clean exit path, validate CEO and CoS heartbeats on Qwen3 32B dense model
-- [ ] 03-02-PLAN.md -- Morning review API and UI (MREV-01..04): aggregation service, Express route, React page with per-agent cards, sidebar navigation link
+- [x] 03-02-PLAN.md -- Morning review API and UI (MREV-01..04): aggregation service, Express route, React page with per-agent cards, sidebar navigation link
 
 ## Progress
 
@@ -73,4 +73,4 @@ Phases execute in numeric order: 1 -> 2 -> 3
 |-------|----------------|--------|-----------|
 | 1. Adapter Guards and Startup Cleanup | 3/3 | Complete   | 2026-03-21 |
 | 2. Platform Stability | 2/2 | Complete   | 2026-03-22 |
-| 3. Orchestration and Morning Review | 0/2 | Not started | - |
+| 3. Orchestration and Morning Review | 1/2 | In Progress|  |

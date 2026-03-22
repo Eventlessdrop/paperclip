@@ -55,10 +55,10 @@ Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B
 
 ### Morning Review
 
-- [ ] **MREV-01**: Morning digest summarizes all overnight agent activity (issues completed, created, errors)
-- [ ] **MREV-02**: Digest highlights runs needing human review (errors, stuck loops, unusual patterns)
-- [ ] **MREV-03**: Digest is accessible without reading individual run transcripts
-- [ ] **MREV-04**: Digest covers all 7 RenAI agents in a single view
+- [x] **MREV-01**: Morning digest summarizes all overnight agent activity (issues completed, created, errors)
+- [x] **MREV-02**: Digest highlights runs needing human review (errors, stuck loops, unusual patterns)
+- [x] **MREV-03**: Digest is accessible without reading individual run transcripts
+- [x] **MREV-04**: Digest covers all 7 RenAI agents in a single view
 
 ## v2 Requirements
 
@@ -128,10 +128,10 @@ Deferred until overnight reliability is proven and validated.
 | IDLE-01 | Phase 1 | Complete |
 | IDLE-02 | Phase 1 | Complete |
 | IDLE-03 | Phase 1 | Complete |
-| MREV-01 | Phase 3 | Pending |
-| MREV-02 | Phase 3 | Pending |
-| MREV-03 | Phase 3 | Pending |
-| MREV-04 | Phase 3 | Pending |
+| MREV-01 | Phase 3 | Complete |
+| MREV-02 | Phase 3 | Complete |
+| MREV-03 | Phase 3 | Complete |
+| MREV-04 | Phase 3 | Complete |
 
 **Coverage:**
 - v1 requirements: 29 total
