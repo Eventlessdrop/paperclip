@@ -61,7 +61,7 @@ Plans:
 **Plans:** 1/2 plans executed
 
 Plans:
-- [ ] 03-01-PLAN.md -- heartbeat_summary event + CEO/CoS validation (CEOX-01..03, COSD-01..04): add heartbeat_summary event to adapter clean exit path, validate CEO and CoS heartbeats on Qwen3 32B dense model
+- [x] 03-01-PLAN.md -- heartbeat_summary event + CEO/CoS validation (CEOX-01..03, COSD-01..04): add heartbeat_summary event to adapter clean exit path, validate CEO and CoS heartbeats on Qwen3 32B dense model
 - [x] 03-02-PLAN.md -- Morning review API and UI (MREV-01..04): aggregation service, Express route, React page with per-agent cards, sidebar navigation link
 
 ## Progress
