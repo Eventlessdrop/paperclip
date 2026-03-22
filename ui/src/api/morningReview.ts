@@ -1,0 +1,50 @@
+import { api } from "./client";
+
+export interface MorningReviewAgentSummary {
+  agentId: string;
+  agentName: string;
+  agentRole: string;
+  agentStatus: string;
+  runCount: number;
+  successCount: number;
+  failureCount: number;
+  totalTurns: number;
+  lastStatus: string | null;
+  lastErrorCode: string | null;
+  lastError: string | null;
+  lastFinishedAt: string | null;
+  issuesCompleted: number;
+  issuesCreated: number;
+  consecutiveFailures: number;
+  maxRetriesExceeded: boolean;
+  backoffUntil: string | null;
+  errorRuns: Array<{
+    id: string;
+    errorCode: string | null;
+    error: string | null;
+    turns: number | null;
+    createdAt: string;
+    finishedAt: string | null;
+  }>;
+}
+
+export interface MorningReviewSummary {
+  companyId: string;
+  since: string;
+  hours: number;
+  agents: MorningReviewAgentSummary[];
+  totals: {
+    runs: number;
+    successes: number;
+    failures: number;
+    agentsWithErrors: number;
+    agentsInBackoff: number;
+    issuesCompleted: number;
+    issuesCreated: number;
+  };
+}
+
+export const morningReviewApi = {
+  summary: (companyId: string, hours: number = 24) =>
+    api.get<MorningReviewSummary>(`/companies/${companyId}/morning-review?hours=${hours}`),
+};
