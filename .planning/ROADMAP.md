@@ -43,10 +43,11 @@ Plans:
   2. An agent in error state after max retries appears in a "reviewable" state in the UI rather than stuck as "running"
   3. One agent crashing does not delay or block other agents from running their heartbeats
   4. An LM Studio ECONNREFUSED triggers a single global backoff rather than 7 simultaneous error runs filling run history
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 02-01: Agent health state (RERR-01..04) -- new agent_health_state DB table, agent-health-state.ts service, wired into enqueueWakeup and run completion paths in heartbeat.ts
+- [ ] 02-01-PLAN.md -- Schema and service (RERR-01..04): agent_health_state DB table, Drizzle migration, agent-health-state.ts service with recordRunOutcome/getBackoffGate/clearAgentBackoff/isMaxRetriesExceeded
+- [ ] 02-02-PLAN.md -- Heartbeat wiring and UI (RERR-01..04): wire backoff gate into enqueueWakeup, record outcomes in finalizeAgentStatus, add "backoff" status to UI colors, clear-backoff on agent resume
 
 ### Phase 3: Orchestration and Morning Review
 **Goal**: CEO and Chief of Staff heartbeats complete reliably within context limits and produce work; Jason gets a 2-minute morning review of all overnight activity
@@ -71,5 +72,5 @@ Phases execute in numeric order: 1 -> 2 -> 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Adapter Guards and Startup Cleanup | 3/3 | Complete   | 2026-03-21 |
-| 2. Platform Stability | 0/1 | Not started | - |
+| 2. Platform Stability | 0/2 | Not started | - |
 | 3. Orchestration and Morning Review | 0/2 | Not started | - |
