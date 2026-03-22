@@ -13,7 +13,7 @@ Three phases take the RenAI 7-agent cluster from "works in demos" to "runs 8+ ho
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Adapter Guards and Startup Cleanup** - Context budget enforcement, loop detection, and orphan reaping on restart -- zero DB migration risk (completed 2026-03-21)
-- [ ] **Phase 2: Platform Stability** - DB-backed per-agent error backoff that survives server restarts
+- [x] **Phase 2: Platform Stability** - DB-backed per-agent error backoff that survives server restarts (completed 2026-03-22)
 - [ ] **Phase 3: Orchestration and Morning Review** - CEO/CoS heartbeat contracts and run digest for Jason's morning review
 
 ## Phase Details
@@ -43,11 +43,11 @@ Plans:
   2. An agent in error state after max retries appears in a "reviewable" state in the UI rather than stuck as "running"
   3. One agent crashing does not delay or block other agents from running their heartbeats
   4. An LM Studio ECONNREFUSED triggers a single global backoff rather than 7 simultaneous error runs filling run history
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 02-01-PLAN.md -- Schema and service (RERR-01..04): agent_health_state DB table, Drizzle migration, agent-health-state.ts service with recordRunOutcome/getBackoffGate/clearAgentBackoff/isMaxRetriesExceeded
-- [ ] 02-02-PLAN.md -- Heartbeat wiring and UI (RERR-01..04): wire backoff gate into enqueueWakeup, record outcomes in finalizeAgentStatus, add "backoff" status to UI colors, clear-backoff on agent resume
+- [x] 02-02-PLAN.md -- Heartbeat wiring and UI (RERR-01..04): wire backoff gate into enqueueWakeup, record outcomes in finalizeAgentStatus, add "backoff" status to UI colors, clear-backoff on agent resume
 
 ### Phase 3: Orchestration and Morning Review
 **Goal**: CEO and Chief of Staff heartbeats complete reliably within context limits and produce work; Jason gets a 2-minute morning review of all overnight activity
@@ -72,5 +72,5 @@ Phases execute in numeric order: 1 -> 2 -> 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Adapter Guards and Startup Cleanup | 3/3 | Complete   | 2026-03-21 |
-| 2. Platform Stability | 0/2 | Not started | - |
+| 2. Platform Stability | 2/2 | Complete   | 2026-03-22 |
 | 3. Orchestration and Morning Review | 0/2 | Not started | - |

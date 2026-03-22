@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 02-platform-stability/02-01-PLAN.md
-last_updated: "2026-03-22T05:57:33.583Z"
+stopped_at: Completed 02-platform-stability/02-02-PLAN.md
+last_updated: "2026-03-22T06:02:08.098Z"
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -50,6 +50,7 @@ Plan: 2 of 2
 | Phase 01-adapter-guards-and-startup-cleanup P03 | 7 | 2 tasks | 2 files |
 | Phase 01-adapter-guards-and-startup-cleanup P02 | 2 | 2 tasks | 3 files |
 | Phase 02-platform-stability P01 | 350s | 1 tasks | 6 files |
+| Phase 02-platform-stability P02 | 145 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,7 @@ Recent decisions affecting current work:
 - [Phase 02-platform-stability]: agentId as text (not uuid) for agentHealthState table to support 'global' sentinel row for LM Studio connection-level backoff (RERR-04)
 - [Phase 02-platform-stability]: Manual SQL migrations required for local/jason fork - drizzle-kit generate broken due to snapshot collision from upstream merge (0031/0038 parent conflict); write SQL manually + update journal
 - [Phase 02-platform-stability]: MAX_RETRIES=2 backoff schedule: 1st failure=immediate retry (backoffUntil null), 2nd=5min backoff, 3rd+=permanent gate (maxRetriesExceeded=1, requires human clearance)
+- [Phase 02-platform-stability]: Backoff gate in enqueueWakeup returns null (skip) not throw for timer wakeups; global LM Studio sentinel only queried for lmstudio_direct agents; recordRunOutcome positioned after publishLiveEvent in finalizeAgentStatus
 
 ### Pending Todos
 
@@ -85,6 +87,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T05:57:33.581Z
-Stopped at: Completed 02-platform-stability/02-01-PLAN.md
+Last session: 2026-03-22T06:02:08.096Z
+Stopped at: Completed 02-platform-stability/02-02-PLAN.md
 Resume file: None
