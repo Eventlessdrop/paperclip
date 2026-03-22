@@ -59,6 +59,11 @@ import {
   resolveSessionCompactionPolicy,
   type SessionCompactionPolicy,
 } from "@paperclipai/adapter-utils";
+import {
+  recordRunOutcome,
+  getBackoffGate,
+  isMaxRetriesExceeded,
+} from "./agent-health-state.js";
 
 const MAX_LIVE_LOG_CHUNK_BYTES = 8 * 1024;
 const HEARTBEAT_MAX_CONCURRENT_RUNS_DEFAULT = 1;
@@ -1776,12 +1781,16 @@ export function heartbeatService(db: Db) {
     }
 
     const runningCount = await countRunningRunsForAgent(agentId);
-    const nextStatus =
-      runningCount > 0
-        ? "running"
-        : outcome === "succeeded" || outcome === "cancelled"
-          ? "idle"
-          : "error";
+    let nextStatus: string;
+    if (runningCount > 0) {
+      nextStatus = "running";
+    } else if (outcome === "succeeded" || outcome === "cancelled") {
+      nextStatus = "idle";
+    } else {
+      // RERR-02: Check if agent has exceeded max retries -- show "backoff" instead of "error"
+      const maxExceeded = await isMaxRetriesExceeded(db, agentId);
+      nextStatus = maxExceeded ? "backoff" : "error";
+    }
 
     const updated = await db
       .update(agents)
@@ -1807,6 +1816,23 @@ export function heartbeatService(db: Db) {
           outcome,
         },
       });
+    }
+
+    // RERR-01: Record run outcome for backoff tracking (exactly once per run, after status update)
+    const healthOutcome = (outcome === "succeeded" || outcome === "cancelled") ? "success" : "failed";
+    const lastRun = await db
+      .select({ errorCode: heartbeatRuns.errorCode })
+      .from(heartbeatRuns)
+      .where(eq(heartbeatRuns.agentId, agentId))
+      .orderBy(sql`created_at DESC`)
+      .limit(1)
+      .then((rows) => rows[0] ?? null);
+
+    try {
+      await recordRunOutcome(db, agentId, existing.companyId, healthOutcome, lastRun?.errorCode ?? undefined);
+    } catch (err) {
+      // Non-fatal -- don't let health tracking failure break run finalization
+      logger.warn({ agentId, err }, "Failed to record run outcome for health tracking");
     }
   }
 
@@ -3176,10 +3202,37 @@ export function heartbeatService(db: Db) {
       });
     }
 
+    // RERR-01, RERR-03, RERR-04: Error backoff gate
+    // Fails open -- if the health state query fails, don't block wakeups (Pitfall 1)
+    let activeGate: { backoffUntil: Date; reason: string } | null = null;
+    try {
+      activeGate = await getBackoffGate(db, agentId);
+      if (!activeGate) {
+        // RERR-04: Check global LM Studio backoff, but only for lmstudio_direct agents (Pitfall 3)
+        const isLmStudioAgent = agent.adapterType === "lmstudio_direct";
+        if (isLmStudioAgent) {
+          activeGate = await getBackoffGate(db, "global");
+        }
+      }
+    } catch (err) {
+      // Fail open -- don't block wakeups if health state table is unavailable
+      logger.warn({ agentId }, "agent_health_state lookup failed, proceeding without gate");
+    }
+    if (activeGate) {
+      const skipReason = activeGate.reason === "max_retries_exceeded"
+        ? "backoff.max_retries"
+        : agentId === "global"
+          ? "backoff.global_lmstudio"
+          : "backoff.agent_error";
+      await writeSkippedRequest(skipReason);
+      return null;
+    }
+
     if (
       agent.status === "paused" ||
       agent.status === "terminated" ||
-      agent.status === "pending_approval"
+      agent.status === "pending_approval" ||
+      agent.status === "backoff"
     ) {
       throw conflict("Agent is not invokable in its current state", { status: agent.status });
     }
