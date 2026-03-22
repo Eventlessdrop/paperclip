@@ -385,6 +385,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   let lastAssistantText = "";
   let resolvedModel = model || "unknown";
   let timedOut = false;
+  let exitedCleanly = false;
   const startTime = Date.now();
 
   let consecutiveMalformed = 0;
@@ -576,6 +577,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     // --- No tool calls? We're done. ---
     if (!toolCalls?.length) {
       messages.push({ role: "assistant", content: contentText || null });
+      exitedCleanly = true;
       break;
     }
 
@@ -799,6 +801,18 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     model: resolvedModel,
     session_id: sessionId,
   });
+
+  // Emit heartbeat_summary for morning review (CEOX-02, D-05)
+  // Only on clean exit (agent decided to stop) -- not on timeout or maxTurns exhaustion
+  if (!timedOut) {
+    emitEvent(onLog, {
+      type: "heartbeat_summary",
+      exit_reason: exitedCleanly ? "clean" : "max_turns",
+      steps_completed: messages.filter((m) => m.role === "assistant").length,
+      total_turns: messages.filter((m) => m.role === "assistant").length,
+      final_text: lastAssistantText.slice(0, 500),
+    });
+  }
 
   return {
     exitCode: timedOut ? 1 : 0,
