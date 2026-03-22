@@ -41,18 +41,22 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 - ✓ Global LM Studio connection backoff (ECONNREFUSED gates all agents) -- Phase 2
 - ✓ "Backoff" reviewable status in UI (amber badge, resume clears backoff) -- Phase 2
 - ✓ Model upgrade from Qwen3 30B A3B (3B active) to Qwen3 32B dense (32B active, 128K context) -- Phase 2
+- ✓ heartbeat_summary event for clean exit detection -- Phase 3
+- ✓ Morning review UI page (per-company, agent cards, error highlights, issues counts) -- Phase 3
+- ✓ CEO heartbeat validated on 32B dense (5 turns, clean exit, all steps followed) -- Phase 3
+- ✓ CoS/CEO instruction file fixes (POST for checkout, search-based issue lookup) -- Phase 3
 
 ### Active
 
 <!-- Milestone 1: Agents Run Overnight. RenAI is the test case. -->
 
-- [ ] CEO heartbeat completes without looping (simplified planning cycle within 32B model)
-- [ ] Chief of Staff heartbeat creates and assigns issues based on goal gaps
+- [x] CEO heartbeat completes without looping -- Phase 3 (validated: 5 turns, clean exit on 32B dense)
+- [~] Chief of Staff heartbeat creates and assigns issues based on goal gaps -- Phase 3 (Steps 1-3 pass, Step 4 needs re-validation after instruction fix)
 - [ ] Worker agents reliably pick up assigned issues and execute them
 - [x] Agent error recovery -- crashed agents get logged, retried, and don't block other agents -- Phase 2
 - [x] Heartbeat execution stays within 128K context window on local LLM -- Phase 1 + model upgrade
 - [x] Concurrent agent runs (serial, no conflict) -- Phase 2 (globalMaxConcurrentRuns=1)
-- [ ] Agent run transcripts capture enough detail for morning review
+- [x] Agent run transcripts capture enough detail for morning review -- Phase 3 (morning review UI)
 - [ ] System runs 8+ hours unattended without manual intervention
 
 ### Out of Scope
@@ -138,4 +142,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-22 after Phase 2 completion (platform stability + model upgrade to Qwen3 32B dense)*
+*Last updated: 2026-03-22 after Phase 3 completion (orchestration + morning review). Milestone 1 nearly complete -- CoS re-validation and overnight run remaining.*
