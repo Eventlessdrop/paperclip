@@ -15,10 +15,10 @@ Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B
 
 ### Error Recovery
 
-- [ ] **RERR-01**: Crashed agent auto-retries after configurable backoff (default: 2 retries, 5min intervals)
-- [ ] **RERR-02**: Agent in error state after max retries transitions to a reviewable state (not stuck in "running")
-- [ ] **RERR-03**: Error backoff is per-agent (one failing agent doesn't block others)
-- [ ] **RERR-04**: LM Studio connection failure (ECONNREFUSED) triggers global backoff rather than 7 simultaneous error runs
+- [x] **RERR-01**: Crashed agent auto-retries after configurable backoff (default: 2 retries, 5min intervals)
+- [x] **RERR-02**: Agent in error state after max retries transitions to a reviewable state (not stuck in "running")
+- [x] **RERR-03**: Error backoff is per-agent (one failing agent doesn't block others)
+- [x] **RERR-04**: LM Studio connection failure (ECONNREFUSED) triggers global backoff rather than 7 simultaneous error runs
 
 ### Context Management
 
@@ -29,10 +29,10 @@ Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B
 
 ### Loop Detection
 
-- [ ] **LOOP-01**: Detect N consecutive turns with identical tool calls (fingerprint-based)
-- [ ] **LOOP-02**: Detect N consecutive turns with no issue state change (no API calls, no status updates)
-- [ ] **LOOP-03**: Circuit breaker kills run after detection, emits "stuck_loop" error code
-- [ ] **LOOP-04**: Loop-killed run is eligible for auto-retry (RERR-01) with a different seed/approach
+- [x] **LOOP-01**: Detect N consecutive turns with identical tool calls (fingerprint-based)
+- [x] **LOOP-02**: Detect N consecutive turns with no issue state change (no API calls, no status updates)
+- [x] **LOOP-03**: Circuit breaker kills run after detection, emits "stuck_loop" error code
+- [x] **LOOP-04**: Loop-killed run is eligible for auto-retry (RERR-01) with a different seed/approach
 
 ### CEO Orchestration
 
@@ -106,18 +106,18 @@ Deferred until overnight reliability is proven and validated.
 | RECV-01 | Phase 1 | Complete |
 | RECV-02 | Phase 1 | Complete |
 | RECV-03 | Phase 1 | Complete |
-| RERR-01 | Phase 2 | Pending |
-| RERR-02 | Phase 2 | Pending |
-| RERR-03 | Phase 2 | Pending |
-| RERR-04 | Phase 2 | Pending |
+| RERR-01 | Phase 2 | Complete |
+| RERR-02 | Phase 2 | Complete |
+| RERR-03 | Phase 2 | Complete |
+| RERR-04 | Phase 2 | Complete |
 | CTXM-01 | Phase 1 | Complete |
 | CTXM-02 | Phase 1 | Complete |
 | CTXM-03 | Phase 1 | Complete |
 | CTXM-04 | Phase 1 | Complete |
-| LOOP-01 | Phase 1 | Pending |
-| LOOP-02 | Phase 1 | Pending |
-| LOOP-03 | Phase 1 | Pending |
-| LOOP-04 | Phase 1 | Pending |
+| LOOP-01 | Phase 1 | Complete |
+| LOOP-02 | Phase 1 | Complete |
+| LOOP-03 | Phase 1 | Complete |
+| LOOP-04 | Phase 1 | Complete |
 | CEOX-01 | Phase 3 | Pending |
 | CEOX-02 | Phase 3 | Pending |
 | CEOX-03 | Phase 3 | Pending |

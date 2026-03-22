@@ -46,7 +46,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- Schema and service (RERR-01..04): agent_health_state DB table, Drizzle migration, agent-health-state.ts service with recordRunOutcome/getBackoffGate/clearAgentBackoff/isMaxRetriesExceeded
+- [x] 02-01-PLAN.md -- Schema and service (RERR-01..04): agent_health_state DB table, Drizzle migration, agent-health-state.ts service with recordRunOutcome/getBackoffGate/clearAgentBackoff/isMaxRetriesExceeded
 - [ ] 02-02-PLAN.md -- Heartbeat wiring and UI (RERR-01..04): wire backoff gate into enqueueWakeup, record outcomes in finalizeAgentStatus, add "backoff" status to UI colors, clear-backoff on agent resume
 
 ### Phase 3: Orchestration and Morning Review

@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 01-adapter-guards-and-startup-cleanup/01-02-PLAN.md
-last_updated: "2026-03-21T22:17:06.374Z"
+stopped_at: Completed 02-platform-stability/02-01-PLAN.md
+last_updated: "2026-03-22T05:57:33.583Z"
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 5
+  completed_plans: 4
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 01 — adapter-guards-and-startup-cleanup
+**Current focus:** Phase 02 — platform-stability
 
 ## Current Position
 
-Phase: 2
-Plan: Not started
+Phase: 02 (platform-stability) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Plan: Not started
 | Phase 01-adapter-guards-and-startup-cleanup P01 | 3 | 2 tasks | 5 files |
 | Phase 01-adapter-guards-and-startup-cleanup P03 | 7 | 2 tasks | 2 files |
 | Phase 01-adapter-guards-and-startup-cleanup P02 | 2 | 2 tasks | 3 files |
+| Phase 02-platform-stability P01 | 350s | 1 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,9 @@ Recent decisions affecting current work:
 - [Phase 01-03]: CEO/CoS exemption via case-insensitive name heuristic (ceo, cos, chief of staff, chief-of-staff) per plan discretion note
 - [Phase 01-02]: Fingerprint check per-tool-call, progress check per-turn for two granularities of loop detection
 - [Phase 01-02]: stuck_loop errorCode on 3 identical tool calls, no_progress errorCode on 5 turns without Paperclip API call -- both exitCode 1 for Phase 2 retry
+- [Phase 02-platform-stability]: agentId as text (not uuid) for agentHealthState table to support 'global' sentinel row for LM Studio connection-level backoff (RERR-04)
+- [Phase 02-platform-stability]: Manual SQL migrations required for local/jason fork - drizzle-kit generate broken due to snapshot collision from upstream merge (0031/0038 parent conflict); write SQL manually + update journal
+- [Phase 02-platform-stability]: MAX_RETRIES=2 backoff schedule: 1st failure=immediate retry (backoffUntil null), 2nd=5min backoff, 3rd+=permanent gate (maxRetriesExceeded=1, requires human clearance)
 
 ### Pending Todos
 
@@ -81,6 +85,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T22:12:51.979Z
-Stopped at: Completed 01-adapter-guards-and-startup-cleanup/01-02-PLAN.md
+Last session: 2026-03-22T05:57:33.581Z
+Stopped at: Completed 02-platform-stability/02-01-PLAN.md
 Resume file: None
