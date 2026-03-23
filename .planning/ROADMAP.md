@@ -99,7 +99,11 @@ Plans:
   3. Content Writer writes article files to `content/articles/NNN-slug.md` using write_file, then sets the issue to `in_review` assigned to Japanese QA -- not `done` -- when draft is complete
   4. Content Writer reads brand-guidelines.md and glossary.md before writing and incorporates QA rejection feedback by revising and resubmitting on the next pass
   5. CMO reads editorial-calendar.md each heartbeat and creates Content Writer issues with topic, target keyword, word count, and deadline embedded in the description body
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 05-01-PLAN.md -- Japanese QA and Content Writer HEARTBEAT.md enrichment (review pipeline core)
+- [ ] 05-02-PLAN.md -- CMO HEARTBEAT.md enrichment and cross-agent pipeline coherence verification
 
 ### Phase 6: Code Pipeline + End-to-End Validation
 **Goal**: Founding Engineer and Coaching Designer can execute code tasks safely with build verification; a full overnight run proves the complete 7-agent pipeline works without human assistance
@@ -123,5 +127,5 @@ Plans:
 | 2. Platform Stability | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 4. Foundation Fixes | v2.0 | 3/3 | Complete   | 2026-03-23 |
-| 5. Content Pipeline | v2.0 | 0/TBD | Not started | - |
+| 5. Content Pipeline | v2.0 | 0/2 | Planning complete | - |
 | 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |
