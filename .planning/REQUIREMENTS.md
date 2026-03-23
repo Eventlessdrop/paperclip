@@ -10,7 +10,7 @@
 - [x] **STRC-01**: Remove redundant "read HEARTBEAT.md/SOUL.md/TOOLS.md" instructions from all AGENTS.md files (prompt builder already inlines them)
 - [x] **STRC-02**: Remove redundant "read COMPANY.md" from all TOOLS.md files (prompt builder already inlines it)
 - [x] **STRC-03**: Populate ROSTER.md with agent UUIDs so CEO/CoS can reference agents by ID in API calls
-- [ ] **STRC-04**: Add "PHASE N COMPLETE" markers to all HEARTBEAT.md files for anti-loop anchoring
+- [x] **STRC-04**: Add "PHASE N COMPLETE" markers to all HEARTBEAT.md files for anti-loop anchoring
 
 ### CEO Refinement
 
@@ -19,9 +19,9 @@
 
 ### CoS Delegation Quality
 
-- [ ] **COSD-01**: CoS creates issues with structured descriptions (context, acceptance criteria, expected output format, relevant file paths)
-- [ ] **COSD-02**: CoS includes domain parameters in issue descriptions (topic, target keyword, word count for content; component name, file path for code)
-- [ ] **COSD-03**: CoS uses explicit POST/PATCH methods in all mutating API calls
+- [x] **COSD-01**: CoS creates issues with structured descriptions (context, acceptance criteria, expected output format, relevant file paths)
+- [x] **COSD-02**: CoS includes domain parameters in issue descriptions (topic, target keyword, word count for content; component name, file path for code)
+- [x] **COSD-03**: CoS uses explicit POST/PATCH methods in all mutating API calls
 - [ ] **COSD-04**: CoS heartbeat validated -- creates at least one well-formed issue per run when idle workers exist
 
 ### Japanese QA Enablement
@@ -89,12 +89,12 @@
 | STRC-01 | Phase 4 | Complete |
 | STRC-02 | Phase 4 | Complete |
 | STRC-03 | Phase 4 | Complete |
-| STRC-04 | Phase 4 | Pending |
+| STRC-04 | Phase 4 | Complete |
 | CEOR-01 | Phase 4 | Pending |
 | CEOR-02 | Phase 4 | Pending |
-| COSD-01 | Phase 4 | Pending |
-| COSD-02 | Phase 4 | Pending |
-| COSD-03 | Phase 4 | Pending |
+| COSD-01 | Phase 4 | Complete |
+| COSD-02 | Phase 4 | Complete |
+| COSD-03 | Phase 4 | Complete |
 | COSD-04 | Phase 4 | Pending |
 | JPQA-01 | Phase 5 | Pending |
 | JPQA-02 | Phase 5 | Pending |

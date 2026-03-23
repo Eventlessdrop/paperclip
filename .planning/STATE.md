@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
 status: Ready to execute
-stopped_at: Completed 04-01-PLAN.md -- ROSTER.md UUIDs populated, AGENTS.md and TOOLS.md cleaned
-last_updated: "2026-03-23T03:09:53.972Z"
+stopped_at: Completed 04-02-PLAN.md -- HEARTBEAT.md phase markers and CoS issue template
+last_updated: "2026-03-23T03:11:17.068Z"
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-23)
 ## Current Position
 
 Phase: 04 (foundation-fixes) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Plan: 2 of 3
 
 *Updated after each plan completion*
 | Phase 04-foundation-fixes P01 | 2 | 2 tasks | 15 files |
+| Phase 04 P02 | 3 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -63,6 +64,8 @@ Recent decisions affecting current work:
 - [v2.0]: CoS issue creation with domain parameters is the critical path -- thin descriptions cause all workers to get no_progress
 - [Phase 04-foundation-fixes]: CoS AGENTS.md @ reference lines preserved -- removing them introduces unknown risk with Pattern 2 deduplication
 - [Phase 04-foundation-fixes]: ROSTER.md UUID table is canonical source for agent IDs -- use UUIDs never short identifiers like REN-17
+- [Phase 04]: Phase N headers with --- PHASE N COMPLETE --- markers chosen as anti-loop format for LLM readability
+- [Phase 04]: CoS issue template embedded in Phase 4 directly rather than separate file -- co-located with the action it governs
 
 ### Pending Todos
 
@@ -77,6 +80,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T03:09:53.969Z
-Stopped at: Completed 04-01-PLAN.md -- ROSTER.md UUIDs populated, AGENTS.md and TOOLS.md cleaned
+Last session: 2026-03-23T03:11:17.066Z
+Stopped at: Completed 04-02-PLAN.md -- HEARTBEAT.md phase markers and CoS issue template
 Resume file: None

@@ -86,7 +86,7 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md -- ROSTER.md UUID population and AGENTS.md/TOOLS.md structural cleanup
-- [ ] 04-02-PLAN.md -- HEARTBEAT.md phase markers and CoS issue quality template
+- [x] 04-02-PLAN.md -- HEARTBEAT.md phase markers and CoS issue quality template
 - [ ] 04-03-PLAN.md -- maxTurnsPerRun API update and overnight CEO+CoS validation
 
 ### Phase 5: Content Pipeline
@@ -122,6 +122,6 @@ Plans:
 | 1. Adapter Guards and Startup Cleanup | v1.0 | 3/3 | Complete | 2026-03-21 |
 | 2. Platform Stability | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
-| 4. Foundation Fixes | v2.0 | 0/3 | Planning complete | - |
+| 4. Foundation Fixes | v2.0 | 2/3 | In Progress|  |
 | 5. Content Pipeline | v2.0 | 0/TBD | Not started | - |
 | 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |
