@@ -67,11 +67,11 @@
 
 ### Content Pipeline Hardening
 
-- [ ] **CPHR-01**: CMO extracts article outlines from editorial-calendar.md (not generates from scratch)
-- [ ] **CPHR-02**: Content Writer self-reviews against top 5 QA red flags before submitting (conjunction stacking, pronoun overuse, formality, hiragana, Chinese chars)
+- [x] **CPHR-01**: CMO extracts article outlines from editorial-calendar.md (not generates from scratch)
+- [x] **CPHR-02**: Content Writer self-reviews against top 5 QA red flags before submitting (conjunction stacking, pronoun overuse, formality, hiragana, Chinese chars)
 - [ ] **CPHR-03**: Japanese QA has zero-tolerance Chinese character detection as mandatory first check before scoring
 - [ ] **CPHR-04**: Japanese QA publishes approved articles directly to Note.com via publish-note.py (no draft flag)
-- [ ] **CPHR-05**: Content Writer includes brand voice test inline ("Would a 25-year-old guy in Tokyo send this to his friend?")
+- [x] **CPHR-05**: Content Writer includes brand voice test inline ("Would a 25-year-old guy in Tokyo send this to his friend?")
 - [ ] **CPHR-06**: If Note.com publish fails, QA sets issue to blocked with error details
 
 ## v2 Requirements
@@ -127,11 +127,11 @@
 | E2EV-01 | Phase 6 | Pending |
 | E2EV-02 | Phase 6 | Pending |
 | E2EV-03 | Phase 6 | Pending |
-| CPHR-01 | Phase 5.5 | Pending |
-| CPHR-02 | Phase 5.5 | Pending |
+| CPHR-01 | Phase 5.5 | Complete |
+| CPHR-02 | Phase 5.5 | Complete |
 | CPHR-03 | Phase 5.5 | Pending |
 | CPHR-04 | Phase 5.5 | Pending |
-| CPHR-05 | Phase 5.5 | Pending |
+| CPHR-05 | Phase 5.5 | Complete |
 | CPHR-06 | Phase 5.5 | Pending |
 
 **Coverage:**

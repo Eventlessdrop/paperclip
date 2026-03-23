@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
-status: Ready to plan
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-03-23T04:33:57.848Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 05.5-02-PLAN.md
+last_updated: "2026-03-23T05:28:22.743Z"
 progress:
-  total_phases: 3
-  completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  total_phases: 4
+  completed_phases: 3
+  total_plans: 7
+  completed_plans: 7
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-23)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 05 — content-pipeline
+**Current focus:** Phase 05.5 — content-pipeline-hardening
 
 ## Current Position
 
-Phase: 6
-Plan: Not started
+Phase: 05.5 (content-pipeline-hardening) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -53,6 +53,8 @@ Plan: Not started
 | Phase 04 P03 | 2min | 2 tasks | 1 files |
 | Phase 05-content-pipeline P01 | 2 | 2 tasks | 2 files |
 | Phase 05-content-pipeline P02 | 3 | 2 tasks | 1 files |
+| Phase 05.5-content-pipeline-hardening P01 | 2min | 2 tasks | 2 files |
+| Phase 05.5 P02 | 2 minutes | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -77,6 +79,11 @@ Recent decisions affecting current work:
 - [Phase 05-content-pipeline]: CMO creates Content Writer issues directly (not through CoS) -- CMO is content strategy authority
 - [Phase 05-content-pipeline]: File path pre-assigned by CMO in issue Parameters -- Content Writer uses exact path, does not invent its own
 - [Phase 05-content-pipeline]: Editorial calendar status 'Issue Created' is the duplicate-prevention mechanism -- CMO updates it after each issue creation
+- [Phase 05.5-content-pipeline-hardening]: CMO is calendar executor not creative strategist -- extracts Hook, Key Points, Structure verbatim from editorial-calendar.md entries
+- [Phase 05.5-content-pipeline-hardening]: Content Writer self-review must cite one example per rule to prevent passive acknowledgment (per D-05)
+- [Phase 05.5]: Language Purity Gate inserted as Step 3 in QA Phase 3 -- after article read, before reference files. Category A/B char lists embedded inline for LLM recognition.
+- [Phase 05.5]: QA publish step: PATCH to done FIRST, then attempt publish. Publish failure re-patches to blocked. Issue never left as done + unpublished.
+- [Phase 05.5]: publish-note.py called with .env.local conditional sourcing and absolute paths. timeout_ms: 60000 required for NoteClient Selenium (~15-20s).
 
 ### Pending Todos
 
@@ -91,6 +98,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T04:33:11.797Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-03-23T05:28:22.740Z
+Stopped at: Completed 05.5-02-PLAN.md
 Resume file: None

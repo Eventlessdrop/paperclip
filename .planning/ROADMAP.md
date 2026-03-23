@@ -119,8 +119,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05.5-01-PLAN.md -- CMO calendar extraction template and Content Writer self-review checklist
-- [ ] 05.5-02-PLAN.md -- Japanese QA language purity gate and Note.com publishing
+- [x] 05.5-01-PLAN.md -- CMO calendar extraction template and Content Writer self-review checklist
+- [x] 05.5-02-PLAN.md -- Japanese QA language purity gate and Note.com publishing
 
 ### Phase 6: Code Pipeline + End-to-End Validation
 **Goal**: Founding Engineer and Coaching Designer can execute code tasks safely with build verification; a full overnight run proves the complete 7-agent pipeline works without human assistance
