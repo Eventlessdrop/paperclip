@@ -1,143 +1,128 @@
-# Requirements: Paperclip Overnight Reliability
+# Requirements: RenAI Agent Enablement (v2.0)
 
-**Defined:** 2026-03-21
-**Core Value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
+**Defined:** 2026-03-23
+**Core Value:** Each RenAI agent can receive a Paperclip issue and produce real domain output autonomously.
 
 ## v1 Requirements
 
-Requirements for Milestone 1: Agents Run Overnight. RenAI (7 agents on Qwen3 30B A3B, 32K context) is the test case.
+### Structural Cleanup
 
-### Startup Recovery
+- [ ] **STRC-01**: Remove redundant "read HEARTBEAT.md/SOUL.md/TOOLS.md" instructions from all AGENTS.md files (prompt builder already inlines them)
+- [ ] **STRC-02**: Remove redundant "read COMPANY.md" from all TOOLS.md files (prompt builder already inlines it)
+- [ ] **STRC-03**: Populate ROSTER.md with agent UUIDs so CEO/CoS can reference agents by ID in API calls
+- [ ] **STRC-04**: Add "PHASE N COMPLETE" markers to all HEARTBEAT.md files for anti-loop anchoring
 
-- [x] **RECV-01**: Server restart marks all orphaned "running" runs as failed with reason "server_restart"
-- [x] **RECV-02**: Server restart releases issue checkouts (checkoutRunId) pointing to dead runs
-- [x] **RECV-03**: Startup reap completes before first heartbeat scheduler tick
+### CEO Refinement
 
-### Error Recovery
+- [ ] **CEOR-01**: CEO Step 5 posts progress summary via API comment (not assistant text) using search-based issue lookup
+- [ ] **CEOR-02**: CEO heartbeat validated for 8+ hour overnight run without errors
 
-- [x] **RERR-01**: Crashed agent auto-retries after configurable backoff (default: 2 retries, 5min intervals)
-- [x] **RERR-02**: Agent in error state after max retries transitions to a reviewable state (not stuck in "running")
-- [x] **RERR-03**: Error backoff is per-agent (one failing agent doesn't block others)
-- [x] **RERR-04**: LM Studio connection failure (ECONNREFUSED) triggers global backoff rather than 7 simultaneous error runs
+### CoS Delegation Quality
 
-### Context Management
+- [ ] **COSD-01**: CoS creates issues with structured descriptions (context, acceptance criteria, expected output format, relevant file paths)
+- [ ] **COSD-02**: CoS includes domain parameters in issue descriptions (topic, target keyword, word count for content; component name, file path for code)
+- [ ] **COSD-03**: CoS uses explicit POST/PATCH methods in all mutating API calls
+- [ ] **COSD-04**: CoS heartbeat validated -- creates at least one well-formed issue per run when idle workers exist
 
-- [x] **CTXM-01**: Pre-flight token budget check before each LM Studio API call (estimate message history + system prompt size)
-- [x] **CTXM-02**: Warning logged at 28K tokens consumed
-- [x] **CTXM-03**: Run aborted gracefully at 31K tokens with summary of work done (not a hard crash)
-- [x] **CTXM-04**: Token estimation uses 4 chars/token heuristic (validated for Qwen3)
+### Japanese QA Enablement
 
-### Loop Detection
+- [ ] **JPQA-01**: Japanese QA discovers pending reviews by querying issues in `in_review` status assigned to QA agent
+- [ ] **JPQA-02**: Japanese QA produces structured feedback using the qa-japanese-llm-patterns.md scoring rubric with cited quotes
+- [ ] **JPQA-03**: Japanese QA approves (sets issue to `done` with approval comment) or rejects (sets to `in_progress` with specific revision requests)
+- [ ] **JPQA-04**: Japanese QA checks content against glossary.md for terminology enforcement
 
-- [x] **LOOP-01**: Detect N consecutive turns with identical tool calls (fingerprint-based)
-- [x] **LOOP-02**: Detect N consecutive turns with no issue state change (no API calls, no status updates)
-- [x] **LOOP-03**: Circuit breaker kills run after detection, emits "stuck_loop" error code
-- [x] **LOOP-04**: Loop-killed run is eligible for auto-retry (RERR-01) with a different seed/approach
+### Content Writer Enablement
 
-### CEO Orchestration
+- [ ] **CNTW-01**: Content Writer creates article files at explicit paths (`content/articles/NNN-slug.md`) using write_file tool
+- [ ] **CNTW-02**: Content Writer follows brand-guidelines.md voice and tone for all output
+- [ ] **CNTW-03**: Content Writer submits completed drafts for QA by setting issue status to `in_review` and reassigning to Japanese QA agent
+- [ ] **CNTW-04**: Content Writer incorporates QA feedback on rejected articles (reads rejection comments, revises, resubmits)
 
-- [ ] **CEOX-01**: CEO heartbeat completes planning cycle within 32K context (focused prompts, not full org-state analysis)
-- [ ] **CEOX-02**: CEO heartbeat has deterministic exit contract (structured completion marker or exit tool call)
-- [ ] **CEOX-03**: CEO produces reviewable goal progress summary on each heartbeat
+### CMO Enablement
 
-### Chief of Staff Delegation
+- [ ] **CMOE-01**: CMO reads editorial calendar and creates Content Writer issues with topic, keyword, word count, and deadline
+- [ ] **CMOE-02**: CMO tracks published vs planned content and updates calendar status
+- [ ] **CMOE-03**: CMO executes SEO keyword strategy from seo-keywords.md in content planning
 
-- [ ] **COSD-01**: Chief of Staff identifies goal gaps from current issue/goal state
-- [ ] **COSD-02**: Chief of Staff creates specific actionable issues from identified gaps
-- [ ] **COSD-03**: Chief of Staff assigns issues to appropriate worker agents based on role
-- [ ] **COSD-04**: Chief of Staff detects idle workers and ensures they have assigned work
+### Founding Engineer Enablement
 
-### Idle Agent Efficiency
+- [ ] **FENG-01**: Founding Engineer reads and modifies files in ~/Projects/renai/src/ using write_file and run_command tools
+- [ ] **FENG-02**: Founding Engineer runs `pnpm build` after every code change as a hard verification gate
+- [ ] **FENG-03**: Founding Engineer commits changes with descriptive messages using git via run_command
+- [ ] **FENG-04**: Founding Engineer runs `pnpm test` when test files exist for modified components
 
-- [x] **IDLE-01**: Heartbeat pre-check exits early if agent has no assigned issues and no goal gaps
-- [x] **IDLE-02**: Early exit does not consume an LM Studio slot (check happens before API call)
-- [x] **IDLE-03**: Idle agents log a lightweight "no_work" status (not a full run record)
+### Coaching Designer Enablement
 
-### Morning Review
+- [ ] **CDES-01**: Coaching Designer creates conversation flow files as TypeScript interfaces at explicit paths
+- [ ] **CDES-02**: Coaching Designer references onboarding-flow.md for scenario structure
+- [ ] **CDES-03**: Coaching Designer submits design artifacts for review by creating issues for Founding Engineer
 
-- [x] **MREV-01**: Morning digest summarizes all overnight agent activity (issues completed, created, errors)
-- [x] **MREV-02**: Digest highlights runs needing human review (errors, stuck loops, unusual patterns)
-- [x] **MREV-03**: Digest is accessible without reading individual run transcripts
-- [x] **MREV-04**: Digest covers all 7 RenAI agents in a single view
+### End-to-End Validation
+
+- [ ] **E2EV-01**: Full overnight run (8+ hours): CoS assigns work, workers execute, QA reviews content
+- [ ] **E2EV-02**: At least one article passes through the complete pipeline (Content Writer draft -> QA review -> approval)
+- [ ] **E2EV-03**: Morning review page shows meaningful activity (not just no_work completions)
 
 ## v2 Requirements
 
-Deferred until overnight reliability is proven and validated.
+### Advanced Capabilities
 
-### Observability
-
-- **OBSV-01**: Error severity tagging in run list view (filter "needs review" vs routine completions)
-- **OBSV-02**: Per-run token metrics (input/output tokens, turn count) in UI list view
-- **OBSV-03**: Agent health dashboard (last run time, status, next scheduled, consecutive error count)
-
-### Context Compaction
-
-- **CPCT-01**: Mid-run context compaction when approaching 32K (summarize and continue)
-- **CPCT-02**: Single-layer compaction only (never compress a summary of a summary)
-- **CPCT-03**: Compacted sessions hand off cleanly to next heartbeat
-
-### Multi-Company
-
-- **MCMP-01**: MoneyDaruma agents activated with human-in-the-loop approval gates
-- **MCMP-02**: ChocFin agents reactivated with N8N workflow backend
-- **MCMP-03**: Cross-company resource allocation (LM Studio slot priority)
-
-### Model Scaling
-
-- **MODL-01**: Evaluate larger model (up to 50GB VRAM on M5 Max) if 30B proves insufficient
-- **MODL-02**: Per-company model routing (different model sizes for different autonomy levels)
+- **ADVN-01**: CMO executes n8n workflows for social media posting (requires n8n workflow mapping)
+- **ADVN-02**: Content Writer uses publish-note.py to auto-publish approved articles to Note.com
+- **ADVN-03**: Founding Engineer deploys to Vercel (requires Vercel CLI or git-based deploy setup)
+- **ADVN-04**: Japanese QA calibration -- validate that QA scoring on 32B model matches human judgment
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| Durable execution (checkpoint/replay) | Zero API cost makes full retry from scratch cheap. Weeks of complexity for marginal gain. |
-| Agent-to-agent real-time messaging | Creates circular dependency risk with 30B model. Async issue-based handoffs are better for local LLM constraints. |
-| External observability stack (OpenTelemetry, Langfuse) | Single operator. Run log storage + morning digest achieves the same goal at zero infra cost. |
-| Human approval gates for worker actions | Defeats overnight unattended goal. Board approvals reserved for company-level decisions only. |
-| Multi-machine distribution | Single MacBook constraint. Optimize single-machine execution path. |
-| Real-time streaming UI | No operator watching overnight. Post-run transcript review is sufficient. |
-| Upstream contributions | Personal fork, not contributing back to paperclipai/paperclip. |
+| Platform code changes | v2.0 is instruction files only. Paperclip codebase stable from v1.0 |
+| MoneyDaruma/ChocFin agents | Focus on RenAI. Other companies wait. |
+| Agent-to-agent direct messaging | Async issue-based handoffs via status transitions |
+| Real-time content preview | Agents write files. Jason reviews in morning. |
+| Automated deployment pipeline | Manual deploy after overnight review for now |
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RECV-01 | Phase 1 | Complete |
-| RECV-02 | Phase 1 | Complete |
-| RECV-03 | Phase 1 | Complete |
-| RERR-01 | Phase 2 | Complete |
-| RERR-02 | Phase 2 | Complete |
-| RERR-03 | Phase 2 | Complete |
-| RERR-04 | Phase 2 | Complete |
-| CTXM-01 | Phase 1 | Complete |
-| CTXM-02 | Phase 1 | Complete |
-| CTXM-03 | Phase 1 | Complete |
-| CTXM-04 | Phase 1 | Complete |
-| LOOP-01 | Phase 1 | Complete |
-| LOOP-02 | Phase 1 | Complete |
-| LOOP-03 | Phase 1 | Complete |
-| LOOP-04 | Phase 1 | Complete |
-| CEOX-01 | Phase 3 | Pending |
-| CEOX-02 | Phase 3 | Pending |
-| CEOX-03 | Phase 3 | Pending |
-| COSD-01 | Phase 3 | Pending |
-| COSD-02 | Phase 3 | Pending |
-| COSD-03 | Phase 3 | Pending |
-| COSD-04 | Phase 3 | Pending |
-| IDLE-01 | Phase 1 | Complete |
-| IDLE-02 | Phase 1 | Complete |
-| IDLE-03 | Phase 1 | Complete |
-| MREV-01 | Phase 3 | Complete |
-| MREV-02 | Phase 3 | Complete |
-| MREV-03 | Phase 3 | Complete |
-| MREV-04 | Phase 3 | Complete |
+| STRC-01 | TBD | Pending |
+| STRC-02 | TBD | Pending |
+| STRC-03 | TBD | Pending |
+| STRC-04 | TBD | Pending |
+| CEOR-01 | TBD | Pending |
+| CEOR-02 | TBD | Pending |
+| COSD-01 | TBD | Pending |
+| COSD-02 | TBD | Pending |
+| COSD-03 | TBD | Pending |
+| COSD-04 | TBD | Pending |
+| JPQA-01 | TBD | Pending |
+| JPQA-02 | TBD | Pending |
+| JPQA-03 | TBD | Pending |
+| JPQA-04 | TBD | Pending |
+| CNTW-01 | TBD | Pending |
+| CNTW-02 | TBD | Pending |
+| CNTW-03 | TBD | Pending |
+| CNTW-04 | TBD | Pending |
+| CMOE-01 | TBD | Pending |
+| CMOE-02 | TBD | Pending |
+| CMOE-03 | TBD | Pending |
+| FENG-01 | TBD | Pending |
+| FENG-02 | TBD | Pending |
+| FENG-03 | TBD | Pending |
+| FENG-04 | TBD | Pending |
+| CDES-01 | TBD | Pending |
+| CDES-02 | TBD | Pending |
+| CDES-03 | TBD | Pending |
+| E2EV-01 | TBD | Pending |
+| E2EV-02 | TBD | Pending |
+| E2EV-03 | TBD | Pending |
 
 **Coverage:**
-- v1 requirements: 29 total
-- Mapped to phases: 29
-- Unmapped: 0
+- v1 requirements: 31 total
+- Mapped to phases: 0
+- Unmapped: 31
 
 ---
-*Requirements defined: 2026-03-21*
-*Last updated: 2026-03-21 after roadmap creation*
+*Requirements defined: 2026-03-23*
+*Last updated: 2026-03-23 after initial definition*
