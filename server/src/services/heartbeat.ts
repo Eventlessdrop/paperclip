@@ -2123,6 +2123,8 @@ export function heartbeatService(db: Db) {
           await setWakeupStatus(run.wakeupRequestId, "completed", {
             finishedAt: new Date(),
           });
+          // Update lastHeartbeatAt so the scheduler respects the interval
+          await db.update(agents).set({ lastHeartbeatAt: new Date(), updatedAt: new Date() }).where(eq(agents.id, agent.id));
           activeRunExecutions.delete(run.id);
           return;
         }
