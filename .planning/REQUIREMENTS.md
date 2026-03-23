@@ -46,16 +46,16 @@
 
 ### Founding Engineer Enablement
 
-- [ ] **FENG-01**: Founding Engineer reads and modifies files in ~/Projects/renai/src/ using write_file and run_command tools
-- [ ] **FENG-02**: Founding Engineer runs `pnpm build` after every code change as a hard verification gate
-- [ ] **FENG-03**: Founding Engineer commits changes with descriptive messages using git via run_command
-- [ ] **FENG-04**: Founding Engineer runs `pnpm test` when test files exist for modified components
+- [x] **FENG-01**: Founding Engineer reads and modifies files in ~/Projects/renai/src/ using write_file and run_command tools
+- [x] **FENG-02**: Founding Engineer runs `pnpm build` after every code change as a hard verification gate
+- [x] **FENG-03**: Founding Engineer commits changes with descriptive messages using git via run_command
+- [x] **FENG-04**: Founding Engineer runs `pnpm test` when test files exist for modified components
 
 ### Coaching Designer Enablement
 
-- [ ] **CDES-01**: Coaching Designer creates conversation flow files as TypeScript interfaces at explicit paths
-- [ ] **CDES-02**: Coaching Designer references onboarding-flow.md for scenario structure
-- [ ] **CDES-03**: Coaching Designer submits design artifacts for review by creating issues for Founding Engineer
+- [x] **CDES-01**: Coaching Designer creates conversation flow files as TypeScript interfaces at explicit paths
+- [x] **CDES-02**: Coaching Designer references onboarding-flow.md for scenario structure
+- [x] **CDES-03**: Coaching Designer submits design artifacts for review by creating issues for Founding Engineer
 
 ### End-to-End Validation
 
@@ -117,13 +117,13 @@
 | CMOE-01 | Phase 5 | Complete |
 | CMOE-02 | Phase 5 | Complete |
 | CMOE-03 | Phase 5 | Complete |
-| FENG-01 | Phase 6 | Pending |
-| FENG-02 | Phase 6 | Pending |
-| FENG-03 | Phase 6 | Pending |
-| FENG-04 | Phase 6 | Pending |
-| CDES-01 | Phase 6 | Pending |
-| CDES-02 | Phase 6 | Pending |
-| CDES-03 | Phase 6 | Pending |
+| FENG-01 | Phase 6 | Complete |
+| FENG-02 | Phase 6 | Complete |
+| FENG-03 | Phase 6 | Complete |
+| FENG-04 | Phase 6 | Complete |
+| CDES-01 | Phase 6 | Complete |
+| CDES-02 | Phase 6 | Complete |
+| CDES-03 | Phase 6 | Complete |
 | E2EV-01 | Phase 6 | Pending |
 | E2EV-02 | Phase 6 | Pending |
 | E2EV-03 | Phase 6 | Pending |

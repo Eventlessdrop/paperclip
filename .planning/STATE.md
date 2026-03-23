@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
-status: Ready to plan
-stopped_at: Completed 05.5-02-PLAN.md
-last_updated: "2026-03-23T05:29:32.585Z"
+status: Ready to execute
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-03-23T06:00:38.072Z"
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 9
+  completed_plans: 8
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-23)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 05.5 — content-pipeline-hardening
+**Current focus:** Phase 06 — code-pipeline-end-to-end-validation
 
 ## Current Position
 
-Phase: 06
-Plan: Not started
+Phase: 06 (code-pipeline-end-to-end-validation) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -55,6 +55,7 @@ Plan: Not started
 | Phase 05-content-pipeline P02 | 3 | 2 tasks | 1 files |
 | Phase 05.5-content-pipeline-hardening P01 | 2min | 2 tasks | 2 files |
 | Phase 05.5 P02 | 2 minutes | 2 tasks | 2 files |
+| Phase 06-code-pipeline-end-to-end-validation P01 | 5min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,9 @@ Recent decisions affecting current work:
 - [Phase 05.5]: Language Purity Gate inserted as Step 3 in QA Phase 3 -- after article read, before reference files. Category A/B char lists embedded inline for LLM recognition.
 - [Phase 05.5]: QA publish step: PATCH to done FIRST, then attempt publish. Publish failure re-patches to blocked. Issue never left as done + unpublished.
 - [Phase 05.5]: publish-note.py called with .env.local conditional sourcing and absolute paths. timeout_ms: 60000 required for NoteClient Selenium (~15-20s).
+- [Phase 06-01]: Founding Engineer Phase 3 has mandatory pnpm build gate before any git commit -- prevents type errors reaching repo
+- [Phase 06-01]: Scenarios stored in individual src/lib/coaching/scenarios/{slug}.ts files -- Coaching Designer writes, FE integrates into coaching.ts array
+- [Phase 06-01]: CD delegates to FE via issue creation (UUID 7fb8f0be) rather than calling pnpm build itself -- correct division of labor
 
 ### Pending Todos
 
@@ -98,6 +102,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T05:28:22.740Z
-Stopped at: Completed 05.5-02-PLAN.md
+Last session: 2026-03-23T06:00:38.069Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
