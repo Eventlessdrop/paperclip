@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
-status: ready_to_plan
-stopped_at: Roadmap created for v2.0 -- ready to plan Phase 4
-last_updated: "2026-03-23"
+status: Ready to execute
+stopped_at: Completed 04-01-PLAN.md -- ROSTER.md UUIDs populated, AGENTS.md and TOOLS.md cleaned
+last_updated: "2026-03-23T03:09:53.972Z"
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: TBD
-  completed_plans: 0
+  total_plans: 3
+  completed_plans: 1
 ---
 
 # Project State
@@ -19,20 +19,17 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-23)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 4 -- Foundation Fixes (CEO/CoS + structural cleanup)
+**Current focus:** Phase 04 — foundation-fixes
 
 ## Current Position
 
-Phase: 4 of 6 (Foundation Fixes)
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-03-23 -- v2.0 roadmap created, Phase 4 ready to plan
-
-Progress: [██████████░░░░░░░░░░░░░░░░░░░░] 33% (v1.0 complete, v2.0 starting)
+Phase: 04 (foundation-fixes) — EXECUTING
+Plan: 2 of 3
 
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 7 (v1.0)
 - Average duration: varies
 - Total execution time: v1.0 complete
@@ -46,10 +43,12 @@ Progress: [██████████░░░░░░░░░░░░░
 | v1.0 Phase 3 | 2 | - | - |
 
 **Recent Trend:**
+
 - Last 5 plans: v1.0 complete
 - Trend: Stable
 
 *Updated after each plan completion*
+| Phase 04-foundation-fixes P01 | 2 | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -62,6 +61,8 @@ Recent decisions affecting current work:
 - [v2.0]: Agent enablement via instruction files only -- ~/Projects/renai/agents/ not Paperclip code
 - [v2.0]: Manual SQL migrations required -- drizzle-kit generate broken due to upstream snapshot collision
 - [v2.0]: CoS issue creation with domain parameters is the critical path -- thin descriptions cause all workers to get no_progress
+- [Phase 04-foundation-fixes]: CoS AGENTS.md @ reference lines preserved -- removing them introduces unknown risk with Pattern 2 deduplication
+- [Phase 04-foundation-fixes]: ROSTER.md UUID table is canonical source for agent IDs -- use UUIDs never short identifiers like REN-17
 
 ### Pending Todos
 
@@ -76,6 +77,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23
-Stopped at: v2.0 roadmap created -- ROADMAP.md, STATE.md written, REQUIREMENTS.md traceability updated
+Last session: 2026-03-23T03:09:53.969Z
+Stopped at: Completed 04-01-PLAN.md -- ROSTER.md UUIDs populated, AGENTS.md and TOOLS.md cleaned
 Resume file: None

@@ -85,7 +85,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 04-01-PLAN.md -- ROSTER.md UUID population and AGENTS.md/TOOLS.md structural cleanup
+- [x] 04-01-PLAN.md -- ROSTER.md UUID population and AGENTS.md/TOOLS.md structural cleanup
 - [ ] 04-02-PLAN.md -- HEARTBEAT.md phase markers and CoS issue quality template
 - [ ] 04-03-PLAN.md -- maxTurnsPerRun API update and overnight CEO+CoS validation
 
