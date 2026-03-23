@@ -69,7 +69,7 @@ Plans:
 - [x] **Phase 4: Foundation Fixes** - CEO/CoS refinement and structural cleanup so orchestration agents reliably assign well-formed work (completed 2026-03-23)
 - [x] **Phase 5: Content Pipeline** - Japanese QA, Content Writer, and CMO enabled so content flows from editorial calendar to draft to QA approval (completed 2026-03-23)
 - [ ] **Phase 5.5: Content Pipeline Hardening** *(INSERTED)* - Chinese character detection, Note.com direct publishing, CMO outline-from-calendar, Content Writer QA red flag reminders
-- [ ] **Phase 6: Code Pipeline + End-to-End** - Founding Engineer and Coaching Designer enabled, followed by overnight validation of the full 7-agent system
+- [x] **Phase 6: Code Pipeline + End-to-End** - Founding Engineer and Coaching Designer enabled, followed by overnight validation of the full 7-agent system (completed 2026-03-23)
 
 ## Phase Details
 
@@ -136,7 +136,7 @@ Plans:
 
 Plans:
 - [x] 06-01-PLAN.md -- Founding Engineer and Coaching Designer HEARTBEAT.md enrichment with code execution workflows
-- [ ] 06-02-PLAN.md -- Pre-flight check and overnight 7-agent validation run
+- [x] 06-02-PLAN.md -- Pre-flight check and overnight 7-agent validation run
 
 ## Progress
 
@@ -150,4 +150,4 @@ Plans:
 | 4. Foundation Fixes | v2.0 | 3/3 | Complete   | 2026-03-23 |
 | 5. Content Pipeline | v2.0 | 2/2 | Complete   | 2026-03-23 |
 | 5.5. Content Pipeline Hardening | v2.0 | 2/2 | Complete | 2026-03-23 |
-| 6. Code Pipeline + End-to-End | v2.0 | 0/2 | In progress | - |
+| 6. Code Pipeline + End-to-End | v2.0 | 2/2 | Complete   | 2026-03-23 |

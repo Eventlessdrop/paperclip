@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
 status: Ready to execute
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-03-23T06:00:38.072Z"
+stopped_at: "Checkpoint 06-02 Task 2: awaiting overnight run"
+last_updated: "2026-03-23T06:04:46.669Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 9
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -56,6 +56,7 @@ Plan: 2 of 2
 | Phase 05.5-content-pipeline-hardening P01 | 2min | 2 tasks | 2 files |
 | Phase 05.5 P02 | 2 minutes | 2 tasks | 2 files |
 | Phase 06-code-pipeline-end-to-end-validation P01 | 5min | 2 tasks | 3 files |
+| Phase 06-code-pipeline-end-to-end-validation P02 | 5min | 1 tasks | 0 files |
 
 ## Accumulated Context
 
@@ -88,6 +89,8 @@ Recent decisions affecting current work:
 - [Phase 06-01]: Founding Engineer Phase 3 has mandatory pnpm build gate before any git commit -- prevents type errors reaching repo
 - [Phase 06-01]: Scenarios stored in individual src/lib/coaching/scenarios/{slug}.ts files -- Coaching Designer writes, FE integrates into coaching.ts array
 - [Phase 06-01]: CD delegates to FE via issue creation (UUID 7fb8f0be) rather than calling pnpm build itself -- correct division of labor
+- [Phase 06-code-pipeline-end-to-end-validation]: Correct PATCH endpoint for agent status is /api/agents/{id}, not /api/companies/{companyId}/agents/{agentId}
+- [Phase 06-code-pipeline-end-to-end-validation]: Chief of Staff runtimeConfig was empty -- heartbeat must be explicitly configured for each agent via PATCH /api/agents/{id} with runtimeConfig.heartbeat object
 
 ### Pending Todos
 
@@ -102,6 +105,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T06:00:38.069Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-03-23T06:04:37.135Z
+Stopped at: Checkpoint 06-02 Task 2: awaiting overnight run
 Resume file: None
