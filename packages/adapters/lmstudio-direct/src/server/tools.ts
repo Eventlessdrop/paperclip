@@ -152,7 +152,7 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "http_request",
       description:
-        "Make an HTTP request. Use for calling the Paperclip API or external services.",
+        "Make an HTTP request. Supports $ENV_VAR expansion in URLs and headers. For Paperclip API calls, prefer run_command with curl (handles auth headers and env vars natively).",
       parameters: {
         type: "object",
         properties: {
@@ -381,16 +381,26 @@ async function execListDirectory(args: ToolArgs, defaultCwd: string): Promise<st
   return lines.join("\n") || "(empty directory)";
 }
 
+function expandEnvVars(str: string): string {
+  return str.replace(
+    /\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g,
+    (_, braced, bare) => {
+      const name = braced || bare;
+      return process.env[name] ?? "";
+    },
+  );
+}
+
 async function execHttpRequest(args: ToolArgs): Promise<string> {
-  const url = String(args.url ?? "");
+  const url = expandEnvVars(String(args.url ?? ""));
   const method = String(args.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = {};
   if (args.headers && typeof args.headers === "object") {
     for (const [k, v] of Object.entries(args.headers as Record<string, unknown>)) {
-      headers[k] = String(v);
+      headers[k] = expandEnvVars(String(v));
     }
   }
-  const body = args.body ? String(args.body) : undefined;
+  const body = args.body ? expandEnvVars(String(args.body)) : undefined;
 
   const response = await fetch(url, {
     method,
