@@ -14,15 +14,15 @@
 
 ### CEO Refinement
 
-- [ ] **CEOR-01**: CEO Step 5 posts progress summary via API comment (not assistant text) using search-based issue lookup
-- [ ] **CEOR-02**: CEO heartbeat validated for 8+ hour overnight run without errors
+- [x] **CEOR-01**: CEO Step 5 posts progress summary via API comment (not assistant text) using search-based issue lookup
+- [x] **CEOR-02**: CEO heartbeat validated for 8+ hour overnight run without errors
 
 ### CoS Delegation Quality
 
 - [x] **COSD-01**: CoS creates issues with structured descriptions (context, acceptance criteria, expected output format, relevant file paths)
 - [x] **COSD-02**: CoS includes domain parameters in issue descriptions (topic, target keyword, word count for content; component name, file path for code)
 - [x] **COSD-03**: CoS uses explicit POST/PATCH methods in all mutating API calls
-- [ ] **COSD-04**: CoS heartbeat validated -- creates at least one well-formed issue per run when idle workers exist
+- [x] **COSD-04**: CoS heartbeat validated -- creates at least one well-formed issue per run when idle workers exist
 
 ### Japanese QA Enablement
 
@@ -90,12 +90,12 @@
 | STRC-02 | Phase 4 | Complete |
 | STRC-03 | Phase 4 | Complete |
 | STRC-04 | Phase 4 | Complete |
-| CEOR-01 | Phase 4 | Pending |
-| CEOR-02 | Phase 4 | Pending |
+| CEOR-01 | Phase 4 | Complete |
+| CEOR-02 | Phase 4 | Complete |
 | COSD-01 | Phase 4 | Complete |
 | COSD-02 | Phase 4 | Complete |
 | COSD-03 | Phase 4 | Complete |
-| COSD-04 | Phase 4 | Pending |
+| COSD-04 | Phase 4 | Complete |
 | JPQA-01 | Phase 5 | Pending |
 | JPQA-02 | Phase 5 | Pending |
 | JPQA-03 | Phase 5 | Pending |
