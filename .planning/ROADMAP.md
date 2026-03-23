@@ -82,7 +82,12 @@ Plans:
   3. No agent wastes turns reading HEARTBEAT.md, SOUL.md, TOOLS.md, or COMPANY.md as first actions -- all AGENTS.md files state that companion files are pre-loaded
   4. ROSTER.md contains actual UUIDs for all 7 RenAI agents so CEO and CoS API calls reference agents by ID without guessing
   5. Every HEARTBEAT.md contains numbered PHASE N COMPLETE markers used as anti-loop anchors
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 04-01-PLAN.md -- ROSTER.md UUID population and AGENTS.md/TOOLS.md structural cleanup
+- [ ] 04-02-PLAN.md -- HEARTBEAT.md phase markers and CoS issue quality template
+- [ ] 04-03-PLAN.md -- maxTurnsPerRun API update and overnight CEO+CoS validation
 
 ### Phase 5: Content Pipeline
 **Goal**: The content quality gate (Japanese QA) is operational before content workers start producing; Content Writer can complete the full draft-to-approval cycle; CMO drives content creation from the editorial calendar
@@ -117,6 +122,6 @@ Plans:
 | 1. Adapter Guards and Startup Cleanup | v1.0 | 3/3 | Complete | 2026-03-21 |
 | 2. Platform Stability | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
-| 4. Foundation Fixes | v2.0 | 0/TBD | Not started | - |
+| 4. Foundation Fixes | v2.0 | 0/3 | Planning complete | - |
 | 5. Content Pipeline | v2.0 | 0/TBD | Not started | - |
 | 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |
