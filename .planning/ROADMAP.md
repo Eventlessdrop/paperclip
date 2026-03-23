@@ -68,7 +68,7 @@ Plans:
 
 - [x] **Phase 4: Foundation Fixes** - CEO/CoS refinement and structural cleanup so orchestration agents reliably assign well-formed work (completed 2026-03-23)
 - [x] **Phase 5: Content Pipeline** - Japanese QA, Content Writer, and CMO enabled so content flows from editorial calendar to draft to QA approval (completed 2026-03-23)
-- [ ] **Phase 5.5: Content Pipeline Hardening** *(INSERTED)* - Chinese character detection, Note.com direct publishing, CMO outline-from-calendar, Content Writer QA red flag reminders
+- [x] **Phase 5.5: Content Pipeline Hardening** *(INSERTED)* - Chinese character detection, Note.com direct publishing, CMO outline-from-calendar, Content Writer QA red flag reminders (completed 2026-03-23)
 - [x] **Phase 6: Code Pipeline + End-to-End** - Founding Engineer and Coaching Designer enabled, followed by overnight validation of the full 7-agent system (completed 2026-03-23)
 
 ## Phase Details
@@ -140,7 +140,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 5.5 -> 6
+**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 5.5 -> 6 -> 6.1
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -151,3 +151,16 @@ Plans:
 | 5. Content Pipeline | v2.0 | 2/2 | Complete   | 2026-03-23 |
 | 5.5. Content Pipeline Hardening | v2.0 | 2/2 | Complete | 2026-03-23 |
 | 6. Code Pipeline + End-to-End | v2.0 | 2/2 | Complete   | 2026-03-23 |
+| 6.1. Heartbeat Stability Fixes | v2.0 | 0/3 | In Progress | - |
+
+### Phase 06.1: Heartbeat Stability Fixes (INSERTED)
+
+**Goal:** Fix 6 confirmed runtime bugs across the adapter, heartbeat engine, and UI layers that cause incorrect run statuses, zombie runs surviving restart, broken http_request auth, silent heartbeat button failures, and slow page loads
+**Requirements**: HSF-01, HSF-02, HSF-03, HSF-04, HSF-05, HSF-06
+**Depends on:** Phase 6
+**Plans:** 3 plans
+
+Plans:
+- [ ] 06.1-01-PLAN.md -- Adapter fixes: no_progress exit code and http_request env var expansion
+- [ ] 06.1-02-PLAN.md -- Heartbeat engine fixes: no_work status, reaper query, defensive finally
+- [ ] 06.1-03-PLAN.md -- UI fixes: invoke skip feedback and heartbeat list pagination
