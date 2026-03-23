@@ -40,9 +40,9 @@
 
 ### CMO Enablement
 
-- [ ] **CMOE-01**: CMO reads editorial calendar and creates Content Writer issues with topic, keyword, word count, and deadline
-- [ ] **CMOE-02**: CMO tracks published vs planned content and updates calendar status
-- [ ] **CMOE-03**: CMO executes SEO keyword strategy from seo-keywords.md in content planning
+- [x] **CMOE-01**: CMO reads editorial calendar and creates Content Writer issues with topic, keyword, word count, and deadline
+- [x] **CMOE-02**: CMO tracks published vs planned content and updates calendar status
+- [x] **CMOE-03**: CMO executes SEO keyword strategy from seo-keywords.md in content planning
 
 ### Founding Engineer Enablement
 
@@ -104,9 +104,9 @@
 | CNTW-02 | Phase 5 | Complete |
 | CNTW-03 | Phase 5 | Complete |
 | CNTW-04 | Phase 5 | Complete |
-| CMOE-01 | Phase 5 | Pending |
-| CMOE-02 | Phase 5 | Pending |
-| CMOE-03 | Phase 5 | Pending |
+| CMOE-01 | Phase 5 | Complete |
+| CMOE-02 | Phase 5 | Complete |
+| CMOE-03 | Phase 5 | Complete |
 | FENG-01 | Phase 6 | Pending |
 | FENG-02 | Phase 6 | Pending |
 | FENG-03 | Phase 6 | Pending |

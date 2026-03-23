@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
 status: Phase complete — ready for verification
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-03-23T04:33:03.573Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-03-23T04:33:11.800Z"
 progress:
   total_phases: 3
   completed_phases: 2
@@ -74,6 +74,9 @@ Recent decisions affecting current work:
 - [Phase 05-content-pipeline]: QA Phase 2 queries in_review -- the missing status was preventing QA from discovering articles submitted for review
 - [Phase 05-content-pipeline]: 10-category qa-japanese-llm-patterns.md rubric replaces old 4-dimension rubric -- produces actionable line-level rejection feedback
 - [Phase 05-content-pipeline]: Content Writer excludes in_review from Phase 2 query -- those issues belong exclusively to QA during review
+- [Phase 05-content-pipeline]: CMO creates Content Writer issues directly (not through CoS) -- CMO is content strategy authority
+- [Phase 05-content-pipeline]: File path pre-assigned by CMO in issue Parameters -- Content Writer uses exact path, does not invent its own
+- [Phase 05-content-pipeline]: Editorial calendar status 'Issue Created' is the duplicate-prevention mechanism -- CMO updates it after each issue creation
 
 ### Pending Todos
 
@@ -88,6 +91,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T04:32:45.344Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-03-23T04:33:11.797Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None
