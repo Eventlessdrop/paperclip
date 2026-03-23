@@ -116,7 +116,11 @@ Plans:
   3. Japanese QA rejects any article containing non-Japanese characters (simplified Chinese) before scoring -- zero tolerance language purity gate
   4. Japanese QA calls publish-note.py on approval -- article goes live on Note.com directly (no draft)
   5. If publish fails, issue is set to blocked with error details
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 05.5-01-PLAN.md -- CMO calendar extraction template and Content Writer self-review checklist
+- [ ] 05.5-02-PLAN.md -- Japanese QA language purity gate and Note.com publishing
 
 ### Phase 6: Code Pipeline + End-to-End Validation
 **Goal**: Founding Engineer and Coaching Designer can execute code tasks safely with build verification; a full overnight run proves the complete 7-agent pipeline works without human assistance
@@ -132,7 +136,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 6
+**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 5.5 -> 6
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -141,4 +145,5 @@ Plans:
 | 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 4. Foundation Fixes | v2.0 | 3/3 | Complete   | 2026-03-23 |
 | 5. Content Pipeline | v2.0 | 2/2 | Complete   | 2026-03-23 |
+| 5.5. Content Pipeline Hardening | v2.0 | 0/2 | In progress | - |
 | 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |
