@@ -67,7 +67,7 @@ Plans:
 **Milestone Goal:** All 7 RenAI agents can receive a Paperclip issue and produce real domain output autonomously, with end-to-end pipeline completing overnight without human intervention.
 
 - [x] **Phase 4: Foundation Fixes** - CEO/CoS refinement and structural cleanup so orchestration agents reliably assign well-formed work (completed 2026-03-23)
-- [ ] **Phase 5: Content Pipeline** - Japanese QA, Content Writer, and CMO enabled so content flows from editorial calendar to draft to QA approval
+- [x] **Phase 5: Content Pipeline** - Japanese QA, Content Writer, and CMO enabled so content flows from editorial calendar to draft to QA approval (completed 2026-03-23)
 - [ ] **Phase 6: Code Pipeline + End-to-End** - Founding Engineer and Coaching Designer enabled, followed by overnight validation of the full 7-agent system
 
 ## Phase Details
@@ -102,8 +102,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- Japanese QA and Content Writer HEARTBEAT.md enrichment (review pipeline core)
-- [ ] 05-02-PLAN.md -- CMO HEARTBEAT.md enrichment and cross-agent pipeline coherence verification
+- [x] 05-01-PLAN.md -- Japanese QA and Content Writer HEARTBEAT.md enrichment (review pipeline core)
+- [x] 05-02-PLAN.md -- CMO HEARTBEAT.md enrichment and cross-agent pipeline coherence verification
 
 ### Phase 6: Code Pipeline + End-to-End Validation
 **Goal**: Founding Engineer and Coaching Designer can execute code tasks safely with build verification; a full overnight run proves the complete 7-agent pipeline works without human assistance
@@ -127,5 +127,5 @@ Plans:
 | 2. Platform Stability | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 4. Foundation Fixes | v2.0 | 3/3 | Complete   | 2026-03-23 |
-| 5. Content Pipeline | v2.0 | 0/2 | Planning complete | - |
+| 5. Content Pipeline | v2.0 | 2/2 | Complete   | 2026-03-23 |
 | 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |

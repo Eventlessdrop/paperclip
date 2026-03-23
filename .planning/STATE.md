@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
-status: Ready to plan
-stopped_at: "Checkpoint: Task 2 of 04-03-PLAN.md -- awaiting overnight CEO+CoS validation"
-last_updated: "2026-03-23T04:04:06.810Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-03-23T04:33:03.573Z"
 progress:
   total_phases: 3
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  completed_phases: 2
+  total_plans: 5
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-23)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 04 — foundation-fixes
+**Current focus:** Phase 05 — content-pipeline
 
 ## Current Position
 
-Phase: 5
-Plan: Not started
+Phase: 05 (content-pipeline) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -51,6 +51,8 @@ Plan: Not started
 | Phase 04-foundation-fixes P01 | 2 | 2 tasks | 15 files |
 | Phase 04 P02 | 3 | 2 tasks | 7 files |
 | Phase 04 P03 | 2min | 2 tasks | 1 files |
+| Phase 05-content-pipeline P01 | 2 | 2 tasks | 2 files |
+| Phase 05-content-pipeline P02 | 3 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -69,6 +71,9 @@ Recent decisions affecting current work:
 - [Phase 04]: CoS issue template embedded in Phase 4 directly rather than separate file -- co-located with the action it governs
 - [Phase 04]: maxTurnsPerRun=50 selected: sufficient headroom for 8-12 turn workflows while loop detection (NO_PROGRESS_THRESHOLD=5) provides safety ceiling
 - [Phase 04]: Safe adapterConfig PATCH: always GET current config, merge new field via jq union, then PATCH full merged object -- PATCH with partial object silently drops all other fields
+- [Phase 05-content-pipeline]: QA Phase 2 queries in_review -- the missing status was preventing QA from discovering articles submitted for review
+- [Phase 05-content-pipeline]: 10-category qa-japanese-llm-patterns.md rubric replaces old 4-dimension rubric -- produces actionable line-level rejection feedback
+- [Phase 05-content-pipeline]: Content Writer excludes in_review from Phase 2 query -- those issues belong exclusively to QA during review
 
 ### Pending Todos
 
@@ -83,6 +88,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T03:14:55.846Z
-Stopped at: Checkpoint: Task 2 of 04-03-PLAN.md -- awaiting overnight CEO+CoS validation
+Last session: 2026-03-23T04:32:45.344Z
+Stopped at: Completed 05-01-PLAN.md
 Resume file: None

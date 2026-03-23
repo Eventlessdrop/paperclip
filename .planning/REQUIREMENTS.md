@@ -26,17 +26,17 @@
 
 ### Japanese QA Enablement
 
-- [ ] **JPQA-01**: Japanese QA discovers pending reviews by querying issues in `in_review` status assigned to QA agent
-- [ ] **JPQA-02**: Japanese QA produces structured feedback using the qa-japanese-llm-patterns.md scoring rubric with cited quotes
-- [ ] **JPQA-03**: Japanese QA approves (sets issue to `done` with approval comment) or rejects (sets to `in_progress` with specific revision requests)
-- [ ] **JPQA-04**: Japanese QA checks content against glossary.md for terminology enforcement
+- [x] **JPQA-01**: Japanese QA discovers pending reviews by querying issues in `in_review` status assigned to QA agent
+- [x] **JPQA-02**: Japanese QA produces structured feedback using the qa-japanese-llm-patterns.md scoring rubric with cited quotes
+- [x] **JPQA-03**: Japanese QA approves (sets issue to `done` with approval comment) or rejects (sets to `in_progress` with specific revision requests)
+- [x] **JPQA-04**: Japanese QA checks content against glossary.md for terminology enforcement
 
 ### Content Writer Enablement
 
-- [ ] **CNTW-01**: Content Writer creates article files at explicit paths (`content/articles/NNN-slug.md`) using write_file tool
-- [ ] **CNTW-02**: Content Writer follows brand-guidelines.md voice and tone for all output
-- [ ] **CNTW-03**: Content Writer submits completed drafts for QA by setting issue status to `in_review` and reassigning to Japanese QA agent
-- [ ] **CNTW-04**: Content Writer incorporates QA feedback on rejected articles (reads rejection comments, revises, resubmits)
+- [x] **CNTW-01**: Content Writer creates article files at explicit paths (`content/articles/NNN-slug.md`) using write_file tool
+- [x] **CNTW-02**: Content Writer follows brand-guidelines.md voice and tone for all output
+- [x] **CNTW-03**: Content Writer submits completed drafts for QA by setting issue status to `in_review` and reassigning to Japanese QA agent
+- [x] **CNTW-04**: Content Writer incorporates QA feedback on rejected articles (reads rejection comments, revises, resubmits)
 
 ### CMO Enablement
 
@@ -96,14 +96,14 @@
 | COSD-02 | Phase 4 | Complete |
 | COSD-03 | Phase 4 | Complete |
 | COSD-04 | Phase 4 | Complete |
-| JPQA-01 | Phase 5 | Pending |
-| JPQA-02 | Phase 5 | Pending |
-| JPQA-03 | Phase 5 | Pending |
-| JPQA-04 | Phase 5 | Pending |
-| CNTW-01 | Phase 5 | Pending |
-| CNTW-02 | Phase 5 | Pending |
-| CNTW-03 | Phase 5 | Pending |
-| CNTW-04 | Phase 5 | Pending |
+| JPQA-01 | Phase 5 | Complete |
+| JPQA-02 | Phase 5 | Complete |
+| JPQA-03 | Phase 5 | Complete |
+| JPQA-04 | Phase 5 | Complete |
+| CNTW-01 | Phase 5 | Complete |
+| CNTW-02 | Phase 5 | Complete |
+| CNTW-03 | Phase 5 | Complete |
+| CNTW-04 | Phase 5 | Complete |
 | CMOE-01 | Phase 5 | Pending |
 | CMOE-02 | Phase 5 | Pending |
 | CMOE-03 | Phase 5 | Pending |
