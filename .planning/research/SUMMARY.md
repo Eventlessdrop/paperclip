@@ -1,200 +1,218 @@
 # Project Research Summary
 
-**Project:** Paperclip -- Overnight Autonomous Agent Reliability
-**Domain:** AI agent orchestration reliability for local LLM (unattended multi-agent operation)
-**Researched:** 2026-03-21
+**Project:** RenAI v2.0 -- Agent Enablement Milestone
+**Domain:** Autonomous AI agent instruction engineering for local LLM (Qwen3 32B)
+**Researched:** 2026-03-23
 **Confidence:** HIGH
 
 ## Executive Summary
 
-This milestone closes the gap between "Paperclip works in demos" and "Paperclip runs 7 RenAI agents overnight without human intervention." The platform already has substantial reliability infrastructure -- orphan reaping, crash capture, HTTP retries, concurrency caps, session compaction policies -- but several critical gaps make unattended overnight operation unsafe. The three biggest risks are: (1) in-memory agent locks that evaporate on server restart, leaving runs permanently orphaned; (2) no pre-flight context token budget check, meaning agents silently degrade or crash when they hit the 32K Qwen3 window; and (3) no semantic loop detection, meaning a stuck agent burns through all 25 turns calling the same tool before anyone notices.
+RenAI v2.0 is an agent enablement milestone: the Paperclip platform is stable, 7 agents exist with heartbeat schedules and valid API access, but none of the worker agents (Content Writer, Founding Engineer, Coaching Designer, CMO, Japanese QA) produce reliable domain output. The root cause is consistent across all five: instruction files describe roles and constraints but omit concrete execution procedures. The platform's prompt builder already inlines HEARTBEAT.md, SOUL.md, and TOOLS.md into every system prompt -- making "mandatory first actions to read these files" a waste of 3 turns per heartbeat (12% of the 25-turn max). The fix is not more platform work; it is surgical rewriting of each agent's HEARTBEAT.md to include numbered phases with PHASE N COMPLETE markers, explicit output file paths and formats, and hard exit criteria.
 
-The recommended approach is entirely additive. The codebase's existing `heartbeat.ts` orchestrator and `lmstudio-direct/execute.ts` adapter are the right foundations -- they must not be refactored. Instead, four focused modules plug in at four well-defined hook points: a context budget guard before each run, a loop detector inside the agentic loop, a DB-backed health state service after run completion, and a run digest writer for morning review. The total change surface is approximately 5 new files plus targeted wiring in `execute.ts` and two places in `heartbeat.ts`. No new external dependencies are required for core reliability.
+The recommended approach is a staged enablement sequence: fix CEO/CoS first (they control work assignment for everyone), then enable Japanese QA (the quality gate every content agent depends on), then Content Writer (highest value, highest confirmed failure rate), then CMO, Founding Engineer, and Coaching Designer. Each stage should be validated with a single observed heartbeat before the next agent is enabled. The one confirmed production bug -- Content Writer gets no_progress because HEARTBEAT.md tells it what references to read but never says "write the article to this file at this path" -- is representative of the gap throughout the system. Every worker agent has the same structural problem.
 
-The implementation phases are ordered by dependency and restart risk. Phase A (loop detector + context guard wired into `execute.ts`) has zero DB migration risk and is fully reversible. Phase B (DB-backed health state with backoff) requires one migration and enables the backoff gate. Phase C (run digests + morning review UI) builds on Phase B. This ordering means the overnight stability improvements land before the observability layer, which is the right priority sequence. CEO/CoS orchestration simplification is a parallel thread that can proceed alongside Phase A/B without blocking either.
-
----
+The primary risk is the multi-agent coordination surface: four agents (Content Writer, Japanese QA, CMO, Coaching Designer) share a content pipeline with no defined handoff protocol. Content Writer has no instruction for how to submit to QA; QA has no reliable mechanism to discover pending reviews; Coaching Designer produces prose designs that Founding Engineer must translate to code. Without explicit pipeline stage conventions (issue status transitions and agent reassignment), the pipeline will never complete end-to-end. The mitigation is entirely instruction-file based -- no platform changes needed -- but every handoff point must be defined before any worker is enabled overnight.
 
 ## Key Findings
 
 ### Recommended Stack
 
-No new packages are required for the core reliability work. All patterns implement in existing files using Node.js, TypeScript, Drizzle ORM, and PostgreSQL already present in the platform. The only potential addition is `gpt-tokenizer` for more accurate token counting, but the 4-chars-per-token heuristic is sufficient for the safety margins in question.
-
-The critical external constraint is LM Studio: its `contextOverflowPolicy` API parameter is broken (GitHub issue #532 -- string enum values fail validation), meaning context overflow cannot be delegated to the inference server. The per-request timeout is hard-capped at 300 seconds (GitHub issues #570, #944), meaning `timeoutSec` must be set to 280 for worker agents and 180 for planning agents. These are not bugs to wait on upstream -- they must be worked around in Paperclip.
+The instruction engineering stack for Qwen3 32B is the four-file system (AGENTS.md, HEARTBEAT.md, SOUL.md, TOOLS.md) assembled by the lmstudio-direct prompt builder. The preamble is injected at position 1 and wins all conflicts via primacy bias -- instruction files must extend the preamble, not fight it. The `/no_think` mode is already active on all agents via `suppressThinking: true` and saves 2K-6K tokens per turn. Native OpenAI-compatible function calling is active; ReAct stopword patterns (Action:/Observation:) must NOT appear in instruction files because Qwen3's thinking tokens may contain them and confuse the fallback parser.
 
 **Core technologies:**
-- Qwen3-30B-A3B-Instruct-2507 (MLX 6-bit, 32K context configured): primary inference -- already running, 2507 variant has extended context vs. original
-- LM Studio 0.3.x: local inference server -- hard 300s request timeout, broken `contextOverflowPolicy`, both require in-process workarounds
-- PostgreSQL via Drizzle ORM: state persistence -- `db.transaction()` is already used correctly for run state transitions, new tables extend this pattern
-- Node.js 20 + TypeScript: platform runtime -- async event loop handles concurrent agent coordination without threads
+- Qwen3 32B dense (128K context) -- LLM backbone, `/no_think` mode active, function calling via OpenAI-compatible API
+- lmstudio-direct adapter -- prompt assembly, tool execution, context budget enforcement (warn 70%, abort 85%)
+- Four-file instruction system (AGENTS.md/HEARTBEAT.md/SOUL.md/TOOLS.md) -- auto-inlined by prompt-builder.ts at positions 2-5 in system prompt
+- Issue status transitions -- multi-agent pipeline coordination mechanism (no direct agent-to-agent calls)
+- `write_file`/`edit_file`/`run_command` tool set -- all content production and code output goes through these, never via response text
+
+**Critical constraints:** AGENTS.md must be under 200 lines; HEARTBEAT.md under 120 lines; system prompt at startup is ~6K-10K tokens leaving ~90K-100K tokens for execution history. Do NOT instruct agents to re-read HEARTBEAT.md, SOUL.md, TOOLS.md, COMPANY.md, or ROSTER.md -- all are pre-loaded.
 
 ### Expected Features
 
-The feature set is defined by what the overnight operation scenario requires, not by external market research. Research cross-validated against production agentic deployments (1,200+ case ZenML study, Anthropic context engineering guidance, multi-agent reliability literature) confirms the priority ordering.
+The features research is grounded in direct analysis of all 7 agent instruction files and confirmed production failures from PROJECT.md.
 
-**Must have (table stakes -- Phase A/B):**
-- Stale run cleanup on server restart -- one server restart currently orphans all mid-run agents permanently
-- Pre-flight context token budget check -- agents silently degrade approaching 32K without this
-- Semantic loop detection circuit breaker -- identical repeated tool calls consume turns with zero progress
-- Global concurrent run enforcement validation -- 7 agents, 3 LM Studio slots, current per-agent caps don't prevent global overrun
-- Per-agent error backoff -- crashed agents retrying at full rate thrash LM Studio slots and fill run history with noise
+**Must have (table stakes) -- agents cannot function without these:**
+- Concrete content creation instructions in HEARTBEAT.md: file path convention (`content/articles/NNN-slug.md`), naming rules, first action after checkout
+- Git commit workflow for code agents (Founding Engineer, Coaching Designer): branch policy, commit message format, push instruction
+- Issue description quality standard for CoS-created tasks: topic, keyword, word count, acceptance criteria embedded in description at creation time
+- Submit-for-QA handoff protocol: Content Writer sets status `in_review`, reassigns issue to Japanese QA UUID (`39405f69`)
+- QA blocked-feedback format: structured comment with cited quotes, pattern category references, specific lines to fix
+- Agent UUIDs in ROSTER.md: CoS and CEO need actual UUIDs for API calls, not role-name inferences
+- CEO progress summary via POST /api/issues/{id}/comments (not file write) -- confirmed broken production bug
+- TypeScript Scenario interface documentation for Coaching Designer: exact fields (id, titleJa, titleEn, descriptionJa, context)
+- `content/articles/` path in Japanese QA TOOLS.md: QA cannot find drafts without knowing where they are written
 
-**Should have (Phase B/C -- once core is stable):**
-- CEO planning cycle simplification -- focused 3-5 phase planning heartbeat that exits cleanly vs. monolithic 32K analysis
-- Chief of Staff issue gap detection -- reliable issue creation and assignment from goal analysis
-- Run list error tagging -- quick-filter for "runs needing review" vs. routine completions (reduces morning review from 10 min to 2 min)
-- Idle agent no-op throttling -- agents with no work exit early without consuming an LM Studio slot
+**Should have (differentiators) -- improve quality, not blocking:**
+- CMO n8n workflow trigger instructions with actual workflow IDs and curl commands
+- Heartbeat output limit for Content Writer (max 1-2 articles per session)
+- Coaching Designer design-to-engineering handoff (create Paperclip issue from design artifact)
+- Founding Engineer Vercel deploy verification step
+- QA tweet-length content scoring guidance (adapted rubric for shorter format)
+- CMO calendar file authority clarified (content/editorial-calendar.md is canonical)
 
 **Defer (v2+):**
-- Context compaction (summary of summaries across heartbeats) -- complex, only needed when tasks exceed ~20 tool calls; prove stability first
-- Morning digest report -- a digest of no-ops or crashes is not useful; build after worker reliability is proven
-- Per-run token metrics in UI -- useful for debugging context bloat but not blocking overnight operation
-- Agent health dashboard enhancements -- valuable for ongoing ops, not for the initial overnight test
+- X/Twitter direct publishing mechanism (requires CMO + n8n/Make.com integration, compliance risk)
+- QA coaching scenario rubric (specialized for roleplay language register)
+- CEO empty-goals and all-goals-achieved fallback behaviors
 
-**Explicitly not building:**
-- Full durable execution (checkpoint/replay) -- local model runs are cheap; retry from scratch is simpler and equally effective
-- Agent-to-agent real-time messaging -- async issue-based handoffs are better suited to 30B local LLM constraints
-- OpenTelemetry / external observability stack -- single operator, run log storage achieves the same at zero infrastructure cost
-- Human approval gates for worker-level decisions -- defeats the overnight unattended goal
+**Anti-features (do not build):**
+- Agent-to-agent direct API calls -- heartbeat lag is acceptable, direct calls cause cascading context blocks
+- Auto-approve on QA score 8+ -- removes the final human check that catches systematic prompt drift
+- CoS assigning 3+ issues per idle worker -- serial execution means this creates a backlog faster than workers can clear it
 
 ### Architecture Approach
 
-The architecture decision is: add alongside, do not modify `heartbeat.ts` internals. The service is ~4000 lines with 138+ type escapes and 70+ nested async functions sharing closure state. Its four natural hook points (before `executeRun`, inside the adapter loop, after `setRunStatus` to failed, at server startup) are clean insertion points for the reliability modules. Touching internals would increase upstream merge conflict surface and risk regressions in working code.
-
-The new files map directly to the four patterns identified in research: `context-budget.ts` hooks into the pre-run gate, `loop-detector.ts` hooks into the agentic loop inside `execute.ts`, `agent-health-state.ts` hooks into run completion and wakeup enqueue, and `run-digest.ts` hooks into run finalization. One new DB table (`agent_health_state`) is required for Phase B; a second (`run_digests`) for Phase C.
+The prompt builder assembles the system prompt in a fixed 11-position order, with the Tool Usage Preamble at position 1 (highest primacy) and Agent Learnings at position 11 (lowest). HEARTBEAT.md, SOUL.md, and TOOLS.md are auto-inlined at positions 3-5 regardless of whether AGENTS.md references them. COMPANY.md and ROSTER.md are pre-loaded by `loadPaperclipContext()` at position 7. Domain assets (brand-guidelines.md, qa-japanese-llm-patterns.md, etc.) are NOT pre-loaded and must be read just-in-time during execution.
 
 **Major components:**
-1. `context-budget.ts` (new) -- estimates session token count before run starts; returns `{ shouldReset, estimatedTokens, reason }`; triggers session reset via existing path in heartbeat.ts when session exceeds 24K tokens
-2. `loop-detector.ts` (new) -- rolling fingerprint of last 6 tool calls; fires when same `(tool_name, first_arg_hash)` appears 3+ times; injects hard-stop system message
-3. `agent-health-state.ts` (new) -- DB-backed consecutive failure counter with graduated backoff (3 fails = 5 min, 5 fails = 30 min, 8+ = 2 hours); checked in `enqueueWakeup()` before creating a run
-4. `run-digest.ts` (new) -- structured post-run record (turn count, tool call summary, token count, outcome) written to `run_digests` table; queryable for morning review
-5. `lmstudio-direct/execute.ts` (modify) -- wire in context budget check and loop detector at defined points inside the agentic loop
-6. `heartbeat.ts` (minimal wiring only) -- add 3 call sites: `isAgentInBackoff()` in enqueueWakeup, `recordRunOutcome()` after setRunStatus, `writeRunDigest()` in finalization path
+1. AGENTS.md -- identity anchor, safety constraints, forbidden paths (30-50 lines; must NOT instruct re-reads of pre-inlined files)
+2. HEARTBEAT.md -- execution checklist, numbered phases with PHASE N COMPLETE markers, one action per step, explicit output paths (60-120 lines)
+3. SOUL.md -- persona and voice, decision defaults for ambiguous situations, language register for Japanese agents (30-60 lines)
+4. TOOLS.md -- tool invocations, comment format template, role-specific command examples, workspace output paths (30-50 lines)
+5. Domain assets (content/) -- read just-in-time during execution, explicitly listed in HEARTBEAT.md with read order and usage intent
+6. Issue status transitions -- the only coordination mechanism between agents; pipeline stages (todo -> in_progress -> in_review -> done) must be documented in each agent's HEARTBEAT.md
+
+**Build order:** CEO/CoS (Stage 1) -> Japanese QA (Stage 2) -> Content Writer (Stage 3) -> CMO (Stage 4) -> Founding Engineer (Stage 5) -> Coaching Designer (Stage 6).
 
 ### Critical Pitfalls
 
-1. **In-memory locks don't survive restarts** -- `startLocksByAgent` Map and `activeRunExecutions` Set are process-local. After any restart, agents mid-run become permanently orphaned in "running" DB status. Fix: call `reapOrphanedRuns({ includeRunning: true })` synchronously before `tickTimers` starts. Also: release issue `checkoutRunId` held by orphaned runs before marking them failed, or the next agent gets a 409 on pickup.
+1. **No execution template for worker agents** -- the confirmed Content Writer no_progress failure. Every artifact-producing agent needs a worked example in HEARTBEAT.md: exact file path, file structure, first command after checkout. Without this, agents read reference files and then stall because they cannot confidently produce output they have never been shown.
 
-2. **Context window fills silently, model quality degrades without indication** -- Qwen3 30B system prompt already consumes 4K-8K tokens before the first turn. A CEO heartbeat reviewing 10 issues and 5 goals can reach 20K+ tokens by turn 10. At 28K+ tokens the model produces shorter, more repetitive output and is more likely to hallucinate success. LM Studio's `contextOverflowPolicy` fix is broken. Prevention: pre-turn estimate at `JSON.stringify(messages).length / 4`; break at 28K with a clean handoff.
+2. **Issue description is the sole domain context** -- CoS creates issues with titles only, no domain parameters. Workers receive "write a Note.com article" without topic, keyword, word count, or file path hint. Fix: CoS HEARTBEAT.md must read `content/editorial-calendar.md` before creating content issues and embed all domain parameters in the description.
 
-3. **CEO/coordinator agent loops with no exit contract** -- Without an explicit "HEARTBEAT COMPLETE" contract, a 30B planning agent continues looping through phases it already completed, re-calling the same API endpoints. Runs hit `maxTurns` (25) rather than completing on their own. Fix: define a hard 3-5 phase checklist, set `maxTurns=15` for CEO/CoS, enforce the loop detector.
+3. **Multi-agent pipeline has undefined handoffs** -- Content Writer does not know how to signal QA; QA does not know how to discover pending reviews; Coaching Designer produces prose designs Founding Engineer must translate. All three gaps are fixable with instruction additions only (issue status transitions + agent UUID assignment). No platform changes needed.
 
-4. **Qwen3 30B tool call format unreliability** -- Qwen3 30B A3B frequently omits the opening `<tool_call>` tag after producing textual content, especially in the non-Coder variant. LM Studio's Coder chat template has the worst format issues. The existing fallback parser handles some cases. Prevention: verify the correct chat template is selected in LM Studio; keep `suppressThinking: true` (`/no_think`) to reduce textual preambles; set temperature 0.3-0.5 for tool-heavy agents.
+4. **Coding agent skips build verification** -- Founding Engineer modifies TypeScript and marks the issue done without running `pnpm build`. Fix: make build verification a hard exit criterion with the exit code pasted into the issue comment as evidence.
 
-5. **Silent task fabrication -- agent claims success without evidence** -- LLMs trained to be helpful will report task completion even when the underlying work failed silently. An issue patched to "done" with no file write or API write in the transcript is suspect. The `safeParseArgs` fallback returns `{}` on empty args, meaning some tool calls execute with no args and succeed (doing nothing), which the model treats as completion. Prevention: require a verification step in heartbeat procedure; audit runs where status changed to "done" without substantive tool output.
-
----
+5. **Redundant pre-inlined file reads waste 12% of available turns** -- all 7 AGENTS.md files currently instruct agents to read HEARTBEAT.md, SOUL.md, and TOOLS.md as their first three actions. These files are already in the system prompt. Remove this block and replace with a note that companion files are pre-loaded.
 
 ## Implications for Roadmap
 
-Based on combined research, three implementation phases are recommended. The ordering is driven by dependency constraints (loop detection has no DB requirement; health state requires a migration; morning review requires health state data for context) and restart risk (Phase A is fully reversible, Phase B/C are additive).
+Based on combined research, the recommended phase structure has 6 discrete phases, each validatable with a single observed heartbeat before the next agent is enabled.
 
-### Phase A: Adapter-Level Reliability (no DB changes required)
+### Phase 1: Foundation Fixes (Orchestration Layer)
 
-**Rationale:** Loop detection and context budget enforcement are pure adapter concerns -- they live entirely inside `lmstudio-direct/execute.ts` and new modules with no DB dependency. This phase can be implemented, tested, and rolled back without touching any DB migration. It addresses the two most common overnight failure modes (context overflow crash, identical-tool loop) with minimal blast radius. This is the right first phase because it produces tangible improvement -- fewer crashed/stuck runs -- before the more invasive health state work in Phase B.
+**Rationale:** CEO and CoS control work assignment for all downstream agents. Any bug in their instructions becomes a system-wide bug. CEO has one confirmed broken behavior (progress summary writes to file). CoS has a critical capability gap (thin issue descriptions cause worker no_progress). Fix both before enabling any worker. This phase also includes cross-cutting fixes that benefit all agents: remove redundant file reads from all AGENTS.md files, add PHASE N COMPLETE markers to all HEARTBEAT.md files, and populate ROSTER.md with agent UUIDs.
 
-**Delivers:** Agents stop running past their context limit. Agents break their own loops after 3 repeated tool calls. Error codes are structured and actionable for triage. Timeout values are calibrated to Qwen3 30B actual generation speed.
+**Delivers:** 8+ hours of reliable overnight CEO + CoS operation; CoS creates issues with embedded domain parameters that workers can act on; ROSTER.md contains agent UUIDs for API calls.
 
-**Addresses:** Pre-flight context size check (P1), loop detection circuit breaker (P1), global concurrent run validation (P1)
+**Addresses:** CEO progress summary API fix (P1), agent UUIDs in ROSTER.md (P1), CoS issue description standard (P1), CoS capability map for role assignment, cross-cutting AGENTS.md redundancy removal.
 
-**Avoids:** Context window fills silently (Pitfall 3), CEO/coordinator agent loops (Pitfall 2), Qwen3 tool call format unreliability (Pitfall 4)
+**Avoids:** Wrong role assignment (Pitfall 6), issue description lacks domain context (Pitfall 2), redundant pre-inlined file reads (Architecture Problem 1).
 
-**Research flag:** No research-phase needed -- all patterns are well-documented in `execute.ts` itself and STACK.md has working TypeScript implementations for both.
+### Phase 2: Quality Gate Activation (Japanese QA)
 
-### Phase B: Platform-Level Stability (requires DB migration)
+**Rationale:** Japanese QA is the gate all content must pass through. Enable QA before content workers so the quality pipeline is operational when Content Writer starts producing output. QA's broken handoff (no way to discover pending reviews) and weak feedback format (no cited quotes) would block the entire content pipeline if discovered after Content Writer is running.
 
-**Rationale:** Once adapter-level guards are in place, the next layer is platform-level state correctness: startup cleanup so orphaned runs don't block agents, per-agent backoff so error-looping agents stop consuming slots, and issue checkout release so a dead run doesn't lock a task forever. This phase requires a new `agent_health_state` table and wiring in `heartbeat.ts`. It addresses the remaining P1 features that depend on cross-restart state.
+**Delivers:** QA agent that reliably discovers pending reviews, scores against the 4-dimension rubric with cited violations, and returns structured feedback via issue comment with correct status transition back to Content Writer.
 
-**Delivers:** Server restarts no longer orphan agents. Error-looping agents back off automatically with graduated delays. Issues held by dead runs are released on startup. Global concurrency is correctly enforced across all 7 RenAI agents.
+**Addresses:** QA content discovery mechanism (P1), QA blocked-feedback format with quoted violations (P1), content/articles/ path in TOOLS.md (P1).
 
-**Addresses:** Stale run cleanup on server restart (P1), per-agent error backoff (P1), in-memory start lock persistence (P1), concurrent issue checkout conflict prevention (Pitfall 6)
+**Avoids:** QA scores without citing violations (Pitfall 4), undefined pipeline handoffs (Pitfall 3).
 
-**Avoids:** In-memory locks don't survive restarts (Pitfall 1), orphaned runs blocking issue checkouts (Pitfall 7), concurrent agents conflict on the same issue (Pitfall 6)
+### Phase 3: Content Pipeline End-to-End (Content Writer)
 
-**Research flag:** No research-phase needed -- architecture is clear from ARCHITECTURE.md, DB schema pattern follows existing `agent_runtime_state` table.
+**Rationale:** Content Writer is the highest-value worker and has the highest confirmed failure rate. With CEO/CoS and QA stable, enabling Content Writer tests the full content pipeline: CoS creates issue -> Content Writer drafts -> QA reviews -> Content Writer revises (if needed) -> publish. This is the first observable end-to-end test.
 
-### Phase C: CEO/CoS Orchestration and Morning Observability
+**Delivers:** At least one complete content article cycle -- issue created with domain parameters, draft written to correct file path, QA review completed, approval comment on issue.
 
-**Rationale:** With the platform stable enough for overnight runs, Phase C improves the quality of what agents accomplish and the quality of morning review. CEO planning simplification and CoS issue gap detection address the highest-complexity P2 features -- they require prompt engineering and validation against Qwen3 30B behavior, not just code changes. The run digest system gives Jason a 2-minute morning review instead of reading 40+ transcripts. This phase is placed third because a digest of broken overnight runs is not useful -- the runs need to mostly succeed before the digest is worth building.
+**Addresses:** Content Writer "how to start" instruction (P1), submit-for-QA handoff protocol (P1), QA result return to writer (P1), file path convention and naming (P1), heartbeat output limit (P2).
 
-**Delivers:** CEO heartbeat completes in <15 turns without looping. CoS reliably identifies goal gaps and creates actionable issues. Morning review page shows all overnight runs with error tags, turn counts, token counts, and tool call summaries filtered by time range.
+**Avoids:** No execution template (Pitfall 1, the primary confirmed failure), reference files skipped (Pitfall 3), premature "done" status (Pitfall 7), reasoning-action mismatch on file writes (Pitfall 10).
 
-**Addresses:** CEO planning cycle simplification (P2), CoS issue gap detection (P2), run list error tagging (P2), idle agent no-op throttling (P2), run digest for morning review (P3)
+### Phase 4: Content Strategy Layer (CMO)
 
-**Avoids:** Silent task fabrication (Pitfall 5), CEO/coordinator agent loops (Pitfall 2 -- reinforced at the prompt layer)
+**Rationale:** CMO enables strategic content direction -- it reads the editorial calendar, creates Content Writer issues with full domain parameters, and owns the content scheduling pipeline. Enable after Content Writer is validated so the CMO's issue creation feeds a proven execution pipeline. If CMO runs before the pipeline is validated, strategy artifacts pile up with no execution.
 
-**Research flag:** CEO/CoS prompt engineering needs a short `/gsd:research-phase` -- specifically around structured heartbeat completion contracts and the CEO/CoS separation pattern for Qwen3 30B. The platform code is clear; the prompt design has less documentation to draw from.
+**Delivers:** CMO heartbeats that read `content/editorial-calendar.md` and create Content Writer issues with topic, keyword, word count, and linked calendar entry. No more CoS-guessed content topics.
+
+**Addresses:** CMO calendar file authority (P2), CMO editorial-calendar-to-issue handoff (P2), CMO n8n workflow instructions (P2, partial).
+
+**Avoids:** CMO strategy not translated to executable issues (Pitfall 9).
+
+**Research flag:** CMO's n8n/Make.com workflow integration is underdeveloped -- actual workflow IDs and trigger commands are not documented anywhere in the codebase. This phase may need a sub-task to document or create the n8n workflows before the CMO TOOLS.md can be updated. Alternatively, scope CMO to strategy-only (issue creation) for v2.0 and defer automation execution.
+
+### Phase 5: Code Pipeline (Founding Engineer)
+
+**Rationale:** Enable last among core workers -- code changes are the most dangerous failure mode (bad commits block all downstream agents). Enable after content pipeline is validated, giving the Founding Engineer a proven model to follow for build-verify-commit discipline.
+
+**Delivers:** Founding Engineer that reads an assigned issue, makes targeted TypeScript changes, verifies with `pnpm build` (pasting exit code as evidence), commits to current branch with descriptive message, and sets issue to `in_review`.
+
+**Addresses:** Git commit workflow (P1), build verification as hard exit criterion (P1), Vercel deploy verification (P2).
+
+**Avoids:** Coding agent skips build verification (Pitfall 5), code changes volatile until committed (Features P1 gap).
+
+### Phase 6: Product Design Layer (Coaching Designer)
+
+**Rationale:** Enable last. Coaching Designer modifies `src/lib/coaching.ts` (core product) and all changes require Japanese QA sign-off. By Phase 6, QA is validated and the code pipeline is proven, so the full Coaching Designer loop (design -> TypeScript edit -> build verify -> QA review) is supportable.
+
+**Delivers:** Coaching Designer that writes TypeScript-compatible JSON scenario entries directly to `src/lib/coaching.ts`, verifies with `pnpm build`, and creates a Paperclip issue for QA review rather than writing prose designs to issue comments.
+
+**Addresses:** Coaching Designer TypeScript interface documentation (P1), design-to-engineering handoff (P2).
+
+**Avoids:** Coaching Designer produces prose not code (Pitfall 8), Coaching Designer writes invalid TypeScript fields breaking pnpm build.
 
 ### Phase Ordering Rationale
 
-- Phase A before Phase B: loop detection and context guards work without any DB state; safer to ship first and observe behavior before adding the migration
-- Phase B before Phase C: health state data (consecutive failures, backoff windows) adds useful context to run digests; building the digest query without health state produces an incomplete picture
-- CEO/CoS work in Phase C: depends on Phase A/B being stable enough that the CEO can actually complete heartbeats reliably (context guard and loop detector reduce noise in CEO runs)
-- Anti-features defer correctly: compaction, multi-machine distribution, real-time streaming are all explicitly excluded as over-engineering for the single-MacBook local-LLM scenario
+- Orchestration agents (CEO/CoS) come first because they create work for all workers. A broken CoS creates broken issues that cause all workers to fail with no progress.
+- Quality gate (Japanese QA) comes before content workers because without QA active, the content pipeline has no exit condition -- Content Writer would draft forever with no pipeline completion.
+- Content Writer before CMO because the CMO's primary output is Content Writer issues; validating the execution pipeline first means CMO's created issues will actually be executed.
+- Founding Engineer before Coaching Designer because Coaching Designer's TypeScript edits require build verification that uses the same `pnpm build` infrastructure as Founding Engineer -- validating that infrastructure first reduces Coaching Designer's failure surface.
+- Each phase is a single agent with a single observable heartbeat as the validation gate. Do not proceed to the next phase until the current agent runs clean.
 
 ### Research Flags
 
-Phases likely needing deeper research during planning:
-- **Phase C (CEO/CoS prompt design):** The platform code is clear but the prompt engineering for structured heartbeat completion contracts with Qwen3 30B 30B has sparse documentation. Needs validation against actual model behavior before committing to a specific format.
+Phases likely needing deeper investigation during planning:
+- **Phase 4 (CMO):** n8n/Make.com workflow integration is underdocumented. CMO TOOLS.md claims automation is available but no workflow IDs or trigger commands exist. Need to either document existing workflows or decide CMO is strategy-only for v2.0.
+- **Phase 3 (Content Writer):** NOTE_EMAIL, NOTE_PASSWORD, NOTE_USER_ID environment variable injection into the Paperclip agent environment is unverified. The publish step cannot be tested until these variables are confirmed available in the agent shell environment.
 
-Phases with standard patterns (skip research-phase):
-- **Phase A:** All patterns are implemented-as-pseudocode in STACK.md. Direct to implementation.
-- **Phase B:** DB schema follows existing Drizzle patterns in the codebase. Hook points are documented in ARCHITECTURE.md with exact function signatures.
-
----
+Phases with standard well-understood patterns (skip deep research):
+- **Phase 1 (CEO/CoS):** Fixes are all instruction edits -- specific, low-risk, well-understood from CEO validation run history.
+- **Phase 2 (Japanese QA):** QA scoring rubric and qa-japanese-llm-patterns.md are comprehensive. The gap is instruction-only (handoff protocol + output template).
+- **Phase 5 (Founding Engineer):** Git workflow and `pnpm build` verification are standard patterns. The gap is omission, not complexity.
+- **Phase 6 (Coaching Designer):** TypeScript Scenario interface is defined in coaching.ts and just needs to be documented. The gap is documentation, not design.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Core stack is existing codebase -- no choices to make. LM Studio timeout and context overflow bugs verified against bug tracker. Token estimation heuristic well-established. |
-| Features | HIGH | Derived from direct codebase gap analysis + cross-validated against ZenML 1,200-deployment study, Anthropic context engineering guidance, and nibzard agentic handbook. Priority ordering has strong multi-source consensus. |
-| Architecture | HIGH | Based on direct read of `heartbeat.ts` (3964 lines), `execute.ts`, `pid-tracker.ts`, and DB schema. Integration points are exact, not speculative. Anti-patterns documented from codebase structure. |
-| Pitfalls | HIGH | 6 of 7 pitfalls are grounded in specific code line references. External sources (ZenML, Galileo, Qwen3 GitHub issues) independently confirm the categories. |
+| Stack | HIGH | Instruction file patterns verified against CEO validation run (5 turns, clean exit). Qwen3 behavior confirmed from official docs and direct codebase analysis of prompt-builder.ts. |
+| Features | HIGH | Based on direct analysis of all 7 agent instruction files plus two confirmed production bugs from PROJECT.md. No speculative features -- all gaps observed directly. |
+| Architecture | HIGH | Based on direct codebase analysis of prompt-builder.ts and all 7 agent instruction sets. Assembly order and auto-inline behavior are ground truth, not inference. |
+| Pitfalls | HIGH | 10 pitfalls identified: 1 confirmed in production (Content Writer no_progress), remainder grounded in MAST failure taxonomy (UC Berkeley 2025) and direct codebase observation. |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **Qwen3 30B tool call temperature sensitivity:** Research recommends temperature 0.3-0.5 for tool-heavy agents, but the current LM Studio adapter does not expose per-agent temperature in `adapterConfig`. Verify whether LM Studio server temperature can be set per-request or only globally in the server config. If per-request: wire it through `adapterConfig`. If global: set 0.4 as the LM Studio server default and document the constraint.
-
-- **Working hours gate verification:** PITFALLS.md flags that `workingHoursEnabled` must be verified before the first overnight run -- specifically that the gate stops ticking at 06:00 and resumes at the correct time. This is a pre-flight check, not an implementation gap.
-
-- **LM Studio chat template for Qwen3-30B-A3B-Instruct-2507:** Must be manually verified in LM Studio UI before overnight runs. The 2507 variant is not the same as Qwen3-Coder-30B. If the wrong template is selected, tool call format errors will be pervasive regardless of what Paperclip does.
-
-- **CEO exit contract format:** Phase C requires deciding whether the exit contract is a structured `run_command` API call (e.g., `POST /api/heartbeat-complete`) or a text pattern in `lastAssistantText`. The former is more robust but requires an API endpoint. Validate with a manual CEO run before committing to format.
-
----
+- **n8n/Make.com CMO integration:** CMO TOOLS.md claims these tools are available but no workflow IDs or curl commands exist. During Phase 4 planning, decide: document existing n8n workflows, or scope CMO to strategy-only (issue creation) without automation execution for v2.0.
+- **NOTE_EMAIL/PASSWORD/USER_ID env var injection:** The publish-note.py script requires these vars. Verify they are injected into the Paperclip agent shell environment before enabling the Content Writer's publish step. If not, the Content Writer can write drafts but cannot publish.
+- **ROSTER.md UUID population:** UUIDs are available in the Paperclip DB via `GET /api/companies/{id}/agents`. This is a data entry task, not a design question. Must be completed in Phase 1 before CoS or CEO run overnight.
+- **`in_review` status availability:** The research recommends using `in_review` as a pipeline handoff state. Verify this status exists in the Paperclip issues schema before writing it into Content Writer and QA instruction files. If it does not exist, use `blocked` with a `[AWAITING-QA]` prefix convention in comments.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Codebase analysis: `server/src/services/heartbeat.ts` (3964 lines) -- orphan reaping, concurrency, session management
-- Codebase analysis: `packages/adapters/lmstudio-direct/src/server/execute.ts` -- agentic loop, retry logic, malformed counter
-- Codebase analysis: `packages/adapters/lmstudio-direct/src/server/prompt-builder.ts` -- system prompt assembly, context sections
-- Codebase analysis: `packages/db/src/schema/` -- existing table patterns for new schema design
-- [LM Studio context overflow policy bug #532](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/532) -- broken `contextOverflowPolicy` API param
-- [LM Studio 300s timeout issue #944](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/944) -- confirmed hard request timeout
-- [Qwen3-30B-A3B-Instruct-2507 model card](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) -- native context and config guidance
-- [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) -- context as finite resource, just-in-time loading
-- [Qwen3 Coder 30B tool call format issue #825 -- LM Studio](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/825) -- XML format mismatch
-- [Unreliable native function calling Qwen3 Coder 30B -- QwenLM #475](https://github.com/QwenLM/Qwen3-Coder/issues/475) -- training-level missing `<tool_call>` tag
+- Direct codebase analysis: `packages/adapters/lmstudio-direct/src/server/prompt-builder.ts` -- prompt assembly order, auto-inline behavior, companion file resolution patterns
+- Direct codebase analysis: all 7 agent instruction file sets in `/Users/jasoneveraert/Projects/renai/agents/` -- baseline gap analysis
+- CEO heartbeat validation (PROJECT.md): "CEO heartbeat validated (5 turns, clean exit on 32B dense)" -- confirms four-file structure + numbered phases work
+- PROJECT.md known issues: "Content Writer gets no_progress when assigned work", "CEO progress summary posts as text" -- confirmed production failures
+- [Qwen3 official function calling docs](https://qwen.readthedocs.io/en/latest/framework/function_call.html) -- tool definition format, ReAct warning
+- [Qwen3 blog post on thinking modes](https://qwenlm.github.io/blog/qwen3/) -- /think and /no_think behavior, token savings
+- [AGENTS.md specification (agentsmd.org)](https://github.com/agentsmd/agents.md) -- three-tier boundary system, executable commands first pattern
 
 ### Secondary (MEDIUM confidence)
-- [ZenML: The Agent Deployment Gap](https://www.zenml.io/blog/the-agent-deployment-gap-why-your-llm-loop-isnt-production-ready-and-what-to-do-about-it) -- state persistence across restarts most common production gap
-- [ZenML: What 1,200 Production Deployments Reveal](https://www.zenml.io/blog/what-1200-production-deployments-reveal-about-llmops-in-2025) -- observability is most-cited success factor
-- [Multi-agent system reliability patterns -- getmaxim.ai](https://www.getmaxim.ai/articles/multi-agent-system-reliability-failure-patterns-root-causes-and-production-validation-strategies/) -- failure categories and isolation
-- [LLM tool-calling infinite loop failure mode -- Medium, Jan 2026](https://medium.com/@komalbaparmar007/llm-tool-calling-in-production-rate-limits-retries-and-the-infinite-loop-failure-mode-you-must-2a1e2a1e84c8) -- identical repeated tool calls as loop definition
-- [Google ADK context compaction docs](https://google.github.io/adk-docs/context/compaction/) -- sliding window compaction pattern
-- [nibzard: The Agentic AI Handbook](https://www.nibzard.com/agentic-handbook) -- loop prevention as most common production failure mode
-- [Galileo: Why multi-agent LLM systems fail](https://galileo.ai/blog/multi-agent-llm-systems-fail) -- state management, cross-check between executor and reporter
-- [Amp: handoff vs. compaction](https://tessl.io/blog/amp-retires-compaction-for-a-cleaner-handoff-in-the-coding-agent-context-race/) -- why recursive summaries degrade
+- [Why do Multi-Agent LLM Systems Fail -- MAST taxonomy, UC Berkeley 2025](https://arxiv.org/abs/2503.13657) -- 14 failure modes; FM-1.2, FM-2.6, FM-3.1 directly applicable
+- [How Do LLMs Fail in Agentic Scenarios (arxiv 2512.07497)](https://arxiv.org/html/2512.07497v1) -- premature action without grounding confirmed across Qwen-class models
+- [Why Multi-Agent LLM Systems Fail -- Augment Code](https://www.augmentcode.com/guides/why-multi-agent-llm-systems-fail-and-how-to-fix-them) -- "79% of failures originate from specification and coordination issues"
+- [2026 Reliable Agentic Workflows playbook](https://promptengineering.org/agents-at-work-the-2026-playbook-for-building-reliable-agentic-workflows/) -- five-stage loop, structured outputs, verification gates
+- [Qwen3 HuggingFace discussion: tool calling with complex prompts](https://huggingface.co/Qwen/Qwen3-235B-A22B/discussions/20) -- large custom system prompts + tool calling can conflict
 
 ### Tertiary (LOW confidence)
-- [Factory.ai: The Context Window Problem](https://factory.ai/news/context-window-problem) -- performance degrades before limit, not at it (single source, unverified)
-- [AI agents horror stories -- $47,000 loop](https://techstartups.com/2025/11/14/ai-agents-horror-stories-how-a-47000-failure-exposed-the-hype-and-hidden-risks-of-multi-agent-systems/) -- mutual agent communication loop for 11 days (illustrative, not prescriptive)
+- [AI agent infinite loop prevention](https://www.fixbrokenaiapps.com/blog/ai-agents-infinite-loops) -- MAX_AGENT_TURNS, repetitive action detection -- needs validation against specific lmstudio-direct implementation
+- [5 AI Agent Failures in Production -- DEV Community](https://dev.to/nebulagg/5-ai-agent-failures-in-production-and-how-to-fix-them-2nm0) -- coding agent failure modes, intermediate test validation absence
 
 ---
-*Research completed: 2026-03-21*
+*Research completed: 2026-03-23*
 *Ready for roadmap: yes*

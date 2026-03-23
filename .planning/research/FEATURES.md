@@ -1,180 +1,362 @@
 # Feature Research
 
-**Domain:** AI agent orchestration reliability -- overnight autonomous operation
-**Researched:** 2026-03-21
-**Confidence:** HIGH (codebase analysis + cross-verified external sources)
+**Domain:** RenAI agent domain capabilities -- what each of 7 agents needs to execute autonomous work
+**Researched:** 2026-03-23
+**Confidence:** HIGH (direct codebase and instruction file analysis)
 
 ---
 
 ## Context
 
-This research answers a specific milestone question: what does the Paperclip platform need to run 7 RenAI agents overnight unattended on a local Qwen3 30B A3B model with a 32K context window and 5 concurrent slots?
+This research answers: what capabilities does each RenAI agent need to execute its domain work? The platform (Paperclip) is functional. The agents exist in Paperclip with heartbeat schedules. The gap is between "agent wakes up and does nothing useful" and "agent wakes up and produces real output."
 
-The platform already exists. Many reliability primitives are already shipped (see Validated in PROJECT.md). This research identifies the delta -- what gaps remain between "works in demos" and "runs 8 hours without human intervention."
+Source of truth: `/Users/jasoneveraert/Projects/renai/agents/` (per-agent instruction files) and `/Users/jasoneveraert/Projects/renai/` (domain assets, codebase, scripts).
+
+The research follows the structure of all 7 agents, then synthesizes into the standard FEATURES.md format.
+
+---
+
+## Per-Agent Capability Analysis
+
+### CEO (`b9ecf192`)
+
+**What they do:** Strategic oversight -- goal review, progress summaries, board approval handling, goal description quality.
+
+**Current instruction coverage:**
+- HEARTBEAT.md: 6-step checklist is clear and actionable. Steps 1-5 are well-defined API calls.
+- TOOLS.md: Covers curl usage, comment format.
+- SOUL.md: Strong persona grounding.
+
+**Capability gaps:**
+- Step 5 requires finding "Launch RenAI MVP" issue by title query -- fragile if issue title changes. No fallback if query returns 0 results.
+- No instruction on how to handle an empty goals list (new company state).
+- AGENTS.md references ROSTER.md but ROSTER.md has no UUIDs -- agents are referenced by role name only, making delegation instructions ambiguous.
+- No instruction on what to do when ALL goals are achieved (company complete state).
+- Progress summary format is underdefined -- CEO has produced text-file comments instead of API comments (known bug from PROJECT.md "CEO progress summary posts as text, not API comment").
+
+**Verdict:** CEO instructions are 80% complete. The progress summary posting mechanism is the one confirmed-broken piece.
+
+---
+
+### Chief of Staff (`f022cc6f`)
+
+**What they do:** Operational coordination -- detect idle workers, create issues, assign work.
+
+**Current instruction coverage:**
+- HEARTBEAT.md: 6-step checklist is well-structured with explicit curl patterns.
+- SOUL.md: Clear decision rules for what to assign and when.
+
+**Capability gaps:**
+- Step 4 requires knowing worker capabilities but ROSTER.md only lists roles -- no capability tags. CoS has to infer what "Founding Engineer" can do from the role name alone.
+- Issue description format when creating tasks is undefined. Workers receive issues with vague descriptions and no_progress (confirmed bug from PROJECT.md: "Content Writer gets no_progress when assigned work -- doesn't know HOW to produce content").
+- No explicit instruction to include acceptance criteria or expected output format in issue descriptions.
+- No instruction on how to assign work to Japanese QA -- QA is reactive (reviews content) not proactive, but CoS doesn't know this distinction.
+- CoS has no awareness of the content pipeline sequence: Content Writer must draft BEFORE Japanese QA can review. Creating a QA issue before a draft exists blocks QA immediately.
+- AGENTS.md for CoS not reviewed but likely mirrors CEO's pattern -- missing agent UUIDs in ROSTER.md is a cross-cutting gap.
+
+**Verdict:** CoS is functional for basic idle detection and assignment. Critical gap: issue descriptions it creates are too thin for worker agents to act on, causing immediate no_progress loops.
+
+---
+
+### Founding Engineer (`7fb8f0be`)
+
+**What they do:** Build Next.js codebase -- LINE bot, coaching scenarios, infrastructure, Vercel deploy.
+
+**Current instruction coverage:**
+- HEARTBEAT.md: Clear checkout/work/update loop. Engineering focus areas listed (stack, APIs, key files).
+- TOOLS.md: Node.js and pnpm paths specified. Project workspace path specified.
+- SOUL.md: Strong engineering posture.
+
+**Capability gaps:**
+- No instruction on git workflow: how to commit, what branch to use, whether to push or create PRs. Agent can write files but leaving them uncommitted means zero durable output.
+- No instruction on how to handle the LINE webhook test environment (local ngrok vs. Vercel preview vs. production).
+- `pnpm build` is listed as the verification step but build errors from type system are common in the codebase -- no instruction on how to handle TypeScript errors that aren't obviously fixable.
+- Supabase schema changes are not addressed -- if a task requires a DB migration, there's no instruction for running `supabase migration` or checking Supabase dashboard.
+- No instruction on environment variable handling -- `.env.local` exists but agent may not know which vars are required vs. optional for a given task.
+- Vercel deployment: agent can build locally but has no instruction for triggering Vercel deploy or checking preview URL.
+- The `graceful` word appears in a scenario context string in coaching.ts (line 222) -- English in a Japanese context string. QA gap that blocks Coaching Designer work.
+
+**Verdict:** Founding Engineer can read and modify code but lacks git commit instructions -- all code changes are volatile until committed. This is the single most critical missing capability.
+
+---
+
+### CMO (`ccaa8135`)
+
+**What they do:** Content strategy, SEO, editorial calendar, channel management (X/Twitter, Note.com).
+
+**Current instruction coverage:**
+- HEARTBEAT.md: Clear checklist. Mentions Make.com and n8n for automation.
+- TOOLS.md: Lists Make.com and n8n as available tools but gives no usage instructions -- no workflow IDs, no API endpoints.
+- SOUL.md: Strong strategy posture.
+- CONTENT_CALENDAR.md: Full 4-week editorial calendar exists and is well-structured.
+- seo_strategy_jp.md and marketing-strategy.md exist (additional domain assets).
+
+**Capability gaps:**
+- "Make.com and n8n available for workflow automation" in TOOLS.md is an empty promise -- no workflow IDs, no curl commands to trigger them, no instructions on how to schedule a post.
+- No X/Twitter posting mechanism. CMO HEARTBEAT.md says to "execute content calendar" but there's no actual posting API available to the agent. The only publish script is `publish-note.py` for Note.com.
+- CMO manages the editorial calendar but doesn't own the calendar file path -- CONTENT_CALENDAR.md is in agents/cmo/ but content/editorial-calendar.md and content/content-calendar.md are the canonical files. Which one does the CMO update?
+- No instruction on how to measure metrics (follower count, engagement rate). CMO knows it should "know the numbers" but has no API access to X/Twitter analytics or Note.com stats.
+- No explicit handoff protocol: how does CMO signal to Content Writer that an article is needed? Via a Paperclip issue? Via a comment? The content pipeline direction (CMO -> Content Writer -> QA -> publish) is mentioned in Content Writer instructions but not in CMO's.
+
+**Verdict:** CMO is a strategy-only agent right now. It can plan and document but cannot execute any channel action (no posting, no scheduling, no metrics access). This is a fundamental capability gap for an autonomous marketing function.
+
+---
+
+### Content Writer (`6778e2d2`)
+
+**What they do:** Write Note.com articles and X/Twitter posts. Submit to Japanese QA before publishing.
+
+**Current instruction coverage:**
+- HEARTBEAT.md: Clear checklist with content types, word counts, pipeline sequence.
+- TOOLS.md: publish-note.py usage documented with exact command syntax.
+- SOUL.md: Strong voice guidelines.
+- Reference documents all exist: brand-guidelines.md, glossary.md, qa-japanese-llm-patterns.md, seo-keywords.md.
+
+**Capability gaps:**
+- confirmed critical bug from PROJECT.md: "Content Writer gets no_progress when assigned work -- doesn't know HOW to produce content." The instruction to "read these references first" is correct but not sufficient. The agent needs a concrete output format: where to create the file, what to name it, what markdown structure to use.
+- Article file path convention is implicit: `content/articles/NNN-slug.md` appears in TOOLS.md publish examples but is not stated as a rule in HEARTBEAT.md.
+- No instruction on what to do after QA blocks content: how to receive the feedback, how to revise, how to re-request review. The pipeline goes "submit for QA" but the re-review loop is undefined from the writer's side.
+- No X/Twitter post creation guidance beyond content type specs -- no file path, no format, no submission mechanism.
+- NOTE_EMAIL, NOTE_PASSWORD, NOTE_USER_ID environment vars are required for publishing -- the agent needs to know these will be injected or how to check if they're available.
+- No guidance on the maximum number of articles to draft per heartbeat -- without a limit, an agent might try to produce all 8 calendar articles in one session.
+
+**Verdict:** Content Writer has good reference material but missing the concrete "here's how to start an article" instruction. This explains the confirmed no_progress bug -- the agent reads the references, then stalls because there's no concrete first action.
+
+---
+
+### Japanese QA (`39405f69`)
+
+**What they do:** Review all Japanese content against LLM-ism checklist, score 1-10, approve or block.
+
+**Current instruction coverage:**
+- HEARTBEAT.md: Clear scoring rubric (4 dimensions), explicit red flags, workflow steps.
+- TOOLS.md: Mentions content files and coaching.ts but no assignment mechanism.
+- SOUL.md: Strong QA posture (score first, then explain).
+- qa-japanese-llm-patterns.md: Comprehensive 10-category checklist with examples.
+
+**Capability gaps:**
+- No instruction on how to find content waiting for review. The pipeline says "Content Writer submits for QA" but QA has no mechanism to discover pending work other than scanning all issues for ones with "QA" in the title or a specific status. There's no `in_review` status in the Paperclip system -- content is either `todo`, `in_progress`, `blocked`, or `done`.
+- Handoff mechanism is undefined: when Content Writer "submits for QA", does it change issue status? Assign the issue to QA? Create a new QA issue? None of these are specified in either agent's instructions.
+- TOOLS.md only lists `src/lib/coaching.ts` and other source files as review targets but Content Writer drafts go to `content/articles/` -- QA must read article files but this path isn't in TOOLS.md.
+- When QA blocks content, it sets issue status to `blocked` -- but this is the original content writer's issue. QA needs to know it can set another agent's issue to blocked (not just its own).
+- No instruction for reviewing X/Twitter posts -- these are shorter but still need cultural/LLM-ism checks. The rubric assumes article-length content.
+- Coaching scenario review path: HEARTBEAT.md says to audit `src/lib/coaching.ts` when idle but no systematic review checklist for scenarios vs. articles (scenarios use different language register).
+
+**Verdict:** Japanese QA has strong review criteria but a broken workflow: it has no reliable way to discover content waiting for review, and the submit/review handoff between agents is undefined.
+
+---
+
+### Coaching Designer (`d1e0736f`)
+
+**What they do:** Design conversation flows and scenario scripts for `src/lib/coaching.ts`.
+
+**Current instruction coverage:**
+- HEARTBEAT.md: Clear focus on coaching.ts SCENARIOS array and SYSTEM_PROMPT.
+- TOOLS.md: Direct file path to coaching.ts specified.
+- SOUL.md: Strong design methodology (san-dan-ronbo, stage director framing).
+- onboarding-flow.md: Complete onboarding flow with message templates exists.
+
+**Capability gaps:**
+- "Scenarios go in `src/lib/coaching.ts`" -- agent can edit this file directly, but no instruction on the TypeScript Scenario interface shape. If the agent invents a new field that doesn't exist in the type, it breaks the build. The interface is defined in the file but the agent needs to know the exact fields and their types.
+- No instruction on git commit after editing coaching.ts -- same critical gap as Founding Engineer.
+- System prompt changes "must be reviewed by Japanese QA" per HEARTBEAT.md but the review submission mechanism is undefined (same gap as Content Writer).
+- onboarding-flow.md is a design artifact sitting in the coaching-designer directory. It's not implemented in code. No issue exists for the engineer to implement it. The Coaching Designer has no instruction on how to convert a design document into an engineering issue.
+- No instruction on how to test a new scenario before marking it done -- can the agent test against the local LM Studio endpoint? How?
+- Current SCENARIOS array has 10+ scenarios but onboarding-flow.md references only 4 scenario categories. Alignment between design intent and implemented scenarios is not tracked.
+
+**Verdict:** Coaching Designer can draft new scenarios in markdown but lacks instruction for writing valid TypeScript edits and for bridging the design-to-engineering handoff.
 
 ---
 
 ## Feature Landscape
 
-### Table Stakes (Agents crash or stall without these)
+### Table Stakes Per Agent (Agent cannot function without these)
 
-Features where absence causes the overnight run to fail silently, hang, or require manual recovery.
+Features where absence causes immediate agent failure, no_progress loops, or zero durable output.
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| Agent error recovery with auto-retry | A crashed agent that stays in "error" state blocks its queue permanently. Overnight = unrecoverable without this. | MEDIUM | Platform has crash capture (try/catch + errorCode). Missing: automatic retry after configurable backoff. Agent stays in error state until manual reset. Known gap from PROJECT.md. |
-| Per-agent turn budget (maxTurnsPerRun) | 32K context fills in ~15-20 tool calls on Qwen3 30B. An agent that runs past budget hits a context overflow mid-loop, producing garbled output or a hard crash. | LOW | `maxTurnsPerRun` config exists in lmstudio-direct execute.ts (line 207, default 25). Gap: no warning event when approaching limit, no graceful handoff at limit. |
-| Context token budget awareness | Without context tracking, agents sail past 32K and the model either truncates input silently (losing system prompt) or returns a hard error. Either is unrecoverable without restart. | MEDIUM | Token count is tracked per-turn (totalInputTokens, totalOutputTokens). Gap: no pre-flight check that current message history size + system prompt fits within 32K before calling LM Studio. |
-| Deadlock/loop detection and circuit breaker | A stuck agent consumes an LM Studio slot indefinitely. With only 3 slots for Paperclip, one hung agent starves the other 6. | MEDIUM | Current code has `consecutiveMalformed` counter (3 strikes -> system nudge). Gap: no semantic loop detection (repeated identical tool calls), no circuit breaker that kills a run after N repeated no-progress turns. |
-| In-memory start lock persistence across restart | Server restart clears `startLocksByAgent` Map (line 68 in heartbeat.ts). An agent mid-run at restart time becomes orphaned -- the run record stays "running" forever, blocking new runs for that agent. | MEDIUM | Known issue from PROJECT.md. The fix is a DB-backed lock or a startup sweep that marks stale "running" runs as failed. |
-| Heartbeat scheduler restart safety | If the server crashes and restarts, scheduled heartbeats must resume. Stale runs in "running" state must be detected and cleaned up, otherwise agents never wake again. | MEDIUM | Related to start-lock issue. Needs a startup cleanup job that transitions old "running" runs to "failed" with reason "server_restart". |
-| LM Studio connection failure handling | If LM Studio is unavailable (model unloaded, server restart), all 7 agents will fail simultaneously with ECONNREFUSED. The platform should back off and retry rather than generating 7 error runs at once. | MEDIUM | `fetchWithRetry` handles transient 5xx errors (3 retries, exponential backoff). Gap: no global health check before dispatching concurrent runs when LM Studio is unreachable. |
-| Concurrent run slot enforcement | 5 LM Studio slots total (3 for Paperclip, 2 for n8n). Exceeding this causes LM Studio to queue or reject requests, causing timeout errors that look like crashes. | LOW | `globalMaxConcurrentRuns` config exists. Gap: verify it's being enforced globally across all agents, not per-agent. A system with 7 agents each configured for 1 concurrent run will correctly limit per-agent but could still spike to 7 concurrent globally. |
-| Run transcript storage with error tagging | Morning review is the primary oversight mechanism for overnight runs. If run logs don't capture error context, crashes are undiagnosable. | LOW | Log storage exists (logStore, logRef, logBytes). `emitEvent` with `type: "result", subtype: "error_crash"` is present. Gap: no error severity tagging in list view, no easy way to filter "runs that need review" vs routine completions. |
+| Feature | Agent | Why Blocking | Complexity |
+|---------|-------|--------------|------------|
+| Concrete content creation instructions (file path, naming convention, first action) | Content Writer | Confirmed bug: agent stalls on assignment because it doesn't know HOW to start | LOW |
+| Git commit workflow (add, commit, push, branch policy) | Founding Engineer, Coaching Designer | All code changes are volatile until committed. Agent produces real output but leaves nothing | LOW |
+| Issue description quality standard for CoS-created tasks | Chief of Staff | Worker agents receive thin descriptions and immediately enter no_progress loops | LOW |
+| Content discovery mechanism for QA (how QA finds pending review work) | Japanese QA | QA has no reliable way to discover content waiting for review. Agent wakes and finds nothing to do | LOW |
+| Submit-for-QA handoff protocol (what Content Writer does to trigger QA review) | Content Writer, Japanese QA | Pipeline has a gap at the handoff point. Writer finishes; QA never knows. | LOW |
+| QA result handoff to Content Writer (how blocked feedback reaches writer) | Japanese QA, Content Writer | Revision loop never closes if QA blocks but writer doesn't receive structured feedback | LOW |
+| CEO progress summary posting via API (not file write) | CEO | Confirmed bug from PROJECT.md. CEO writes text file instead of API comment | LOW |
+| Agent UUIDs in ROSTER.md | All | CoS and CEO reference agents by role but need UUIDs for API calls. Current ROSTER.md has no IDs | LOW |
+| Content Writer output format: article file path and naming | Content Writer | publish-note.py command uses `content/articles/NNN-slug.md` but this convention isn't stated as a rule | LOW |
+| Coaching Designer: TypeScript Scenario interface fields | Coaching Designer | Agent may add invalid fields or miss required ones, breaking pnpm build | LOW |
 
-### Differentiators (Improve quality of autonomous operation, not blocking)
+### Table Stakes Platform-Level (All agents fail without these)
 
-Features that make the overnight session more productive and reduce morning debugging time, but don't prevent the session from running.
+| Feature | Why Blocking | Complexity |
+|---------|--------------|------------|
+| Content pipeline stage tracking (draft -> in_review -> approved -> published) | Without status conventions, agents cannot discover work in their stage of the pipeline | LOW (convention, not platform code) |
+| Per-agent workspace path awareness | Several agents write files but not all have the workspace path explicitly stated in TOOLS.md | LOW |
 
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| Morning digest report | A single human-readable summary of what all 7 agents did overnight -- issues completed, issues created, errors encountered -- eliminates the need to open 7 individual run transcripts. | MEDIUM | No equivalent currently. Would be a scheduled heartbeat for a "reporter" agent or a server-side cron that queries recent run summaries and formats a digest. Can be implemented as a CEO task rather than platform feature. |
-| Context compaction at threshold | Instead of failing when approaching 32K, the agent summarizes conversation history into a compact handoff and continues in a fresh message window. This allows multi-turn work sessions that span more than ~15 tool calls. | HIGH | Session compaction infrastructure exists (resolveSessionCompactionPolicy, hasSessionCompactionThresholds in heartbeat.ts). Gap: the lmstudio_direct adapter doesn't implement the compaction logic -- it would need to detect approaching limit, call a summarize pass, then reinitialize messages. |
-| Idle agent behavior (no-op heartbeat throttling) | Agents with nothing to do (no assigned issues, no pending goals) should skip their heartbeat or throttle to a longer interval rather than waking, doing nothing, and consuming a context slot. | LOW | Proactive orchestration exists (local/jason extension). Gap: agents with nothing to do still wake on schedule. Need a quick "is there work?" pre-check that exits early without consuming an LM Studio slot. |
-| CEO planning simplification | The CEO heartbeat currently tries to do goal review + progress analysis + gap detection + delegation in one 32K context run. This regularly fails or loops on Qwen3 30B. Splitting into smaller, focused planning steps increases completion rate. | HIGH | This is the primary active requirement from PROJECT.md. The CEO/CoS split decision was made but not yet validated. Research from Anthropic context engineering confirms sub-agent architectures with focused context windows outperform monolithic agents on complex reasoning tasks. |
-| Chief of Staff issue creation from goal gaps | CoS reads goal status, identifies gaps, creates specific actionable issues and assigns them to the right worker agent. Without this, workers sit idle even when strategic gaps exist. | HIGH | Existing but unreliable (per PROJECT.md active requirements). Core mechanism is in place; the reliability gap is that Qwen3 30B hallucinates issue assignments or creates circular dependencies. |
-| Per-run resource metrics in list view | Showing input tokens, output tokens, and turn count per run in the UI lets the operator quickly spot context bloat without reading full transcripts. | LOW | usageJson exists on heartbeatRuns. Needs surfacing in the list view columns. |
-| Agent status health dashboard | At-a-glance view of all 7 agents: last run time, last run status, next scheduled run, consecutive error count. Replaces the need to manually check each agent's history. | MEDIUM | Dashboard route exists. Gap: no per-agent "consecutive errors" counter or "last successful run" column for quick health assessment. |
-| Structured issue completion reporting | When a worker agent marks an issue done, it should write a brief completion note (what was done, files changed, outcome). This creates a reviewable audit trail without requiring full transcript analysis. | LOW | Issue comments system exists. Workers can post comments via API. Gap: this is a HEARTBEAT.md convention, not a platform feature. Can be addressed in agent instructions rather than platform code. |
+### Differentiators (Improve output quality, not blocking)
 
-### Anti-Features (Explicitly not building for this milestone)
+Features that make agents more effective but don't prevent them from producing any output.
+
+| Feature | Agent | Value Proposition | Complexity |
+|---------|-------|-------------------|------------|
+| X/Twitter post publishing mechanism | CMO, Content Writer | CMO can plan but not execute. Content pipeline is Note.com only today. X/Twitter is the primary awareness channel per strategy. | MEDIUM (need API auth or n8n workflow) |
+| Heartbeat-level article output limit (max 1-2 per session) | Content Writer | Prevents agent from attempting to produce 8 articles in one context window, causing quality degradation | LOW |
+| CMO access to n8n content scheduling workflow | CMO | CMO TOOLS.md claims n8n/Make.com automation is available but gives no actual usage instructions | MEDIUM |
+| Coaching Designer design-to-engineering handoff (create Paperclip issue from design artifact) | Coaching Designer | Designs in onboarding-flow.md are not implemented because no engineer issue was created from them | LOW |
+| Founding Engineer: Vercel preview deployment check | Founding Engineer | Agent writes code, builds, commits -- but no instruction for triggering or verifying Vercel deploy | LOW |
+| Japanese QA: X/Twitter review checklist | Japanese QA | Current rubric assumes article-length content. Tweet-length content needs adapted scoring | LOW |
+| Japanese QA: coaching scenario review checklist | Japanese QA | Scenarios use a different language register (informal, roleplay) than articles. Rubric needs adapting. | LOW |
+| CEO: fallback behavior when goals list is empty | CEO | Edge case (new company state) but causes confusion and potentially hallucinated goal creation | LOW |
+| CEO: progress summary topic rotation (not always "Launch RenAI MVP" issue) | CEO | Summary is always posted on the same issue. As the company grows, CEO needs to route summaries appropriately | LOW |
+| Founding Engineer: environment variable documentation | Founding Engineer | Agent knows build commands but may not know which env vars are required for a specific task | LOW |
+
+### Anti-Features (Do not build)
 
 | Anti-Feature | Why Requested | Why Problematic | Alternative |
 |--------------|---------------|-----------------|-------------|
-| Full durable execution (checkpoint/replay) | Production agentic systems (Restate, LangGraph) use this for crash recovery -- resume from last step rather than restart. | 30B local model doesn't benefit: each step is cheap (zero API cost), and replaying a partial LLM conversation produces different results anyway (non-deterministic). Implementation complexity is weeks of work for marginal gain. | Auto-retry the full run from scratch. Cheap locally. |
-| Agent-to-agent real-time messaging | Multi-agent coordination protocols (A2A, MCP) enable agents to call each other directly. Eliminates latency in orchestration chains. | Creates circular dependency risk with a 30B model. If CEO calls CoS which calls a worker which reports back to CEO, context grows across all three in ways that are hard to debug. Current heartbeat-based async model is better suited to local LLM constraints. | Async issue-based handoffs (create issue, next heartbeat picks it up). Proven pattern. |
-| OpenTelemetry / external observability stack | Arize, Langfuse, etc. provide agent tracing dashboards with semantic search, token budgets, drift detection. | Jason is the only operator. External observability infrastructure (dashboards, data pipelines, retention policies) is overhead for a 7-agent local system. Morning review of run logs achieves the same goal at zero infra cost. | Run log storage + morning digest. Already in place or low-complexity to add. |
-| Human approval gates for every agent action | Enterprise agentic platforms require approvals for high-impact actions. RenAI is a "fully autonomous" test case. | Defeats the overnight unattended goal. Every approval gate is a synchronous human dependency that blocks progress until morning. | Reserve board approvals for company-level decisions (budget over X, public messaging). Worker-level code and content decisions should not require gates. |
-| Multi-machine distribution | Run agents across multiple machines for scale. | Single MacBook is the constraint. Distributed deployment introduces network partitions, shared LM Studio endpoints, and coordination complexity that doesn't apply here. | Optimize the single-machine execution path. |
-| Real-time streaming UI for agent runs | Watch agent thinking in real-time as it runs. | Overnight runs have no operator watching. Real-time streaming adds WebSocket connection management complexity for zero benefit during unattended operation. | Post-run transcript review. Run events are already stored in logRef. |
+| Agent-to-agent direct API calls (CEO calls CoS synchronously) | Would enable real-time delegation without heartbeat lag | Creates context coupling. If CEO fills context calling CoS which calls worker, all three are blocked in series. Heartbeat lag is 15-30 min -- acceptable for overnight work. | Issue-based async handoffs. Create issue, next heartbeat picks up. |
+| X/Twitter API direct access for Content Writer | Content Writer wants to post directly | Rate limits, auth token management, and compliance risk (posting without CMO review). Content Writer should draft; CMO or n8n workflow should post. | CMO schedules via n8n; Content Writer drafts to file |
+| Full coaching scenario testing in-agent (run LM Studio locally to test a scenario) | Coaching Designer wants to validate designs before creating an issue | Uses an LM Studio slot mid-heartbeat for non-issue work. Conflicts with globalMaxConcurrentRuns=1. | Design-to-issue handoff: Coaching Designer writes the scenario code, Founding Engineer tests via pnpm test |
+| Auto-approve content that scores 8+ without human review | Speeds up content pipeline | The QA agent scores 8+ on first-pass content that still has issues. Jason reviews published Note.com articles manually. Auto-approve removes the final human check that catches systematic prompt drift. | QA approves (sets status done); Jason checks Note.com dashboard before actual publish via script |
+| CoS assigning more than 3 issues per heartbeat | Seems like more throughput | Serial execution (globalMaxConcurrentRuns=1) means 3 new issues = 3 future heartbeats. More issues = longer queue = stale work. Workers should finish assigned work before getting more. | CoS assigns 1-2 issues per idle worker per heartbeat |
 
 ---
 
 ## Feature Dependencies
 
 ```
-[Agent error recovery with auto-retry]
-    └──requires──> [Stale run cleanup on restart]
-                       └──requires──> [DB-backed run state (already exists)]
+[Content Writer produces draft]
+    └──requires──> [File path and naming convention defined]
+    └──requires──> [Reference documents readable from workspace]
+                       └──already exists: brand-guidelines.md, glossary.md, etc.
 
-[Context compaction at threshold]
-    └──requires──> [Context token budget awareness]
-                       └──requires──> [Turn-level token tracking (already exists)]
+[Japanese QA reviews draft]
+    └──requires──> [Submit-for-QA handoff protocol]
+                       └──requires──> [Content Writer produces draft]
+    └──requires──> [QA discovery mechanism (how QA finds pending work)]
 
-[CEO planning simplification]
-    └──enhances──> [Chief of Staff issue creation]
-                       └──enhances──> [Worker agent issue execution]
+[Content published to Note.com]
+    └──requires──> [Japanese QA approved]
+                       └──requires──> [QA review completed]
+    └──requires──> [NOTE_EMAIL, NOTE_PASSWORD, NOTE_USER_ID in environment]
 
-[Morning digest report]
-    └──requires──> [Run transcript storage with error tagging]
-                       └──requires──> [Log storage (already exists)]
+[Coaching scenario live in product]
+    └──requires──> [Coaching Designer writes valid TypeScript to coaching.ts]
+                       └──requires──> [TypeScript Scenario interface documented]
+    └──requires──> [Founding Engineer runs pnpm build to verify]
+    └──requires──> [Git commit and push to Vercel]
+                       └──requires──> [Git workflow documented for engineer]
 
-[Idle agent no-op throttling]
-    └──enhances──> [Concurrent run slot enforcement]
-    (fewer wakes = more slots available for agents with real work)
+[CEO progress summary posted]
+    └──requires──> [CEO uses POST /api/issues/{id}/comments not file write]
+                       └--this is the confirmed broken behavior to fix
 
-[Context compaction] ──conflicts──> [Session resume across heartbeats]
-    (compaction resets message history; resumed sessions need to resume from compact summary, not raw messages)
+[CoS assigns meaningful work]
+    └──requires──> [Issue description quality standard]
+    └──requires──> [Agent UUIDs in ROSTER.md]
+    └──requires──> [Content pipeline stage awareness (who is idle vs. blocked)]
 ```
 
 ### Dependency Notes
 
-- **Auto-retry requires stale run cleanup:** If the server restarts and "running" runs are never marked failed, the auto-retry trigger (seeing a run in "failed" state) never fires. Stale run cleanup must ship first.
-- **Context compaction requires token awareness:** You can't compact at the right threshold unless you know the current message history token count before the next LM Studio call.
-- **CEO simplification enhances CoS reliability:** A CEO that completes its planning cycle reliably produces better goal gap analysis for the CoS to act on. These two features compose -- neither is strictly blocked by the other, but they reinforce.
-- **Idle throttling enhances slot enforcement:** With 7 agents and 3 slots, an idle agent doing a no-op heartbeat wastes a slot for ~5-10 seconds. At high heartbeat frequency, this reduces throughput for agents with actual work.
+- **Content Writer depends on QA before publish:** Any content that bypasses this gate risks LLM-ism patterns reaching Note.com readers, which directly damages brand trust.
+- **QA depends on discovery mechanism:** Without a reliable way to find pending reviews, QA wakes and idles. Creating a convention (e.g., Content Writer assigns QA issue when draft is done) solves this without platform changes.
+- **Coaching Designer depends on TypeScript interface knowledge:** If Coaching Designer creates a scenario with wrong fields, pnpm build fails and Founding Engineer's next task is debugging a type error rather than feature work. Document the interface once, save many wasted heartbeats.
+- **CEO bug fix is a prerequisite for trust in overnight runs:** If the CEO's progress summary (the only visibility artifact into overnight planning) is writing to a file instead of an API comment, Jason has no morning visibility into CEO activity. Fix this before overnight validation.
 
 ---
 
-## MVP Definition (this milestone)
+## MVP Definition (This Milestone)
 
-### Must Ship (Required for overnight unattended operation)
+### Must Ship (Agents cannot execute domain work without these)
 
-- [ ] Stale run cleanup on server restart -- marks orphaned "running" runs as failed so agents can be retried. Without this, one server restart orphans all mid-run agents permanently.
-- [ ] Auto-retry on crash/error -- crashed agents should auto-retry after backoff (suggest: 2 retries, 5min intervals) rather than staying in error state until morning.
-- [ ] Pre-flight context size check -- before each LM Studio API call, estimate message history token count. If approaching 32K (suggest: warn at 28K, abort at 31K with graceful summary), avoid sending a request that will fail or corrupt the model's input.
-- [ ] Loop detection circuit breaker -- detect N consecutive turns with no issue state change (no API calls, no issue status updates, same tool calls). Break the loop, emit a "stuck" error, allow retry.
-- [ ] Global concurrent run enforcement validation -- confirm `globalMaxConcurrentRuns=3` actually caps across all 7 agents, not per-agent. One line of config verification but critical for slot management.
+- [ ] CEO: fix progress summary to use POST /api/issues/{id}/comments -- confirmed broken, trivial fix in HEARTBEAT.md instruction
+- [ ] All agents: add UUIDs to ROSTER.md so CoS/CEO can reference agents in API calls
+- [ ] CoS: define issue description quality standard -- what fields to include, what acceptance criteria to add, minimum description length
+- [ ] Content Writer: add concrete "how to start" instruction to HEARTBEAT.md -- file path convention, naming, step 1 action
+- [ ] Content Writer + Japanese QA: define submit-for-QA handoff protocol (e.g., assign QA issue, set status in_review via convention)
+- [ ] Founding Engineer + Coaching Designer: add git workflow to TOOLS.md -- what branch, how to commit, whether to push
+- [ ] Coaching Designer: document TypeScript Scenario interface fields in TOOLS.md or HEARTBEAT.md
+- [ ] Japanese QA: add content/articles/ path to TOOLS.md so QA knows where to find article drafts
 
-### Add Once Core is Stable
+### Add After Core Works (Differentiators)
 
-- [ ] CEO planning cycle simplification -- focused planning prompts that complete reliably within 32K rather than attempting full org-state analysis in one pass.
-- [ ] Chief of Staff issue gap detection -- reliable issue creation and assignment from goal analysis.
-- [ ] Run list error tagging -- quick-filter for "runs needing review" in the morning. Reduces time from 10+ minutes (read all transcripts) to 2 minutes (filter errors, read summaries).
-- [ ] Idle agent no-op throttling -- exit heartbeat early if no work is assigned and no goal gaps are detected. Reduces LM Studio slot contention.
+- [ ] CMO: add n8n workflow trigger instructions to TOOLS.md (actual curl commands or workflow IDs)
+- [ ] CMO: clarify canonical calendar file (content/editorial-calendar.md vs agents/cmo/CONTENT_CALENDAR.md)
+- [ ] Content Writer: add heartbeat output limit (max 1-2 articles per session)
+- [ ] Coaching Designer: add design-to-engineering handoff instruction (how to create a Paperclip issue from a design doc)
+- [ ] Founding Engineer: add Vercel deploy verification to HEARTBEAT.md
+- [ ] Japanese QA: add tweet-length content scoring guidance
 
-### Future Consideration (After overnight reliability is proven)
+### Future Consideration (After end-to-end pipeline validated)
 
-- [ ] Context compaction -- complex to implement correctly, and only needed when individual tasks exceed ~20 tool calls. Prove overnight stability first, then extend task complexity.
-- [ ] Morning digest report -- valuable once agents are reliably completing work. A digest of no-op or crashed runs isn't useful. Build this after worker reliability is proven.
-- [ ] Per-run token metrics in list view -- useful for debugging context bloat but not blocking.
-- [ ] Agent health dashboard enhancements -- nice for ongoing operations, not for initial overnight test.
+- [ ] X/Twitter post publishing mechanism (requires CMO + n8n workflow or Make.com integration)
+- [ ] Japanese QA coaching scenario review checklist (specialized rubric for roleplay/scenario language)
+- [ ] CEO behavior for empty goals list and all-goals-achieved states
 
 ---
 
 ## Feature Prioritization Matrix
 
-| Feature | Operator Value | Implementation Cost | Priority |
-|---------|---------------|---------------------|----------|
-| Stale run cleanup on restart | HIGH | LOW | P1 |
-| Auto-retry on crash/error | HIGH | LOW | P1 |
-| Pre-flight context size check | HIGH | LOW | P1 |
-| Loop detection circuit breaker | HIGH | MEDIUM | P1 |
-| Global concurrent run validation | HIGH | LOW | P1 |
-| CEO planning simplification | HIGH | HIGH | P2 |
-| CoS issue gap detection | HIGH | HIGH | P2 |
-| Run list error tagging | MEDIUM | LOW | P2 |
-| Idle agent no-op throttling | MEDIUM | LOW | P2 |
-| Context compaction | MEDIUM | HIGH | P3 |
-| Morning digest report | MEDIUM | MEDIUM | P3 |
-| Per-run token metrics in UI | LOW | LOW | P3 |
-| Agent health dashboard | LOW | MEDIUM | P3 |
+| Feature | Agent Value | Implementation Cost | Priority |
+|---------|-------------|---------------------|----------|
+| CEO progress summary API fix | HIGH | LOW (instruction edit) | P1 |
+| Agent UUIDs in ROSTER.md | HIGH | LOW (data entry) | P1 |
+| CoS issue description standard | HIGH | LOW (instruction edit) | P1 |
+| Content Writer "how to start" instruction | HIGH | LOW (instruction edit) | P1 |
+| Submit-for-QA handoff protocol | HIGH | LOW (convention) | P1 |
+| QA blocked feedback to writer | HIGH | LOW (convention) | P1 |
+| Git workflow for Engineer + Coaching Designer | HIGH | LOW (instruction edit) | P1 |
+| Coaching Designer TypeScript interface docs | HIGH | LOW (doc addition) | P1 |
+| QA: content/articles/ path in TOOLS.md | MEDIUM | LOW (one line) | P1 |
+| CMO n8n workflow instructions | HIGH | MEDIUM (workflow setup) | P2 |
+| CMO calendar file authority | MEDIUM | LOW (instruction edit) | P2 |
+| Content Writer heartbeat output limit | MEDIUM | LOW (instruction edit) | P2 |
+| Coaching Designer design-to-issue handoff | MEDIUM | LOW (instruction edit) | P2 |
+| Founding Engineer Vercel verification | MEDIUM | LOW (instruction edit) | P2 |
+| QA tweet scoring guidance | MEDIUM | LOW (rubric addition) | P2 |
+| X/Twitter publish mechanism | HIGH | HIGH (API/workflow) | P3 |
+| QA coaching scenario rubric | LOW | MEDIUM | P3 |
+| CEO empty-goals fallback | LOW | LOW | P3 |
 
 **Priority key:**
-- P1: Must have for overnight milestone
-- P2: Add once P1 features are working, within this milestone
-- P3: Future milestone
+- P1: Agent cannot function without this (instruction gaps, broken behaviors)
+- P2: Agent functions but produces lower quality output or has fragile edge cases
+- P3: Nice-to-have, deferred until P1/P2 are validated
 
 ---
 
-## What the Ecosystem Validates
+## Cross-Agent Patterns
 
-External research confirms the priority ordering above. Key findings from production agentic deployments (2025-2026):
+Three gaps affect multiple agents and should be addressed as unified fixes:
 
-**Observability is the single most-cited success factor** for production agentic systems (Arize, IBM, ZenML analyses). For Paperclip's single-operator case, this reduces to run transcript quality and error tagging -- not a full observability stack.
+### 1. Pipeline Stage Conventions
+No standard for "this issue is waiting for QA", "this content is approved", "this task needs engineering". All agents would benefit from a shared vocabulary for pipeline stages, implemented as a HEARTBEAT.md convention (not a platform feature).
 
-**State persistence and recovery** is cited universally as a prerequisite for overnight operation. The specific pattern (Restate checkpoint/replay, LangGraph state machines, Dust.tt PostgreSQL audit log) varies by platform, but the principle is the same: a crash must not leave the system in an unrecoverable state. For Paperclip, this means cleaning up stale "running" runs on restart.
+Suggested convention (instruction-only, no platform changes):
+- Content Writer tags issues with `[DRAFT-READY]` in a comment when submitting for QA
+- CoS creates a separate QA issue assigned to Japanese QA when a content draft is ready
+- Japanese QA updates the original content issue with `[QA-APPROVED]` or `[QA-BLOCKED: reason]`
 
-**Context management** at the 32K level is well-documented as a reliability cliff. Databricks found model correctness degrades sharply at the token limit. Anthropic's own research recommends proactive compaction, curated tool sets, and just-in-time retrieval. The pre-flight size check addresses the immediate crash risk; compaction addresses longer-term task completion depth.
+### 2. Agent UUID Registry
+ROSTER.md lists 7 agents by role but no UUIDs. CoS and CEO need UUIDs for API calls. UUIDs are available in the Paperclip DB and can be retrieved via GET /api/companies/{id}/agents. ROSTER.md should include them or HEARTBEAT.md should tell agents to fetch them on first run and cache in a local file.
 
-**Loop prevention** is identified in multiple sources (nibzard agentic handbook, ZenML production cases) as one of the most common production failure modes. Semantic deadlock detection (monitoring similarity between consecutive outputs) is the recommended approach. For Qwen3 30B, a simpler proxy -- N turns without API state change -- is sufficient and easier to implement.
+### 3. Git Commit Protocol
+Two agents (Founding Engineer, Coaching Designer) write code files but have no commit instructions. Both should follow the same protocol: commit to the current working branch (not create new branches), write descriptive commit messages, push after each working session. This should be a shared `agents/GIT.md` referenced from both TOOLS.md files.
 
 ---
 
 ## Sources
 
-- Codebase analysis: `/Users/jasoneveraert/Projects/paperclip/packages/adapters/lmstudio-direct/src/server/execute.ts`
-- Codebase analysis: `/Users/jasoneveraert/Projects/paperclip/server/src/services/heartbeat.ts`
-- Codebase analysis: `/Users/jasoneveraert/Projects/paperclip/.planning/PROJECT.md`
-- [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) -- HIGH confidence
-- [ZenML: The Agent Deployment Gap](https://www.zenml.io/blog/the-agent-deployment-gap-why-your-llm-loop-isnt-production-ready-and-what-to-do-about-it) -- MEDIUM confidence
-- [Restate: Durable AI Loops](https://www.restate.dev/blog/durable-ai-loops-fault-tolerance-across-frameworks-and-without-handcuffs) -- MEDIUM confidence
-- [nibzard: The Agentic AI Handbook](https://www.nibzard.com/agentic-handbook) -- MEDIUM confidence
-- [ZenML: What 1,200 Production Deployments Reveal](https://www.zenml.io/blog/what-1200-production-deployments-reveal-about-llmops-in-2025) -- MEDIUM confidence
-- [Arize: Agent Observability](https://arize.com/ai-agents/agent-observability/) -- MEDIUM confidence
-- [Factory.ai: The Context Window Problem](https://factory.ai/news/context-window-problem) -- LOW confidence (single source)
+- Direct analysis of all 7 agent instruction files in `/Users/jasoneveraert/Projects/renai/agents/`
+- Direct analysis of domain assets: brand-guidelines.md, qa-japanese-llm-patterns.md, glossary.md, editorial-calendar.md, seo-keywords.md
+- Direct analysis of publish script: `scripts/publish-note.py`
+- Direct analysis of coaching engine: `src/lib/coaching.ts`
+- PROJECT.md known issues section: "Content Writer gets no_progress when assigned work", "CEO progress summary posts as text"
+- Coaching Designer `onboarding-flow.md` (design artifact not yet in code)
 
 ---
 
-*Feature research for: AI agent orchestration reliability (overnight autonomous operation)*
-*Researched: 2026-03-21*
+*Feature research for: RenAI agent domain capabilities (what each of 7 agents needs to execute autonomous work)*
+*Researched: 2026-03-23*

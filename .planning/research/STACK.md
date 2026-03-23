@@ -1,229 +1,519 @@
 # Stack Research
 
-**Domain:** AI agent orchestration reliability for local LLM (overnight autonomous runs)
-**Researched:** 2026-03-21
-**Confidence:** MEDIUM -- patterns from production systems verified, local-LLM-specific details from community sources
+**Domain:** Agent instruction engineering for local LLM autonomous task execution (Qwen3 32B, 128K context)
+**Researched:** 2026-03-23
+**Confidence:** HIGH -- patterns verified against existing working agents (CEO/CoS), Qwen3 official docs, and production agentic system research
 
 ---
 
-## Context: What Already Exists
+## Context: What This Research Covers
 
-This research targets the gap between what Paperclip already ships and what 8-hour unattended runs need. The existing lmstudio-direct adapter has:
+The prior STACK.md (2026-03-21) covered platform reliability -- token budgets, loop detection, orphan reap. That work is done. This research answers: **how do you write instruction files that make Qwen3 32B actually execute domain work reliably?**
 
-- Retry with exponential backoff (3 attempts, 2/4/8s) for HTTP 500/502/503 and ECONNREFUSED
-- AbortController-based per-request timeout
-- maxTurns=25 hard cap per run
-- Loop guard: consecutive malformed tool call counter with system nudge at 3
-- Crash capture: try/catch around agentic loop emitting `error_crash` result
-- Orphan reap: heartbeat engine detects stale runs and retries with `process_lost_retry`
-- Session compaction: evaluateSessionCompaction() checks thresholds before each run
-- In-memory start locks per agent (startLocksByAgent map)
-- globalMaxConcurrentRuns enforced via platformSettings
+The existing CEO and CoS heartbeats are validated. The worker agents (Content Writer, Founding Engineer, Japanese QA, CMO, Coaching Designer) are not. The Content Writer specifically gets `no_progress` when assigned work because the instruction file doesn't tell it *how* to produce content -- only *what* content types exist.
 
-The gaps this milestone must close are: token budget enforcement, loop detection beyond malformed-JSON, concurrency slot management under load, and transcript quality for morning review.
+This document is the instruction-engineering playbook for v2.0.
 
 ---
 
-## Recommended Stack
+## System Prompt Architecture for Qwen3 32B
 
-### Core Technologies
+### How the Prompt Gets Built
 
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Qwen3-30B-A3B-Instruct-2507 (MLX 6-bit) | native 262K ctx, configured 32K | Primary inference model | Already running. 2507 variant extended native context vs original Qwen3-30B. 32K enforced by LM Studio config to fit 24.8GB VRAM budget with 5 parallel slots. |
-| LM Studio | 0.3.x | Local inference server | Already running. Exposes OpenAI-compatible API. Key finding: 300s default timeout is a hard limit -- do not set per-run timeoutSec > 290s without investigating LM Studio's request timeout setting. |
-| PostgreSQL (via Drizzle ORM) | existing | State persistence, run history, session params | Drizzle transactions are the right tool for atomic run state transitions. The existing heartbeat engine uses db.transaction() correctly. |
-| Node.js 20 + TypeScript | existing | Platform runtime | Already decided. Async event loop handles concurrent agent coordination without threads. |
+The `prompt-builder.ts` assembles the final system prompt in this order:
 
-### Reliability Patterns (prescriptive, not libraries)
+```
+1. Tool Usage Preamble (anti-loop rules, JSON formatting, API routes)   <-- FIRST
+2. AGENTS.md content (identity, mandatory reads, forbidden paths)
+3. Inlined companion files (HEARTBEAT.md, SOUL.md, TOOLS.md)
+4. Communication style (DEFAULT_COMMUNICATION_STYLE)
+5. Paperclip platform reference (API docs, types, ROSTER.md, COMPANY.md)
+6. API context (agent ID, company ID, run ID, API key)
+7. Workspace context (cwd, branch)
+8. Wake context (task ID, wake reason, comment ID)
+9. Agent learnings (HOT/WARM/COLD, injected at bottom)
+```
 
-These are implementation patterns, not packages. Each addresses a specific overnight-run failure mode.
+**Why this matters:** The tool usage preamble at position 1 is the model's behavioral foundation. Everything else overlays on top. Instructions that contradict the preamble are ignored -- the preamble wins due to primacy bias in transformer attention. Write HEARTBEAT.md to extend the preamble, not fight it.
 
-#### Pattern 1: Token Budget Enforcement (HIGH confidence)
+### Qwen3 32B Specific Behavior
 
-**What it is:** Estimate input tokens before each API call. If the message history would exceed the safe threshold (28K of 32K, leaving 4K for output), trigger session rotation before the call rather than letting LM Studio silently truncate.
+**Thinking mode control (HIGH confidence):**
+- The adapter already prepends `/no_think` to every user prompt when `suppressThinking: true`
+- `/no_think` disables `<think>...</think>` blocks and cuts ~2K-6K tokens per turn
+- Keep `suppressThinking: true` for all production agents -- thinking mode is for debugging
+- If an agent is getting the wrong answer on a complex task, enable thinking for that single run only via adapter config, not permanently
 
-**Why needed:** LM Studio's `contextOverflowPolicy` configuration via the `/api/v0` endpoint is broken (GitHub issue #532 -- string values like `"rollingWindow"` fail validation). Cannot rely on the inference server to handle overflow gracefully. Silent truncation causes the model to lose earlier context and loop or give nonsensical tool calls.
+**Tool calling (HIGH confidence):**
+- Qwen3 32B uses native OpenAI-compatible function calling -- the adapter passes `tools: toolDefinitions` and `tool_choice: "auto"` to the API
+- The fallback text parser in `execute.ts` handles cases where the model embeds tool calls in prose instead of structured calls
+- Do NOT reference ReAct stopword patterns (e.g. `Action:`, `Observation:`) in instruction files -- Qwen3's thinking tokens may contain these words and confuse parsers (confirmed Qwen docs warning)
+- Use natural language instructions: "call the Paperclip API" not "Action: call API"
 
-**Implementation approach:**
+**Context budget (HIGH confidence):**
+- At 128K configured context, the system prompt alone is ~6K-10K tokens (preamble 3K + AGENTS.md + companion files + platform reference)
+- Each tool call + result cycle adds ~500-2K tokens to history
+- A 25-turn run with large file reads can consume 40K-80K tokens
+- The `checkContextBudget()` function in the adapter enforces soft warn at 70% and hard abort at 85% of maxContextTokens
+- This means workers doing large file reads should stay under ~20 turns per heartbeat
+
+---
+
+## Recommended Stack: Instruction File Patterns
+
+### Core Technologies (the four-file system)
+
+| File | Purpose | Why This Structure |
+|------|---------|-------------------|
+| `AGENTS.md` | Entry point -- identity, mandatory reads, forbidden paths | Injected as the root instructions. Must be small (under 200 lines). Points the agent at its companion files. The adapter auto-inlines HEARTBEAT.md, SOUL.md, and TOOLS.md regardless of explicit references. |
+| `HEARTBEAT.md` | Execution checklist -- numbered phases, specific API calls, exit conditions | The core behavioral document. Qwen3 follows numbered checklists reliably. Each step must be one action. |
+| `SOUL.md` | Persona and values -- how to think, what to prioritize, voice | Grounds identity before work begins. Short (under 100 lines). Values that persist across all task types. |
+| `TOOLS.md` | Tool usage guide -- specific commands, output formats, publishing scripts | All tool-specific knowledge. Keeps HEARTBEAT.md clean. Referenced in HEARTBEAT.md: "See TOOLS.md for exact curl syntax." |
+
+### Pattern 1: Numbered Phase Checklists (CRITICAL)
+
+**What:** Each HEARTBEAT.md step is a numbered phase with exactly one primary action and a clear completion signal.
+
+**Why:** Qwen3 32B reliably executes ordered checklists. The "PHASE N COMPLETE" marker pattern tells the model it has finished a phase and should move forward -- this is the single most effective anti-loop instruction.
+
+**Pattern:**
+
+```markdown
+## Phase 1: Identity
+
+Call `GET /api/agents/me`. Confirm your ID and company ID. Write down both values.
+
+**PHASE 1 COMPLETE** when you have your agent ID and company ID.
+
+## Phase 2: Get Assignments
+
+Call `GET /api/companies/{companyId}/issues?assigneeAgentId={yourId}&status=todo,in_progress,blocked`.
+
+Prioritize: `in_progress` first, then `todo`.
+
+**PHASE 2 COMPLETE** when you know what to work on next (or that nothing is assigned).
+```
+
+**Why it works:**
+- The "PHASE N COMPLETE" string anchors the agent's position in the workflow. After executing each phase, the model confirms completion before moving on.
+- Without this pattern, Qwen3 will re-read files or re-call APIs from previous phases -- burning turns and triggering the `no_progress` loop detector.
+- The existing CEO HEARTBEAT.md uses "Step 1, Step 2" numbering but lacks completion signals -- this is why CEO previously revisited earlier steps.
+
+**Anti-pattern:**
+
+```markdown
+## Context and Setup
+Before starting, make sure you know your agent ID and company ID, and have a list of your current assignments. You should also check the wake context for any tasks.
+```
+
+This is unordered, bundled, and has no completion signal. The model will execute it partially, then loop back.
+
+### Pattern 2: Explicit "How" Instructions for Domain Work (CRITICAL)
+
+**What:** Every content production or code task in HEARTBEAT.md must specify the exact output format and file path, not just "write the content."
+
+**Why:** The Content Writer `no_progress` failure demonstrates this gap precisely. The instruction said "write a Note.com article" but did not say where to put it, what format to use, or what the output file should look like. The model produced content in its response text instead of writing a file -- and that is invisible to the Paperclip API.
+
+**Pattern for content production:**
+
+```markdown
+## Phase 3: Produce Content
+
+For each `todo` or `in_progress` issue:
+
+1. Read these files ONCE before writing:
+   - `content/brand-guidelines.md`
+   - `content/glossary.md`
+   - `content/qa-japanese-llm-patterns.md`
+   - `content/seo-keywords.md`
+
+2. Write the article to a file:
+   ```
+   write_file({
+     "path": "/Users/jasoneveraert/Projects/renai/content/articles/NNN-slug.md",
+     "content": "---\ntitle: [article title in Japanese]\n---\n\n[article body]"
+   })
+   ```
+   - NNN = three-digit sequence number (check existing files for next number)
+   - slug = lowercase English, hyphens only, 3-5 words
+
+3. After writing the file, update the issue:
+   ```
+   PATCH /api/issues/{id}
+   {"status": "in_review", "comment": "Draft written to content/articles/NNN-slug.md. Requesting Japanese QA review."}
+   ```
+
+**PHASE 3 COMPLETE** when the file exists on disk and the issue is updated to `in_review`.
+```
+
+**Pattern for code tasks:**
+
+```markdown
+## Phase 3: Implement Code Changes
+
+1. Read the relevant source files using `read_file` -- do NOT read files you won't modify.
+2. Make changes using `edit_file` for small edits or `write_file` for new files.
+3. Run `pnpm build` in the project root to verify no type errors.
+4. If the build fails, fix the errors. Do NOT proceed with a broken build.
+5. Commit the changes:
+   ```
+   run_command({"command": "git add -p && git commit -m 'feat: [what changed and why]'", "cwd": "/Users/jasoneveraert/Projects/renai"})
+   ```
+6. Update the issue to `in_review` with a comment describing what was changed.
+
+**PHASE 3 COMPLETE** when `pnpm build` passes and the commit is made.
+```
+
+### Pattern 3: Reference-File Read Order (HIGH confidence)
+
+**What:** HEARTBEAT.md explicitly lists which files to read, in which order, before domain work begins -- and tells the agent NOT to read files it doesn't need.
+
+**Why:** Without explicit read instructions, Qwen3 will read everything it can find (exploring the directory), consuming context budget with irrelevant content. Each `read_file` call costs ~500-2K tokens of context.
+
+**Pattern:**
+
+```markdown
+**Before writing any content**, read these files in this order:
+1. `content/brand-guidelines.md` -- voice and tone rules
+2. `content/glossary.md` -- approved Japanese terms
+3. `content/qa-japanese-llm-patterns.md` -- patterns to AVOID
+
+Do NOT read any other content files. Do NOT read the source code. Do NOT read articles written by other agents.
+```
+
+**Critical constraint:** The agent already has SOUL.md inlined -- do NOT instruct it to re-read SOUL.md in HEARTBEAT.md. The prompt-builder inlines it automatically. Re-reading burns context with duplicated content.
+
+**Specific files the adapter already inlines (do NOT re-read these):**
+- `HEARTBEAT.md` -- already inlined
+- `SOUL.md` -- already inlined
+- `TOOLS.md` -- already inlined
+- `agents/COMPANY.md` -- loaded by `loadPaperclipContext()`
+- `agents/ROSTER.md` -- loaded by `loadPaperclipContext()`
+- `docs/paperclip-agent-api-reference.md` -- loaded by `loadPaperclipContext()`
+
+### Pattern 4: Explicit Exit Conditions (HIGH confidence)
+
+**What:** Every HEARTBEAT.md must end with an explicit exit instruction that tells the model when it is done and how to signal clean completion.
+
+**Why:** The `exitedCleanly` flag in `execute.ts` is set when the model returns a response with no tool calls. Without a clear exit instruction, Qwen3 will keep calling tools to "check its work" or "confirm the result" -- burning turns and potentially corrupting state.
+
+**Pattern:**
+
+```markdown
+## Phase 5: Exit
+
+1. If you have an `in_progress` issue, comment on it before exiting:
+   - Use `POST /api/issues/{id}/comments` with a status update in the standard format
+2. Do NOT call any more APIs after posting your final comment.
+3. Write a single sentence summarizing what you did this heartbeat.
+4. Stop -- do not read more files, do not call more APIs.
+
+**Clean exit:** No tool calls after your final comment. The heartbeat is done.
+```
+
+**Why the "write a sentence" instruction:** Qwen3's natural exit is a prose response with no tool calls. Telling it to write a summary gives it a clean landing. Without this, the model sometimes calls a tool after a final comment ("just to verify"), restarting the loop.
+
+### Pattern 5: The Three-Tier Boundary System (MEDIUM confidence)
+
+**What:** Every HEARTBEAT.md and AGENTS.md should contain three explicit categories of constraints.
+
+**Why:** Ambiguous constraints are ignored. Explicit prohibitions are followed. Based on AGENTS.md analysis from the agentsmd.org spec and production agent research.
+
+**Pattern (in AGENTS.md):**
+
+```markdown
+## What You Always Do
+- Checkout an issue before working on it
+- Use UUIDs, never short identifiers like REN-17
+- Include X-Paperclip-Run-Id on all mutating requests
+- Comment on any in-progress work before exiting
+
+## What You Ask First (never do without explicit instruction in the issue)
+- Commit code to main or production branches
+- Publish content to live Note.com (use --draft flag unless issue explicitly says "publish live")
+- Delete files or directories
+- Modify files outside your designated workspace
+
+## What You Never Do
+- Retry a 409 -- it belongs to another agent
+- Read ~/.claude/ or any Claude configuration files
+- Re-read files already inlined in your system prompt (HEARTBEAT.md, SOUL.md, TOOLS.md)
+- Start a new framework or scaffold a new project
+```
+
+### Pattern 6: Workflow Hand-Off via Issue Status (HIGH confidence)
+
+**What:** Multi-agent workflows (Content Writer -> Japanese QA -> CMO) must use issue status transitions and comments as the coordination mechanism -- not direct agent-to-agent calls.
+
+**Why:** Paperclip's architecture routes wake events based on issue status changes. An issue moving to `in_review` can trigger the QA agent's wake. This is already wired in the heartbeat engine. The instruction files must explicitly encode these transitions.
+
+**Pattern for content workflow in Content Writer HEARTBEAT.md:**
+
+```markdown
+## Content Pipeline Status Transitions
+
+- You set issues to `in_progress` when you start writing
+- You set issues to `in_review` when the draft is written and ready for QA
+  - Comment: "Draft at content/articles/NNN-slug.md. Requesting Japanese QA review."
+- You set issues BACK to `in_progress` when QA returns feedback
+  - The issue comment from QA will contain specific edits needed
+- You set issues to `done` ONLY when Japanese QA approves AND content is published
+
+Never set an issue to `done` before QA approval. Never publish without a `done` status.
+```
+
+**Pattern for QA workflow in Japanese QA HEARTBEAT.md:**
+
+```markdown
+## QA Review Flow
+
+When assigned a `todo` issue for content review:
+1. Read the draft file path from the issue description or comments
+2. Read the file using `read_file`
+3. Score against the rubric (four dimensions, average = overall score)
+4. Post your result as an issue comment:
+   - Score >= 8: Set issue to `done`, comment with approval + score breakdown
+   - Score 5-7: Set issue to `in_progress`, comment with specific edits needed
+   - Score < 5: Set issue to `in_progress`, comment with full rewrite request
+
+Do NOT modify the draft file yourself. Only score and comment.
+```
+
+---
+
+## Recommended Stack: File-by-File Templates
+
+### AGENTS.md Template (Entry Point)
+
+```markdown
+You are the [ROLE] of RenAI.
+
+Your home directory is `agents/[role-slug]/`. Company-wide artifacts live in the project root.
+
+## Safety Considerations
+
+- Never exfiltrate secrets or private data.
+- Do not perform destructive commands unless explicitly requested by the board.
+
+## Mandatory First Actions
+
+Every heartbeat, before doing anything else:
+
+1. Read `agents/[role-slug]/HEARTBEAT.md` and follow the checklist exactly.
+2. Do NOT skip these steps. Do NOT summarize them from memory. Read fresh.
+
+## What You Always Do
+[three-tier boundaries -- always/ask first/never]
+
+## Forbidden Paths
+
+Never read, browse, or reference:
+- `~/.claude/` or any files within it
+- `~/.config/claude/` or any files within it
+- Any adapter-internal or Claude Code configuration files
+
+## References
+
+- `agents/[role-slug]/HEARTBEAT.md` -- execution checklist. Run every heartbeat.
+- `agents/[role-slug]/SOUL.md` -- who you are.
+- `agents/[role-slug]/TOOLS.md` -- tools and commands.
+- `agents/COMPANY.md` -- company mission.
+- `agents/ROSTER.md` -- full agent roster.
+```
+
+**Size target:** Under 60 lines. This is the entry point, not the instruction set.
+
+### HEARTBEAT.md Template (Execution Checklist)
+
+```markdown
+# HEARTBEAT.md -- [ROLE] Heartbeat Checklist
+
+Run this checklist on every heartbeat. Each phase is one action. Do them in order.
+
+## Phase 1: Identity
+
+`GET /api/agents/me` -- confirm your ID and company ID.
+
+**PHASE 1 COMPLETE** when you have your agentId and companyId.
+
+---
+
+## Phase 2: Get Assignments
+
+`GET /api/companies/{companyId}/issues?assigneeAgentId={yourId}&status=todo,in_progress,blocked`
+
+Prioritize `in_progress` first, then `todo`.
+
+**PHASE 2 COMPLETE** when you know your highest-priority task (or that nothing is assigned).
+
+---
+
+## Phase 3: [Core Domain Work]
+
+[Explicit step-by-step instructions for what this agent actually does]
+[Include exact file paths, exact commands, exact status transitions]
+[Include completion signal for the domain work]
+
+**PHASE 3 COMPLETE** when [specific, verifiable condition].
+
+---
+
+## Phase 4: Update and Comment
+
+Update your issue with a comment in the standard format (see TOOLS.md).
+
+PATCH /api/issues/{id} if status needs updating.
+POST /api/issues/{id}/comments with your update.
+
+**PHASE 4 COMPLETE** when you have posted a comment.
+
+---
+
+## Phase 5: Exit
+
+Write one sentence summarizing what you did this heartbeat.
+Then stop -- no more tool calls.
+
+---
+
+## When Nothing Assigned
+
+[Fallback idle behavior -- specific, not generic]
+[At minimum: what to audit, what to create issues for, how to exit]
+Exit after [specific scope] -- do not start unsolicited [domain] work.
+```
+
+**Size target:** Under 120 lines for most roles. The CEO and CoS can be longer due to orchestration complexity.
+
+### SOUL.md Template (Persona)
+
+```markdown
+# SOUL.md -- [ROLE] Persona
+
+You are the [ROLE] of RenAI.
+
+## [Domain] Posture
+
+- [2-3 bullet points about how you approach your domain work]
+- [What you optimize for]
+- [What tradeoffs you make]
+
+## Voice and Tone
+
+- [How you write and communicate]
+- [What you avoid saying]
+- [Specific examples relevant to your domain]
+```
+
+**Size target:** Under 40 lines. Persona grounding, not operational instructions.
+
+### TOOLS.md Template (Tool Reference)
+
+```markdown
+# Tools
+
+- HTTP requests via `curl` using `run_command`.
+- Local Paperclip instance at `http://localhost:3100`.
+- PAPERCLIP_* env vars are pre-set in the shell. Use them directly.
+- Always include `-H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID"` on mutating requests.
+- [Role-specific tools: file paths, scripts, commands]
+
+## Comment Format
+
+When posting issue comments, use this format exactly:
+
+**Status:** done | blocked | in_progress
+**What changed:**
+- [bullet points of what you did]
+**Blockers:** none | [description + who needs to act]
+**Next:** [what happens next]
+
+Keep comments concise. Do not repeat the issue description.
+
+## [Role-Specific Section: e.g., Publishing to Note.com]
+
+[Exact commands with flags]
+[Environment requirements]
+[Failure handling]
+```
+
+---
+
+## Workflow-Specific Instruction Patterns
+
+### Content Production Workflow (Content Writer + Japanese QA + CMO)
+
+**The gap:** Content Writer currently gets `no_progress` because it lacks an explicit production sequence. The fix is a Phase 3 with exact steps:
+
+1. Read reference files (brand guidelines, glossary, QA patterns, SEO keywords) -- explicitly listed, in order
+2. Write draft to `content/articles/NNN-slug.md` using `write_file` -- not in response text
+3. Set issue to `in_review` with comment mentioning the file path
+4. Stop -- Japanese QA picks up from there
+
+**Japanese QA instruction addition needed:** The current HEARTBEAT.md says "review content using the scoring rubric below" but doesn't specify *which* file to read or *how* to find the draft. Add:
+
+```markdown
+## Finding the Draft
+
+The draft file path is in the issue description or the most recent comment from the Content Writer.
+Example comment: "Draft at content/articles/042-social-anxiety.md"
+
+Read that file: `read_file({"path": "/Users/jasoneveraert/Projects/renai/content/articles/042-social-anxiety.md"})`
+
+Do NOT browse the articles directory. Read only the specific file mentioned.
+```
+
+### Code Generation Workflow (Founding Engineer)
+
+**What's working:** HEARTBEAT.md already has the right phases (identity, assignments, checkout, work, update/exit). The gap is Phase 3 -- "work" is underspecified.
+
+**Add to Founding Engineer HEARTBEAT.md Phase 3:**
+
+```markdown
+## Phase 3: Engineering Work
+
+For each assigned issue:
+
+1. Read the issue description fully before touching any file
+2. Identify the minimum set of files to read -- usually 1-3 files
+3. Use `read_file` only for files you will modify or files directly referenced by the issue
+4. Make changes: `edit_file` for targeted changes, `write_file` for new files
+5. Run `pnpm build` in `/Users/jasoneveraert/Projects/renai`:
+   ```
+   run_command({"command": "pnpm build", "cwd": "/Users/jasoneveraert/Projects/renai"})
+   ```
+6. If build fails: read the error, fix the file, run build again. Max 3 fix attempts.
+7. If build passes: commit with a descriptive message:
+   ```
+   run_command({"command": "git add -A && git commit -m 'feat: [description]'", "cwd": "/Users/jasoneveraert/Projects/renai"})
+   ```
+8. Update issue to `in_review` with a commit hash and summary.
+
+**PHASE 3 COMPLETE** when: build passes, commit exists, issue is `in_review`.
+
+If build fails after 3 attempts: set issue to `blocked` with the specific error.
+```
+
+**Coaching Designer instruction addition:** The current HEARTBEAT.md says "Scenarios go in `src/lib/coaching.ts`" but doesn't show what a scenario looks like. Add a concrete example:
+
+```markdown
+## Scenario Format
+
+Each scenario in SCENARIOS array follows this TypeScript shape:
+
 ```typescript
-// Rough estimate: 4 chars ~= 1 token for English/code
-function estimateTokens(messages: ChatMessage[]): number {
-  const totalChars = messages.reduce((sum, m) => {
-    const contentLen = typeof m.content === "string" ? m.content.length : 0;
-    const toolCallsLen = m.tool_calls
-      ? JSON.stringify(m.tool_calls).length
-      : 0;
-    return sum + contentLen + toolCallsLen;
-  }, 0);
-  return Math.ceil(totalChars / 4);
-}
-
-const TOKEN_LIMIT = 32_768;
-const OUTPUT_RESERVE = 4_096;
-const SAFE_INPUT_LIMIT = TOKEN_LIMIT - OUTPUT_RESERVE; // 28_672
-
-if (estimateTokens(messages) > SAFE_INPUT_LIMIT) {
-  // Emit warning and break loop early with clean result
-  timedOut = true;
-  await onLog("stderr", `[paperclip:lmstudio] Context budget exceeded (~${estimateTokens(messages)} tokens), ending run cleanly\n`);
-  break;
+{
+  id: "unique-kebab-case-id",
+  titleJa: "日本語のタイトル",
+  titleEn: "English title",
+  descriptionJa: "シナリオの説明文（1-2文）",
+  context: "Brief context for the coaching AI (English, internal only)"
 }
 ```
 
-**Where to add this:** In `execute.ts`, at the top of the `for (let turn = 0; turn < maxTurns; turn++)` loop, before the fetch call.
-
-**Confidence:** HIGH -- token estimation with 4 chars/token is a well-established heuristic for mixed English/code content. The 4K output reserve matches Qwen3 documentation guidance.
-
-#### Pattern 2: Repeated-Action Loop Detection (HIGH confidence)
-
-**What it is:** Track a fingerprint of recent tool calls. If the same (tool_name, key_arg_hash) pair appears 3+ times in a sliding window, inject a hard-stop nudge and break the loop.
-
-**Why needed:** The existing malformed-JSON counter only catches parse errors. The more common failure mode is the model repeatedly calling `run_command` with an identical curl invocation, or reading the same file multiple times. The current anti-loop preamble in the system prompt helps but is not mechanically enforced.
-
-**Implementation approach:**
-```typescript
-// Track last N tool call fingerprints
-const LOOP_WINDOW = 6;
-const LOOP_THRESHOLD = 3;
-const recentFingerprints: string[] = [];
-
-function fingerprintToolCall(name: string, args: Record<string, unknown>): string {
-  // Hash the tool name + most significant arg (first value)
-  const keyArg = Object.values(args)[0] ?? "";
-  return `${name}:${String(keyArg).slice(0, 80)}`;
-}
-
-// After each tool call execution:
-const fp = fingerprintToolCall(toolName, toolArgs);
-recentFingerprints.push(fp);
-if (recentFingerprints.length > LOOP_WINDOW) recentFingerprints.shift();
-const fpCount = recentFingerprints.filter(f => f === fp).length;
-if (fpCount >= LOOP_THRESHOLD) {
-  messages.push({
-    role: "system",
-    content: "STOP: You have called the same tool with the same arguments 3 times. This is a loop. Move to the next step in your checklist or mark the issue as blocked.",
-  });
-  // Allow one more turn for the model to respond, then break
-  loopBreakPending = true;
-}
+Read the existing SCENARIOS array in `src/lib/coaching.ts` before adding new ones.
+Check for duplicate IDs or similar scenarios before creating.
 ```
-
-**Where to add this:** In `execute.ts`, after the tool call result is pushed to messages.
-
-**Confidence:** HIGH -- repeated-action fingerprinting is the standard loop detection approach documented across browser-use, SuperAGI, and other agent frameworks.
-
-#### Pattern 3: Clean Session Rotation on Context Pressure (HIGH confidence)
-
-**What it is:** When a run ends because the token budget is nearly full (pattern 1 above), save a handoff summary to the session file so the next heartbeat starts with context about what was accomplished. This is distinct from crashing -- it is a planned handoff.
-
-**Why needed:** Session files currently save the full messages array. After 15-20 turns, this easily hits 20K+ tokens in the session file, and every subsequent run starts already near the limit. Session compaction exists in heartbeat.ts but requires upstream configuration from the heartbeat policy settings. The lmstudio adapter itself should degrade gracefully by writing a summary instead of the full history.
-
-**Implementation approach:**
-```typescript
-// When breaking due to context pressure, save a compact session instead of full messages
-if (contextPressureBreak) {
-  const compactSummary: ChatMessage[] = [
-    { role: "system", content: messages[0]?.content ?? "" }, // keep system prompt
-    {
-      role: "user",
-      content: `[HANDOFF] Previous run ended due to context window pressure. Summary of work done:\n${lastAssistantText}\n\nContinue from where you left off.`,
-    },
-  ];
-  await saveMessages(sessionId!, compactSummary);
-} else {
-  await saveMessages(sessionId!, messages);
-}
-```
-
-**Confidence:** MEDIUM -- compaction-via-summary is validated by Google ADK, OpenCode, and Amp all converging on this pattern. The specific implementation here is a simpler version appropriate for a single-model system without a dedicated summarizer.
-
-#### Pattern 4: Per-Agent Concurrency Slots with Database-Backed Locks (MEDIUM confidence)
-
-**What it is:** The existing in-memory `startLocksByAgent` map prevents per-agent double-starts but does not survive server restart. Under concurrent load, a restart can leave stale `running` runs that block new runs indefinitely. The fix is short: orphan reap runs on server startup, and the existing `reapOrphanedRuns()` covers this -- it just needs to be called at boot.
-
-**Why needed:** PROJECT.md identifies "in-memory agent start locks don't survive restarts" as a known issue. With 7 RenAI agents each scheduled every 15-30 minutes over 8 hours, a single restart mid-night could cause 2-3 agents to block permanently until manually cleared.
-
-**Implementation approach:**
-- Call `reapOrphanedRuns({ includeRunning: true })` during server startup after DB is ready
-- Set `staleThresholdMs: 0` on startup reap (any in-progress run from before startup is stale)
-- For normal periodic reap, keep the existing conservative threshold (30s grace window)
-- Per-agent `maxConcurrentRuns` should be 1 for all RenAI agents to prevent overlapping runs from the same agent
-
-**Where to add this:** In the server startup sequence, after heartbeat engine initialization.
-
-**Confidence:** MEDIUM -- this is a documented gap (PROJECT.md), not a speculative concern. The fix leverages existing infrastructure.
-
-#### Pattern 5: Timeout Calibration for 30B Model (HIGH confidence)
-
-**What it is:** Set `timeoutSec` per agent based on actual Qwen3-30B generation speed, not a universal default. The LM Studio server hard-caps at 300s. A 25-turn run with complex tool use can easily exceed 120s on a 30B MoE model. The right value is 280s (leaving 20s margin under the LM Studio 300s limit).
-
-**Why needed:** LM Studio has a known hard 300s timeout (GitHub issues #570, #944). If timeoutSec is set to 120 but a run legitimately needs 200s for a complex coding task, the agent errors mid-task and corrupts issue state. If timeoutSec exceeds 300s, LM Studio kills the connection and the adapter gets ECONNRESET, which currently triggers a retry rather than a clean timeout result.
-
-**Recommended values:**
-- CEO/CoS agents (planning, no file writes): timeoutSec=180 (fast, mostly API calls)
-- Worker agents (code, file writes): timeoutSec=280
-- maxTurns: 20 for CEO/CoS, 30 for workers (model is fast when not writing)
-
-**Confidence:** HIGH -- based on verified LM Studio timeout behavior from bug tracker reports.
-
-#### Pattern 6: Error Isolation via Independent Run Execution (HIGH confidence)
-
-**What it is:** Each agent run must fail independently without affecting other agents. This is already architected correctly in Paperclip -- each run is a separate async execution, errors are caught at the execute() level, and the heartbeat engine publishes failure events without stopping other runs. The gap is making sure errors are classified correctly for the transcript.
-
-**Why needed:** An agent crashing with `errorCode: "crash"` currently logs the same way as a timeout or a connection error. Morning review of 40+ runs across 7 agents requires fast triage. Error codes should map to actionable categories.
-
-**Recommended error code taxonomy:**
-| errorCode | Meaning | Morning action |
-|-----------|---------|----------------|
-| `lmstudio_connection_error` | LM Studio not running | Check LM Studio status |
-| `timeout` | Run hit timeoutSec | Increase timeout or reduce scope |
-| `context_overflow` | Token budget hit | Review system prompt size |
-| `loop_detected` | Repeated actions | Review agent HEARTBEAT.md instructions |
-| `crash` | Uncaught exception | Check full transcript |
-| `process_lost` | Server restart mid-run | Normal -- retry happened |
-| `lmstudio_api_error` | LM Studio returned 4xx/5xx | Check LM Studio logs |
-
-**Confidence:** HIGH -- this is taxonomy design, not a library choice. The existing `errorCode` field already exists in the result type.
-
-### Supporting Libraries
-
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| `tiktoken` or `gpt-tokenizer` | latest | Accurate token counting for session compaction thresholds | If rough estimation (Pattern 1) proves inaccurate. Qwen3 uses a BPE tokenizer similar to GPT -- gpt-tokenizer gives ~95% accuracy vs exact Qwen3 tokenizer, which is sufficient for budget enforcement. |
-| `async-lock` | ^1.4 | Named mutex for critical sections if in-memory lock is insufficient | Only needed if parallel agent starts expose race conditions on shared resources. The existing startLocksByAgent pattern already covers this without the library. |
-| `p-queue` | ^8 | Bounded concurrency queue for agent wake processing | Use if globalMaxConcurrentRuns enforcement shows races under high load. Not needed until 5+ concurrent agents regularly queue up. |
-
-### Development Tools
-
-| Tool | Purpose | Notes |
-|------|---------|-------|
-| Existing Vitest suite | Test heartbeat logic changes | The orphan-reap and process-recovery tests are good models. Add tests for: token budget enforcement, loop detection, startup reap. |
-| LM Studio server logs | Debug timeout and context overflow | `~/.cache/lm-studio/logs/` -- check when ECONNRESET appears vs expected timeouts. |
-| `pnpm dev:server` with `DEBUG=paperclip:heartbeat` | Observe run scheduling in real time | Heartbeat engine logs at info/warn level. Add structured logging around context budget checks. |
-
----
-
-## Installation
-
-No new packages are required for the core reliability patterns. All patterns above implement in existing files.
-
-```bash
-# Only needed if accurate token counting is required (optional - start without it)
-pnpm add gpt-tokenizer --filter @paperclipai/lmstudio-direct
-```
-
----
-
-## Alternatives Considered
-
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| In-process token estimation (4 chars/token heuristic) | `tiktoken` WASM for exact count | Use tiktoken if context overflow errors occur despite the heuristic budget check. The heuristic is faster and sufficient for safety margins at 28K/32K. |
-| Simple fingerprint-based loop detection | Vector similarity on tool call history | Use vector similarity if the same logical action is called with slightly different argument values (e.g., slightly different file paths in the same directory). Fingerprinting misses this, similarity would catch it. Not worth the complexity until basic fingerprinting is confirmed insufficient. |
-| JSON file session storage (existing) | PostgreSQL session storage | Use Postgres sessions if session files need to survive OS temp directory cleanup. The `/tmp/paperclip-lmstudio-sessions/` path is cleaned by macOS on reboot -- acceptable for overnight runs on a stable machine. |
-| Single `timeoutSec=280` for workers | Dynamic timeout based on remaining wall-clock time | Use dynamic timeout in a future milestone if overnight run scheduling becomes precise enough to care about total wall-clock time per agent. Not needed now. |
-| Startup orphan reap | pg_notify-based distributed lock | Use pg_notify only if Paperclip goes multi-instance. Single-machine deployment doesn't need it. |
 
 ---
 
@@ -231,63 +521,72 @@ pnpm add gpt-tokenizer --filter @paperclipai/lmstudio-direct
 
 | Avoid | Why | Use Instead |
 |-------|-----|-------------|
-| LM Studio `context_overflow_policy` API param | Broken in current LM Studio versions -- string enum values fail validation (GitHub issue #532). Cannot rely on the server to manage overflow. | In-process token estimation (Pattern 1) -- detect overflow before sending the request. |
-| `maxTurns` as a loop guard | Maxing out turns is not the same as detecting a loop. 25 wasted turns at 30B inference speed is ~5-10 minutes of GPU time doing nothing useful. | Fingerprint-based loop detection (Pattern 2) combined with a reasonable maxTurns cap (20-25). |
-| Session resumption without a token check | Resuming a previous session that's already at 24K tokens means the first new turn immediately causes context pressure, and the model behaves erratically. | Always estimate session token size before resuming. If the loaded session exceeds the safe threshold, rotate to a fresh session with handoff summary. |
-| `/think` mode for planning/orchestration agents (CEO, CoS) | Thinking tokens add 2K-6K tokens to context per turn for Qwen3. For orchestration tasks that are mostly API calls, this inflates context with reasoning that doesn't improve outcomes. | `/no_think` (already implemented via `suppressThinking: true` config). Reserve thinking mode for debugging complex failures. |
-| Recursive session compaction (summary of summaries) | As documented by the Codex team (late 2025), recursive summaries degrade accuracy over time. Each compaction loses fidelity. | Single-layer compaction -- only one level of summarization. After two consecutive compacted sessions, force a fresh session with no prior context and let the agent re-read its checklist. |
+| ReAct stopword patterns (Action:/Observation:) | Qwen3 may output these words inside `<think>` blocks, confusing the parser. Official Qwen docs explicitly warn against this. | Natural language instructions: "call the API", "read the file" |
+| Generic "do your work" instructions | Content Writer's current failure mode. The model converts the issue description into prose response text instead of file writes. | Explicit file paths, exact commands, specific output formats |
+| Instructing re-reads of HEARTBEAT.md/SOUL.md/TOOLS.md inside HEARTBEAT.md | The prompt-builder already inlines all three. Re-reading burns 3K-6K tokens of context budget. | Trust the inline -- the content is already there |
+| Bundling multiple actions in a single phase step | "Get your assignments and check the wake context and verify workspace" -- the model will partially execute this and treat it as done. | One action per step, one completion signal per phase |
+| Vague "When Nothing Assigned" sections | "Explore the codebase and find improvements" triggers directory browsing loops that hit `no_progress` in 3-5 turns. | Specific idle behaviors: "run `pnpm build`, report any failures as new issues. Exit after audit -- do not start unsolicited feature work." |
+| Embedding curl syntax directly in HEARTBEAT.md | HEARTBEAT.md should describe what to do, not how to format curl. Model reads HEARTBEAT.md at every heartbeat -- embedding long curl examples inflates context. | Reference TOOLS.md: "See TOOLS.md for curl format and headers" |
+| Persona instructions that contradict SOUL.md | AGENTS.md and HEARTBEAT.md sometimes restate persona elements that are in SOUL.md. This creates conflicting signals for the model. | SOUL.md owns persona. AGENTS.md and HEARTBEAT.md own behavior. |
 
 ---
 
-## Stack Patterns by Variant
+## Stack Patterns by Agent Type
 
-**If the CEO agent loops on goal review (reading the same goals repeatedly):**
-- The agent HEARTBEAT.md instructions are the first fix -- add explicit phase checkpointing ("PHASE 1 COMPLETE")
-- If instructions don't fix it, add loop detection (Pattern 2) specifically tracking `run_command` calls with identical curl -X GET arguments
-- Do NOT increase maxTurns -- that makes the loop longer, not shorter
+**CEO/CoS (orchestration agents):**
+- Phases should be mostly API calls (GET/PATCH) with light reasoning
+- Phase count: 4-6 phases, each 1-3 API calls
+- Keep `suppressThinking: true` -- no benefit to thinking mode for API-heavy orchestration
+- The CEO HEARTBEAT.md is the most validated -- use it as the reference pattern for CoS repairs
 
-**If workers run out of context on large coding tasks:**
-- Check if the system prompt + TOOLS.md + API reference exceeds 8K tokens (likely)
-- Trim the API reference from the system prompt for worker agents -- they don't need the full route table, just the issue-specific routes
-- If still hitting limits, implement Pattern 3 (clean session rotation) to continue work in subsequent heartbeats
+**Content Writer/CMO (content production agents):**
+- Phase 3 must specify exact file path pattern for output
+- Must reference brand/quality files explicitly in Phase 3, not just in general instructions
+- QA gate via issue status transition -- never self-approve
 
-**If 5 concurrent agents cause LM Studio OOM or slow responses:**
-- Reduce `globalMaxConcurrentRuns` to 3 -- LM Studio with 5 slots and a 30B model at 24.8GB leaves little headroom
-- Schedule CEO/CoS at different times than worker agents (CEO at :00, workers at :15)
-- The 3 Paperclip + 2 n8n slot split should be maintained -- n8n workflows consume inference slots too
+**Founding Engineer (code agents):**
+- Phase 3 must include `pnpm build` verification before commit
+- Limit to one issue per heartbeat for complex tasks (the issue checklist has max 3 -- reduce to 1 for code)
+- Workspace verification at Phase 3 start: `list_directory` to confirm renai project structure before reads
 
-**If orphaned runs block agents after restart:**
-- Verify `reapOrphanedRuns()` is being called at startup
-- Check `processLossRetryCount` -- if it's already > 0, the agent was already retried and something else is wrong
-- Set `maxConcurrentRuns: 1` per agent as a safeguard
+**Japanese QA (review agents):**
+- Must find the draft file from issue comments, not directory browse
+- No write permissions on draft files -- only scores and comments
+- Score must be posted as a structured comment (all four dimension scores + overall)
+
+**Coaching Designer (design agents):**
+- All TypeScript format changes must be validated by `pnpm build` even for "design work"
+- System prompt changes to `coaching.ts` require Japanese QA review -- this is in the current HEARTBEAT.md but needs to be explicit in the boundary system
 
 ---
 
 ## Version Compatibility
 
-| Package | Compatible With | Notes |
-|---------|-----------------|-------|
-| LM Studio 0.3.x | Node.js fetch API | The `/v1/chat/completions` endpoint is stable. The `/api/v0` endpoint (context overflow config) is unreliable -- avoid it. |
-| Qwen3-30B-A3B-Instruct-2507 | LM Studio 0.3.x MLX runtime | 2507 variant. MLX 6-bit quant requires Apple Silicon. Native context is 262K but LM Studio context window setting should be configured to 32K to stay within VRAM budget. |
-| Drizzle ORM | PostgreSQL 14+ | Existing. db.transaction() provides the isolation level needed for run state transitions. |
+| Instruction Pattern | Compatible With | Notes |
+|--------------------|-----------------|-------|
+| PHASE N COMPLETE markers | Qwen3 32B dense (128K), any Qwen3 variant | Tested via CEO validation. Works with `/no_think` mode. Not tested with `/think` mode but should work. |
+| Four-file structure (AGENTS/HEARTBEAT/SOUL/TOOLS) | lmstudio-direct adapter with `instructionsFilePath` pointing to AGENTS.md | The adapter auto-inlines HEARTBEAT.md, SOUL.md, TOOLS.md regardless of explicit references in AGENTS.md (Pattern 3 in prompt-builder.ts resolveAndInlineCompanionFiles). |
+| Issue status transitions as workflow coordination | Paperclip heartbeat engine (all versions in this fork) | Wake events on status change require heartbeat schedule to be active. CoS must have an issue to work on, or nothing triggers QA wake. |
+| `write_file` for content output | lmstudio-direct tools (read_file, write_file, edit_file, run_command) | The four tools are defined in tools.ts. All agents have write access to their workspace cwd. |
+| `pnpm build` verification | renai project (Next.js 15, TypeScript) | Must set workspace cwd to `/Users/jasoneveraert/Projects/renai` in Founding Engineer adapter config. |
 
 ---
 
 ## Sources
 
-- [LM Studio 300s timeout issue #944](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/944) -- confirmed 300s hard limit, HIGH confidence
-- [LM Studio context overflow policy bug #532](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/532) -- broken API param, HIGH confidence
-- [Qwen3-30B-A3B-Instruct-2507 model card](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) -- native context and config guidance, HIGH confidence
-- [Google ADK context compaction docs](https://google.github.io/adk-docs/context/compaction/) -- sliding window compaction pattern, HIGH confidence
-- [Context window management strategies](https://www.getmaxim.ai/articles/context-window-management-strategies-for-long-context-ai-agents-and-chatbots/) -- token allocation guidance, MEDIUM confidence
-- [Multi-agent system reliability patterns](https://www.getmaxim.ai/articles/multi-agent-system-reliability-failure-patterns-root-causes-and-production-validation-strategies/) -- failure categories and isolation, MEDIUM confidence
-- [Autonomous agent reliability and error recovery](https://oboe.com/learn/architecting-autonomous-ai-agents-3rcbt5/reliability-and-error-recovery-architecting-autonomous-ai-agents-5) -- supervisor-worker isolation, MEDIUM confidence
-- [LLM infinite loop failure modes](https://medium.com/@komalbaparmar007/llm-tool-calling-in-production-rate-limits-retries-and-the-infinite-loop-failure-mode-you-must-2a1e2a1e84c8) -- loop detection patterns, MEDIUM confidence
-- [Amp handoff vs compaction](https://tessl.io/blog/amp-retires-compaction-for-a-cleaner-handoff-in-the-coding-agent-context-race/) -- why recursive compaction degrades, MEDIUM confidence
-- [Context length optimization guide](https://local-ai-zone.github.io/guides/context-length-optimization-ultimate-guide-2025.html) -- token allocation numbers, MEDIUM confidence
-- Codebase analysis: `execute.ts`, `heartbeat.ts`, `prompt-builder.ts`, `session.ts` -- existing implementation baseline, HIGH confidence
+- [Qwen3 Function Calling docs](https://qwen.readthedocs.io/en/latest/framework/function_call.html) -- tool definition format, ReAct warning, Hermes-style recommendation -- HIGH confidence
+- [Qwen3 blog post on thinking modes](https://qwenlm.github.io/blog/qwen3/) -- /think and /no_think behavior -- HIGH confidence
+- [Qwen3 HuggingFace discussion: tool calling with complex prompts](https://huggingface.co/Qwen/Qwen3-235B-A22B/discussions/20) -- confirmed: large custom system prompts + tool calling can conflict; recommendation to keep prompts focused -- MEDIUM confidence
+- [AGENTS.md specification (agentsmd.org)](https://github.com/agentsmd/agents.md) -- three-tier boundary system, executable commands first pattern -- HIGH confidence
+- [Next.js AI Agents guide](https://nextjs.org/docs/app/guides/ai-agents) -- AGENTS.md in create-next-app achieves 100% pass rate on evals vs 79% for skill-based approaches -- HIGH confidence
+- [2026 Reliable Agentic Workflows playbook](https://promptengineering.org/agents-at-work-the-2026-playbook-for-building-reliable-agentic-workflows/) -- five-stage loop (Inputs/Plan/Tools/Outputs/Verification), structured outputs, verification gates -- MEDIUM confidence
+- [System prompts for AI agents 2026](https://converter.brightcoding.dev/blog/system-prompts-for-ai-agents-the-complete-2026-guide-to-building-powerful-safe-autonomous-systems) -- eight non-negotiable principles, real-world patterns (Manus one-tool-per-turn pattern, v0 component abstractions) -- MEDIUM confidence
+- [AI agent infinite loop prevention](https://www.fixbrokenaiapps.com/blog/ai-agents-infinite-loops) -- MAX_AGENT_TURNS, repetitive action detection, semantic completion validation -- MEDIUM confidence
+- [Sketch.dev agent loop post](https://sketch.dev/blog/agent-loop) -- core loop simplicity, bash tool effectiveness, shortcut failure modes -- MEDIUM confidence
+- Codebase analysis: `prompt-builder.ts`, `execute.ts`, all seven `agents/*/HEARTBEAT.md` files -- existing patterns baseline -- HIGH confidence
+- CEO heartbeat validation (PROJECT.md): "CEO heartbeat validated (5 turns, clean exit on 32B dense)" -- confirms four-file structure + numbered phases work -- HIGH confidence
 
 ---
 
-*Stack research for: AI agent orchestration reliability -- local LLM overnight runs*
-*Researched: 2026-03-21*
+*Stack research for: Agent instruction engineering -- Qwen3 32B local LLM autonomous task execution*
+*Researched: 2026-03-23*
