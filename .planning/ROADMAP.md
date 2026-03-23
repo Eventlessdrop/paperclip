@@ -1,22 +1,18 @@
-# Roadmap: Paperclip Overnight Reliability
+# Roadmap: Paperclip -- AI Agent Orchestration Platform
 
-## Overview
+## Milestones
 
-Three phases take the RenAI 7-agent cluster from "works in demos" to "runs 8+ hours unattended." Phase 1 adds adapter-level guards (context budget, loop detection) and startup cleanup -- the reversible, no-migration changes that stop the most common crash modes. Phase 2 adds DB-backed per-agent health state so error backoff survives server restarts. Phase 3 improves what agents actually accomplish (CEO/CoS orchestration) and gives Jason a usable morning review. Each phase is additive -- no rewrites of heartbeat.ts, all changes wire in at documented hook points.
+- ✅ **v1.0 Overnight Reliability** - Phases 1-3 (shipped 2026-03-22)
+- 🚧 **v2.0 RenAI Agent Enablement** - Phases 4-6 (in progress)
 
 ## Phases
 
-**Phase Numbering:**
-- Integer phases (1, 2, 3): Planned milestone work
-- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+<details>
+<summary>✅ v1.0 Overnight Reliability (Phases 1-3) - SHIPPED 2026-03-22</summary>
 
-Decimal phases appear between their surrounding integers in numeric order.
-
-- [x] **Phase 1: Adapter Guards and Startup Cleanup** - Context budget enforcement, loop detection, and orphan reaping on restart -- zero DB migration risk (completed 2026-03-21)
+- [x] **Phase 1: Adapter Guards and Startup Cleanup** - Context budget enforcement, loop detection, and orphan reaping on restart (completed 2026-03-21)
 - [x] **Phase 2: Platform Stability** - DB-backed per-agent error backoff that survives server restarts (completed 2026-03-22)
-- [x] **Phase 3: Orchestration and Morning Review** - CEO/CoS heartbeat contracts and run digest for Jason's morning review (completed 2026-03-22)
-
-## Phase Details
+- [x] **Phase 3: Orchestration and Morning Review** - CEO/CoS heartbeat contracts and run digest for morning review (completed 2026-03-22)
 
 ### Phase 1: Adapter Guards and Startup Cleanup
 **Goal**: Agents stop crashing from context overflow and infinite loops; server restarts no longer permanently orphan running agents
@@ -27,12 +23,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. An agent calling the same tool with the same args 3+ consecutive times gets its run killed with a "stuck_loop" error code
   3. After a server restart, no runs remain in "running" status and no issues remain checked out to dead runs
   4. An idle agent with no assigned issues exits the heartbeat without consuming an LM Studio slot
-**Plans:** 3/3 plans complete
+**Plans**: 3/3 complete
 
 Plans:
-- [x] 01-01-PLAN.md -- Context budget guard (CTXM-01..04): new context-budget.ts module wired into execute.ts pre-turn check
-- [x] 01-02-PLAN.md -- Loop detector (LOOP-01..04): new loop-detector.ts module wired into execute.ts agentic loop
-- [x] 01-03-PLAN.md -- Startup orphan reap and idle pre-check (RECV-01..03, IDLE-01..03): startup cleanup in server init + heartbeat pre-check before LM Studio call
+- [x] 01-01-PLAN.md -- Context budget guard
+- [x] 01-02-PLAN.md -- Loop detector
+- [x] 01-03-PLAN.md -- Startup orphan reap and idle pre-check
 
 ### Phase 2: Platform Stability
 **Goal**: Per-agent error backoff is persisted to DB so a crashed agent backs off automatically and does not consume LM Studio slots on retry
@@ -43,11 +39,11 @@ Plans:
   2. An agent in error state after max retries appears in a "reviewable" state in the UI rather than stuck as "running"
   3. One agent crashing does not delay or block other agents from running their heartbeats
   4. An LM Studio ECONNREFUSED triggers a single global backoff rather than 7 simultaneous error runs filling run history
-**Plans:** 2/2 plans complete
+**Plans**: 2/2 complete
 
 Plans:
-- [x] 02-01-PLAN.md -- Schema and service (RERR-01..04): agent_health_state DB table, Drizzle migration, agent-health-state.ts service with recordRunOutcome/getBackoffGate/clearAgentBackoff/isMaxRetriesExceeded
-- [x] 02-02-PLAN.md -- Heartbeat wiring and UI (RERR-01..04): wire backoff gate into enqueueWakeup, record outcomes in finalizeAgentStatus, add "backoff" status to UI colors, clear-backoff on agent resume
+- [x] 02-01-PLAN.md -- Schema and service
+- [x] 02-02-PLAN.md -- Heartbeat wiring and UI
 
 ### Phase 3: Orchestration and Morning Review
 **Goal**: CEO and Chief of Staff heartbeats complete reliably within context limits and produce work; Jason gets a 2-minute morning review of all overnight activity
@@ -58,19 +54,69 @@ Plans:
   2. Chief of Staff creates at least one actionable issue per heartbeat when goal gaps exist, assigns it to the correct worker agent
   3. Morning review page shows all overnight runs for all 7 RenAI agents with error highlights and turn counts without opening individual transcripts
   4. Idle agents with no work log a lightweight status rather than a full run record
-**Plans:** 1/2 plans executed
+**Plans**: 2/2 complete
 
 Plans:
-- [x] 03-01-PLAN.md -- heartbeat_summary event + CEO/CoS validation (CEOX-01..03, COSD-01..04): add heartbeat_summary event to adapter clean exit path, validate CEO and CoS heartbeats on Qwen3 32B dense model
-- [x] 03-02-PLAN.md -- Morning review API and UI (MREV-01..04): aggregation service, Express route, React page with per-agent cards, sidebar navigation link
+- [x] 03-01-PLAN.md -- heartbeat_summary event and CEO/CoS validation
+- [x] 03-02-PLAN.md -- Morning review API and UI
+
+</details>
+
+### 🚧 v2.0 RenAI Agent Enablement (In Progress)
+
+**Milestone Goal:** All 7 RenAI agents can receive a Paperclip issue and produce real domain output autonomously, with end-to-end pipeline completing overnight without human intervention.
+
+- [ ] **Phase 4: Foundation Fixes** - CEO/CoS refinement and structural cleanup so orchestration agents reliably assign well-formed work
+- [ ] **Phase 5: Content Pipeline** - Japanese QA, Content Writer, and CMO enabled so content flows from editorial calendar to draft to QA approval
+- [ ] **Phase 6: Code Pipeline + End-to-End** - Founding Engineer and Coaching Designer enabled, followed by overnight validation of the full 7-agent system
+
+## Phase Details
+
+### Phase 4: Foundation Fixes
+**Goal**: Orchestration agents (CEO and CoS) run reliably overnight and create issues that workers can actually execute; all agents shed wasted turns from redundant file reads
+**Depends on**: Phase 3
+**Requirements**: STRC-01, STRC-02, STRC-03, STRC-04, CEOR-01, CEOR-02, COSD-01, COSD-02, COSD-03, COSD-04
+**Success Criteria** (what must be TRUE):
+  1. CEO heartbeat runs for 8+ hours overnight with no errors, and progress summary appears as an API comment on the issue (not assistant text)
+  2. CoS heartbeat creates at least one issue per run when idle workers exist, and that issue body contains topic, keyword, word count, acceptance criteria, and relevant file paths
+  3. No agent wastes turns reading HEARTBEAT.md, SOUL.md, TOOLS.md, or COMPANY.md as first actions -- all AGENTS.md files state that companion files are pre-loaded
+  4. ROSTER.md contains actual UUIDs for all 7 RenAI agents so CEO and CoS API calls reference agents by ID without guessing
+  5. Every HEARTBEAT.md contains numbered PHASE N COMPLETE markers used as anti-loop anchors
+**Plans**: TBD
+
+### Phase 5: Content Pipeline
+**Goal**: The content quality gate (Japanese QA) is operational before content workers start producing; Content Writer can complete the full draft-to-approval cycle; CMO drives content creation from the editorial calendar
+**Depends on**: Phase 4
+**Requirements**: JPQA-01, JPQA-02, JPQA-03, JPQA-04, CNTW-01, CNTW-02, CNTW-03, CNTW-04, CMOE-01, CMOE-02, CMOE-03
+**Success Criteria** (what must be TRUE):
+  1. Japanese QA discovers pending reviews by querying issues in `in_review` status assigned to itself -- no manual intervention needed to trigger a review
+  2. Japanese QA produces a structured feedback comment with cited quotes from the article, pattern category references from qa-japanese-llm-patterns.md, and an explicit accept or reject decision
+  3. Content Writer writes article files to `content/articles/NNN-slug.md` using write_file, then sets the issue to `in_review` assigned to Japanese QA -- not `done` -- when draft is complete
+  4. Content Writer reads brand-guidelines.md and glossary.md before writing and incorporates QA rejection feedback by revising and resubmitting on the next pass
+  5. CMO reads editorial-calendar.md each heartbeat and creates Content Writer issues with topic, target keyword, word count, and deadline embedded in the description body
+**Plans**: TBD
+
+### Phase 6: Code Pipeline + End-to-End Validation
+**Goal**: Founding Engineer and Coaching Designer can execute code tasks safely with build verification; a full overnight run proves the complete 7-agent pipeline works without human assistance
+**Depends on**: Phase 5
+**Requirements**: FENG-01, FENG-02, FENG-03, FENG-04, CDES-01, CDES-02, CDES-03, E2EV-01, E2EV-02, E2EV-03
+**Success Criteria** (what must be TRUE):
+  1. Founding Engineer reads an assigned issue, modifies files in `~/Projects/renai/src/`, runs `pnpm build`, pastes the exit code as evidence in the issue comment, and commits with a descriptive git message
+  2. Coaching Designer writes TypeScript-compatible scenario entries using the correct Scenario interface fields and creates a Paperclip issue for Founding Engineer review -- not prose in a comment
+  3. At least one article completes the full pipeline overnight -- Content Writer draft written to file, QA review comment posted, approval or revision instruction returned, issue reaches `done`
+  4. Morning review page shows meaningful agent activity -- issue status transitions, file writes, build outputs -- not only no_work completions
+  5. CoS-assigned work, worker execution, and QA review all appear in the same 8+ hour overnight run with no human action between heartbeats
+**Plans**: TBD
 
 ## Progress
 
-**Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3
+**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 6
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Adapter Guards and Startup Cleanup | 3/3 | Complete   | 2026-03-21 |
-| 2. Platform Stability | 2/2 | Complete   | 2026-03-22 |
-| 3. Orchestration and Morning Review | 1/2 | In Progress|  |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Adapter Guards and Startup Cleanup | v1.0 | 3/3 | Complete | 2026-03-21 |
+| 2. Platform Stability | v1.0 | 2/2 | Complete | 2026-03-22 |
+| 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
+| 4. Foundation Fixes | v2.0 | 0/TBD | Not started | - |
+| 5. Content Pipeline | v2.0 | 0/TBD | Not started | - |
+| 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |

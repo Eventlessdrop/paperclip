@@ -119,16 +119,17 @@ Detailed docs in `doc/`:
 
 **Paperclip -- AI Agent Orchestration Platform (local/jason fork)**
 
-A personal fork of Paperclip extended for a three-company learning gradient toward full AI autonomy. 25 agents across ChocFin (human-assisted ops), MoneyDaruma (human-in-the-loop, paused), and RenAI (fully autonomous) all run on local LLM inference (Qwen3 30B A3B) at zero API cost. The platform manages companies, agents, heartbeats, issues, goals, learnings, and workspace execution -- orchestrating AI workers the way a company orchestrates employees.
+A personal fork of Paperclip extended for a three-company learning gradient toward full AI autonomy. 25 agents across ChocFin (human-assisted ops), MoneyDaruma (human-in-the-loop, paused), and RenAI (fully autonomous) all run on local LLM inference (Qwen3 32B dense, 128K context) at zero API cost. The platform manages companies, agents, heartbeats, issues, goals, learnings, and workspace execution -- orchestrating AI workers the way a company orchestrates employees.
 
 **Core Value:** Agents reliably execute work autonomously -- picking up issues, completing tasks, learning from mistakes, and reporting results -- without crashing, looping, or requiring human intervention.
 
 ### Constraints
 
-- **Local LLM**: Qwen3 30B A3B with 32K context -- agents must work within these limits, no cloud API fallback
-- **Single machine**: MacBook running Paperclip server + LM Studio + n8n. RAM and GPU are shared resources
-- **Fork compatibility**: Changes should not break ability to merge from upstream
-- **Agent instruction files**: Live in per-project dirs (e.g., ~/Projects/renai/agents/ceo/HEARTBEAT.md), not in Paperclip repo
+- **Local LLM**: Qwen3 32B dense with 128K context -- no cloud API fallback
+- **Single machine**: M5 Max 128GB running Paperclip + LM Studio + n8n
+- **Fork compatibility**: Changes should not break upstream merge
+- **Agent instruction files**: Live in ~/Projects/renai/agents/, not in Paperclip repo
+- **Serial execution**: globalMaxConcurrentRuns=1, agents take turns
 <!-- GSD:project-end -->
 
 <!-- GSD:stack-start source:codebase/STACK.md -->

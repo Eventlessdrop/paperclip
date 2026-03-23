@@ -86,43 +86,43 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| STRC-01 | TBD | Pending |
-| STRC-02 | TBD | Pending |
-| STRC-03 | TBD | Pending |
-| STRC-04 | TBD | Pending |
-| CEOR-01 | TBD | Pending |
-| CEOR-02 | TBD | Pending |
-| COSD-01 | TBD | Pending |
-| COSD-02 | TBD | Pending |
-| COSD-03 | TBD | Pending |
-| COSD-04 | TBD | Pending |
-| JPQA-01 | TBD | Pending |
-| JPQA-02 | TBD | Pending |
-| JPQA-03 | TBD | Pending |
-| JPQA-04 | TBD | Pending |
-| CNTW-01 | TBD | Pending |
-| CNTW-02 | TBD | Pending |
-| CNTW-03 | TBD | Pending |
-| CNTW-04 | TBD | Pending |
-| CMOE-01 | TBD | Pending |
-| CMOE-02 | TBD | Pending |
-| CMOE-03 | TBD | Pending |
-| FENG-01 | TBD | Pending |
-| FENG-02 | TBD | Pending |
-| FENG-03 | TBD | Pending |
-| FENG-04 | TBD | Pending |
-| CDES-01 | TBD | Pending |
-| CDES-02 | TBD | Pending |
-| CDES-03 | TBD | Pending |
-| E2EV-01 | TBD | Pending |
-| E2EV-02 | TBD | Pending |
-| E2EV-03 | TBD | Pending |
+| STRC-01 | Phase 4 | Pending |
+| STRC-02 | Phase 4 | Pending |
+| STRC-03 | Phase 4 | Pending |
+| STRC-04 | Phase 4 | Pending |
+| CEOR-01 | Phase 4 | Pending |
+| CEOR-02 | Phase 4 | Pending |
+| COSD-01 | Phase 4 | Pending |
+| COSD-02 | Phase 4 | Pending |
+| COSD-03 | Phase 4 | Pending |
+| COSD-04 | Phase 4 | Pending |
+| JPQA-01 | Phase 5 | Pending |
+| JPQA-02 | Phase 5 | Pending |
+| JPQA-03 | Phase 5 | Pending |
+| JPQA-04 | Phase 5 | Pending |
+| CNTW-01 | Phase 5 | Pending |
+| CNTW-02 | Phase 5 | Pending |
+| CNTW-03 | Phase 5 | Pending |
+| CNTW-04 | Phase 5 | Pending |
+| CMOE-01 | Phase 5 | Pending |
+| CMOE-02 | Phase 5 | Pending |
+| CMOE-03 | Phase 5 | Pending |
+| FENG-01 | Phase 6 | Pending |
+| FENG-02 | Phase 6 | Pending |
+| FENG-03 | Phase 6 | Pending |
+| FENG-04 | Phase 6 | Pending |
+| CDES-01 | Phase 6 | Pending |
+| CDES-02 | Phase 6 | Pending |
+| CDES-03 | Phase 6 | Pending |
+| E2EV-01 | Phase 6 | Pending |
+| E2EV-02 | Phase 6 | Pending |
+| E2EV-03 | Phase 6 | Pending |
 
 **Coverage:**
 - v1 requirements: 31 total
-- Mapped to phases: 0
-- Unmapped: 31
+- Mapped to phases: 31
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-23*
-*Last updated: 2026-03-23 after initial definition*
+*Last updated: 2026-03-23 -- traceability mapped to phases 4-6*
