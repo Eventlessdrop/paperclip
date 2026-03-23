@@ -65,10 +65,20 @@
 
 ## v2 Requirements
 
+### Content Pipeline Hardening
+
+- [ ] **CPHR-01**: CMO extracts article outlines from editorial-calendar.md (not generates from scratch)
+- [ ] **CPHR-02**: Content Writer self-reviews against top 5 QA red flags before submitting (conjunction stacking, pronoun overuse, formality, hiragana, Chinese chars)
+- [ ] **CPHR-03**: Japanese QA has zero-tolerance Chinese character detection as mandatory first check before scoring
+- [ ] **CPHR-04**: Japanese QA publishes approved articles directly to Note.com via publish-note.py (no draft flag)
+- [ ] **CPHR-05**: Content Writer includes brand voice test inline ("Would a 25-year-old guy in Tokyo send this to his friend?")
+- [ ] **CPHR-06**: If Note.com publish fails, QA sets issue to blocked with error details
+
+## v2 Requirements
+
 ### Advanced Capabilities
 
 - **ADVN-01**: CMO executes n8n workflows for social media posting (requires n8n workflow mapping)
-- **ADVN-02**: Content Writer uses publish-note.py to auto-publish approved articles to Note.com
 - **ADVN-03**: Founding Engineer deploys to Vercel (requires Vercel CLI or git-based deploy setup)
 - **ADVN-04**: Japanese QA calibration -- validate that QA scoring on 32B model matches human judgment
 
@@ -117,9 +127,15 @@
 | E2EV-01 | Phase 6 | Pending |
 | E2EV-02 | Phase 6 | Pending |
 | E2EV-03 | Phase 6 | Pending |
+| CPHR-01 | Phase 5.5 | Pending |
+| CPHR-02 | Phase 5.5 | Pending |
+| CPHR-03 | Phase 5.5 | Pending |
+| CPHR-04 | Phase 5.5 | Pending |
+| CPHR-05 | Phase 5.5 | Pending |
+| CPHR-06 | Phase 5.5 | Pending |
 
 **Coverage:**
-- v1 requirements: 31 total
+- v1 requirements: 37 total
 - Mapped to phases: 31
 - Unmapped: 0
 

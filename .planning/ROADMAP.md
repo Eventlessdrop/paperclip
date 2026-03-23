@@ -68,6 +68,7 @@ Plans:
 
 - [x] **Phase 4: Foundation Fixes** - CEO/CoS refinement and structural cleanup so orchestration agents reliably assign well-formed work (completed 2026-03-23)
 - [x] **Phase 5: Content Pipeline** - Japanese QA, Content Writer, and CMO enabled so content flows from editorial calendar to draft to QA approval (completed 2026-03-23)
+- [ ] **Phase 5.5: Content Pipeline Hardening** *(INSERTED)* - Chinese character detection, Note.com direct publishing, CMO outline-from-calendar, Content Writer QA red flag reminders
 - [ ] **Phase 6: Code Pipeline + End-to-End** - Founding Engineer and Coaching Designer enabled, followed by overnight validation of the full 7-agent system
 
 ## Phase Details
@@ -105,9 +106,21 @@ Plans:
 - [x] 05-01-PLAN.md -- Japanese QA and Content Writer HEARTBEAT.md enrichment (review pipeline core)
 - [x] 05-02-PLAN.md -- CMO HEARTBEAT.md enrichment and cross-agent pipeline coherence verification
 
+### Phase 5.5: Content Pipeline Hardening *(INSERTED)*
+**Goal**: Harden content pipeline for autonomous publishing -- CMO extracts outlines from calendar, Content Writer self-checks against QA red flags, Japanese QA has zero-tolerance Chinese character detection and publishes approved articles directly to Note.com
+**Depends on**: Phase 5
+**Requirements**: CPHR-01, CPHR-02, CPHR-03, CPHR-04, CPHR-05, CPHR-06
+**Success Criteria** (what must be TRUE):
+  1. CMO creates issues by extracting outlines from editorial-calendar.md -- not generating creative content from scratch
+  2. Content Writer self-reviews against top 5 QA red flags (conjunction stacking, pronoun overuse, formality, hiragana, Chinese chars) before submitting
+  3. Japanese QA rejects any article containing non-Japanese characters (simplified Chinese) before scoring -- zero tolerance language purity gate
+  4. Japanese QA calls publish-note.py on approval -- article goes live on Note.com directly (no draft)
+  5. If publish fails, issue is set to blocked with error details
+**Plans**: TBD
+
 ### Phase 6: Code Pipeline + End-to-End Validation
 **Goal**: Founding Engineer and Coaching Designer can execute code tasks safely with build verification; a full overnight run proves the complete 7-agent pipeline works without human assistance
-**Depends on**: Phase 5
+**Depends on**: Phase 5.5
 **Requirements**: FENG-01, FENG-02, FENG-03, FENG-04, CDES-01, CDES-02, CDES-03, E2EV-01, E2EV-02, E2EV-03
 **Success Criteria** (what must be TRUE):
   1. Founding Engineer reads an assigned issue, modifies files in `~/Projects/renai/src/`, runs `pnpm build`, pastes the exit code as evidence in the issue comment, and commits with a descriptive git message
