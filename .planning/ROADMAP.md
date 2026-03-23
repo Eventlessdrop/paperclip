@@ -132,7 +132,11 @@ Plans:
   3. At least one article completes the full pipeline overnight -- Content Writer draft written to file, QA review comment posted, approval or revision instruction returned, issue reaches `done`
   4. Morning review page shows meaningful agent activity -- issue status transitions, file writes, build outputs -- not only no_work completions
   5. CoS-assigned work, worker execution, and QA review all appear in the same 8+ hour overnight run with no human action between heartbeats
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 06-01-PLAN.md -- Founding Engineer and Coaching Designer HEARTBEAT.md enrichment with code execution workflows
+- [ ] 06-02-PLAN.md -- Pre-flight check and overnight 7-agent validation run
 
 ## Progress
 
@@ -145,5 +149,5 @@ Plans:
 | 3. Orchestration and Morning Review | v1.0 | 2/2 | Complete | 2026-03-22 |
 | 4. Foundation Fixes | v2.0 | 3/3 | Complete   | 2026-03-23 |
 | 5. Content Pipeline | v2.0 | 2/2 | Complete   | 2026-03-23 |
-| 5.5. Content Pipeline Hardening | v2.0 | 0/2 | In progress | - |
-| 6. Code Pipeline + End-to-End | v2.0 | 0/TBD | Not started | - |
+| 5.5. Content Pipeline Hardening | v2.0 | 2/2 | Complete | 2026-03-23 |
+| 6. Code Pipeline + End-to-End | v2.0 | 0/2 | In progress | - |
