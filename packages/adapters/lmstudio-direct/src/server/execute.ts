@@ -687,10 +687,16 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (toolCalls?.length) {
       const paperclipApiUrl = env.PAPERCLIP_API_URL ?? process.env.PAPERCLIP_API_URL ?? "http://localhost:3100";
       const hadApiCall = toolCalls.some((tc) => {
-        if (tc.function.name !== "http_request") return false;
         const { args } = safeParseArgs(tc.function.arguments);
-        const url = String(args.url ?? "");
-        return url.startsWith(paperclipApiUrl);
+        if (tc.function.name === "http_request") {
+          const url = String(args.url ?? "");
+          return url.includes(paperclipApiUrl) || url.includes("PAPERCLIP_API_URL");
+        }
+        if (tc.function.name === "run_command") {
+          const cmd = String(args.command ?? "");
+          return cmd.includes(paperclipApiUrl) || cmd.includes("PAPERCLIP_API_URL");
+        }
+        return false;
       });
       const progressResult = loopDetector.checkProgress(hadApiCall);
       if (progressResult === "no_progress") {
