@@ -76,7 +76,7 @@ export function Dashboard() {
 
   const { data: runs } = useQuery({
     queryKey: queryKeys.heartbeats(selectedCompanyId!),
-    queryFn: () => heartbeatsApi.list(selectedCompanyId!),
+    queryFn: () => heartbeatsApi.list(selectedCompanyId!, undefined, 50),
     enabled: !!selectedCompanyId,
   });
 
