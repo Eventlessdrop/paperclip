@@ -381,26 +381,26 @@ async function execListDirectory(args: ToolArgs, defaultCwd: string): Promise<st
   return lines.join("\n") || "(empty directory)";
 }
 
-function expandEnvVars(str: string): string {
+function expandEnvVars(str: string, runtimeEnv?: Record<string, string>): string {
   return str.replace(
     /\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g,
     (_, braced, bare) => {
       const name = braced || bare;
-      return process.env[name] ?? "";
+      return runtimeEnv?.[name] ?? process.env[name] ?? "";
     },
   );
 }
 
-async function execHttpRequest(args: ToolArgs): Promise<string> {
-  const url = expandEnvVars(String(args.url ?? ""));
+async function execHttpRequest(args: ToolArgs, runtimeEnv?: Record<string, string>): Promise<string> {
+  const url = expandEnvVars(String(args.url ?? ""), runtimeEnv);
   const method = String(args.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = {};
   if (args.headers && typeof args.headers === "object") {
     for (const [k, v] of Object.entries(args.headers as Record<string, unknown>)) {
-      headers[k] = expandEnvVars(String(v));
+      headers[k] = expandEnvVars(String(v), runtimeEnv);
     }
   }
-  const body = args.body ? expandEnvVars(String(args.body)) : undefined;
+  const body = args.body ? expandEnvVars(String(args.body), runtimeEnv) : undefined;
 
   const response = await fetch(url, {
     method,
@@ -645,7 +645,7 @@ export async function executeTool(
       case "list_directory":
         return await execListDirectory(args, cwd);
       case "http_request":
-        return await execHttpRequest(args);
+        return await execHttpRequest(args, env);
       case "web_search":
         return await execWebSearch(args);
       case "web_fetch":
