@@ -62,7 +62,7 @@ Plans:
 
 </details>
 
-### 🚧 v2.0 RenAI Agent Enablement (In Progress)
+### v2.0 RenAI Agent Enablement (In Progress)
 
 **Milestone Goal:** All 7 RenAI agents can receive a Paperclip issue and produce real domain output autonomously, with end-to-end pipeline completing overnight without human intervention.
 
@@ -140,7 +140,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 5.5 -> 6 -> 6.1
+**Execution Order:** Phases execute in numeric order: 4 -> 5 -> 5.5 -> 6 -> 6.1 -> 7
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -164,3 +164,14 @@ Plans:
 - [x] 06.1-01-PLAN.md -- Adapter fixes: no_progress exit code and http_request env var expansion
 - [x] 06.1-02-PLAN.md -- Heartbeat engine fixes: no_work status, reaper query, defensive finally
 - [x] 06.1-03-PLAN.md -- UI fixes: invoke skip feedback and heartbeat list pagination
+
+### Phase 7: E2E Testing and Browser Verification
+
+**Goal:** Playwright E2E test suite covering critical agent detail page flows and smoke tests for all key pages -- catches "compiles but crashes" regressions before they reach overnight agent runs
+**Requirements**: E2ET-01, E2ET-02, E2ET-03, E2ET-04, E2ET-05, E2ET-06
+**Depends on:** Phase 6.1
+**Plans:** 2 plans
+
+Plans:
+- [ ] 07-01-PLAN.md -- Agent detail page E2E tests (page load, runs tab, invoke button, runs list)
+- [ ] 07-02-PLAN.md -- Smoke tests for dashboard, agents list, morning review (page load + error detection)
