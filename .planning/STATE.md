@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
-status: Ready to execute
-stopped_at: Completed 06.1-03-PLAN.md
-last_updated: "2026-03-24T01:17:12.603Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 06.1-02-PLAN.md -- heartbeat status and reaper fixes applied
+last_updated: "2026-03-24T01:20:28.960Z"
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -59,6 +59,7 @@ Plan: 3 of 3
 | Phase 06-code-pipeline-end-to-end-validation P02 | 5min | 1 tasks | 0 files |
 | Phase 06.1-heartbeat-stability-fixes P01 | 5min | 2 tasks | 2 files |
 | Phase 06.1-heartbeat-stability-fixes P03 | 5min | 2 tasks | 5 files |
+| Phase 06.1-heartbeat-stability-fixes P02 | 5 | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -97,6 +98,9 @@ Recent decisions affecting current work:
 - [Phase 06.1-heartbeat-stability-fixes]: runtimeEnv takes priority over process.env in expandEnvVars with fallback chain -- ensures per-run JWT tokens override stale process environment
 - [Phase 06.1-03]: Heartbeat skip message uses double-hyphen not em dash per project writing-style rules
 - [Phase 06.1-03]: heartbeatsApi.list requires explicit undefined as agentId before limit -- passing 50 as second arg would silently bind to agentId parameter
+- [Phase 06.1-heartbeat-stability-fixes]: no_work exit uses succeeded (not completed) -- aligns with UI runStatusIcons map
+- [Phase 06.1-heartbeat-stability-fixes]: Reaper fix: inArray(heartbeatRuns.status, queryStatuses) catches both queued and running zombies on restart
+- [Phase 06.1-heartbeat-stability-fixes]: Defensive finally: getRun check + setRunStatus failed if still running prevents zombie runs when catch block DB writes fail
 
 ### Pending Todos
 
@@ -115,6 +119,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T01:17:12.600Z
-Stopped at: Completed 06.1-03-PLAN.md
+Last session: 2026-03-24T01:20:28.957Z
+Stopped at: Completed 06.1-02-PLAN.md -- heartbeat status and reaper fixes applied
 Resume file: None
