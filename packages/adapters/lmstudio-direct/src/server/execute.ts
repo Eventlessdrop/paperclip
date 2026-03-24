@@ -711,10 +711,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           session_id: sessionId,
         });
         return {
-          exitCode: 1,
+          exitCode: 0,
           signal: null,
           timedOut: false,
-          errorMessage: `Agent making no progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without a Paperclip API call`,
+          errorMessage: null,
           errorCode: "no_progress",
           usage: {
             inputTokens: totalInputTokens,
