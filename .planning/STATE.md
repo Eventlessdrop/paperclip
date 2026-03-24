@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Runtime Validation & Platform Hardening
-status: Defining requirements
+status: Ready to plan
 stopped_at: null
 last_updated: "2026-03-24T12:30:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -19,14 +19,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-24)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** v2.1 -- Runtime Validation & Platform Hardening
+**Current focus:** v2.1 -- Phase 8: Scheduling & Stale Issue Fixes
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 8 of 11 -- Scheduling & Stale Issue Fixes
 Plan: --
-Status: Defining requirements
-Last activity: 2026-03-24 -- Milestone v2.1 started
+Status: Ready to plan
+Last activity: 2026-03-24 -- Roadmap v2.1 created (4 phases, 13 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
@@ -49,13 +51,12 @@ None.
 
 ### Blockers/Concerns
 
-- E2EV-01/02/03 runtime validation needs a clean overnight run after scheduling fix
-- Heartbeat scheduling over-fires for some agents (CMO 2857x, CD 2848x, CW 1284x in 24h)
-- drizzle-kit generate broken -- upstream snapshot collision
-- Content Writer was stuck on REN-66 (done but status never transitioned)
+- Phase 11 cannot start until Phase 8 (scheduling fixes) is deployed -- overnight validation needs clean scheduling
+- drizzle-kit generate is broken due to upstream snapshot collision -- manual migrations required until Phase 9 completes
+- Content Writer was stuck on REN-66 (done issue, status never transitioned) -- stale issue fix in Phase 8
 
 ## Session Continuity
 
 Last session: 2026-03-24
-Stopped at: Milestone v2.1 started -- defining requirements
+Stopped at: Roadmap v2.1 created -- ready to plan Phase 8
 Resume file: None

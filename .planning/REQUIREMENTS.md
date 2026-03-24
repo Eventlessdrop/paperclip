@@ -54,25 +54,25 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCHED-01 | - | Pending |
-| SCHED-02 | - | Pending |
-| SCHED-03 | - | Pending |
-| SCHED-04 | - | Pending |
-| STALE-01 | - | Pending |
-| STALE-02 | - | Pending |
-| DRKIT-01 | - | Pending |
-| DRKIT-02 | - | Pending |
-| RVAL-01 | - | Pending |
-| RVAL-02 | - | Pending |
-| RVAL-03 | - | Pending |
-| OBSV-01 | - | Pending |
-| OBSV-02 | - | Pending |
+| SCHED-01 | Phase 8 | Pending |
+| SCHED-02 | Phase 8 | Pending |
+| SCHED-04 | Phase 8 | Pending |
+| STALE-01 | Phase 8 | Pending |
+| STALE-02 | Phase 8 | Pending |
+| DRKIT-01 | Phase 9 | Pending |
+| DRKIT-02 | Phase 9 | Pending |
+| SCHED-03 | Phase 10 | Pending |
+| OBSV-01 | Phase 10 | Pending |
+| OBSV-02 | Phase 10 | Pending |
+| RVAL-01 | Phase 11 | Pending |
+| RVAL-02 | Phase 11 | Pending |
+| RVAL-03 | Phase 11 | Pending |
 
 **Coverage:**
 - v1 requirements: 13 total
-- Mapped to phases: 0
-- Unmapped: 13
+- Mapped to phases: 13
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-24*
-*Last updated: 2026-03-24 after initial definition*
+*Last updated: 2026-03-24 after roadmap creation (v2.1 phases 8-11)*
