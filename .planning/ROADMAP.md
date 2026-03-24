@@ -170,9 +170,10 @@ Plans:
 **Goal:** Playwright E2E test suite covering critical agent detail page flows and smoke tests for all key pages -- catches "compiles but crashes" regressions before they reach overnight agent runs
 **Requirements**: E2ET-01, E2ET-02, E2ET-03, E2ET-04, E2ET-05, E2ET-06
 **Depends on:** Phase 6.1
-**Plans:** 2/3 plans executed
+**Plans:** 4 plans (3 executed + 1 gap closure)
 
 Plans:
 - [x] 07-01-PLAN.md -- Agent detail page E2E tests (page load, runs tab, invoke button, runs list)
 - [x] 07-02-PLAN.md -- Smoke tests for dashboard, agents list, morning review (page-specific assertions + error listeners)
 - [x] 07-03-PLAN.md -- Post-execution browser smoke script using agent-browser CLI
+- [ ] 07-04-PLAN.md -- Gap closure: add data-run-status DOM attribute and E2E assertion (E2ET-03)
