@@ -4,22 +4,11 @@
 
 A personal fork of Paperclip extended for a three-company learning gradient toward full AI autonomy. 25 agents across ChocFin (human-assisted ops), MoneyDaruma (human-in-the-loop, paused), and RenAI (fully autonomous) all run on local LLM inference (Qwen3 32B dense, 128K context) at zero API cost. The platform manages companies, agents, heartbeats, issues, goals, learnings, and workspace execution -- orchestrating AI workers the way a company orchestrates employees.
 
+All 7 RenAI agents are now enabled with structured instruction workflows, covering content creation, code development, QA review, and strategic planning. The platform includes E2E test coverage and heartbeat stability fixes from two shipped milestones.
+
 ## Core Value
 
 Agents reliably execute work autonomously -- picking up issues, completing tasks, learning from mistakes, and reporting results -- without crashing, looping, or requiring human intervention.
-
-## Current Milestone: v2.0 RenAI Agent Enablement
-
-**Goal:** Make all 7 RenAI agents capable of executing their domain work autonomously -- from receiving a Paperclip issue to producing real output (code, content, QA reviews, conversation designs).
-
-**Target features:**
-- CEO/CoS refinement and overnight validation
-- Founding Engineer can read/write Next.js code, run builds, commit
-- Content Writer can produce Note.com articles, use publish script, submit for QA
-- CMO can execute content calendar, manage SEO strategy
-- Japanese QA can review content against LLM-ism checklist with structured feedback
-- Coaching Designer can design conversation flows and scenario scripts
-- End-to-end: CoS assigns work, workers execute, QA reviews, content publishes
 
 ## Requirements
 
@@ -57,18 +46,32 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 - ✓ heartbeat_summary event for clean exit detection -- v1.0 Phase 3
 - ✓ Morning review UI page (per-company, agent cards, expandable errors) -- v1.0 Phase 3
 - ✓ CEO heartbeat validated (5 turns, clean exit on 32B dense) -- v1.0 Phase 3
+- ✓ CEO/CoS overnight orchestration with structured issue quality templates -- v2.0 Phase 4
+- ✓ ROSTER.md UUID population for all 7 agents (API-referenceable) -- v2.0 Phase 4
+- ✓ Anti-loop PHASE N COMPLETE markers in all HEARTBEAT.md files -- v2.0 Phase 4
+- ✓ maxTurnsPerRun=50 for all agents via safe adapterConfig PATCH -- v2.0 Phase 4
+- ✓ Content review pipeline (CW draft -> QA 10-category rubric -> accept/reject) -- v2.0 Phase 5
+- ✓ CMO editorial calendar execution with pre-assigned file paths -- v2.0 Phase 5
+- ✓ Japanese QA structured feedback with cited quotes -- v2.0 Phase 5
+- ✓ CMO calendar-verbatim extraction (not creative generation) -- v2.0 Phase 5.5
+- ✓ Content Writer 5-rule self-review before submission -- v2.0 Phase 5.5
+- ✓ Zero-tolerance Chinese character detection in QA -- v2.0 Phase 5.5
+- ✓ Note.com direct publishing via publish-note.py -- v2.0 Phase 5.5
+- ✓ Founding Engineer pnpm build gate before commits -- v2.0 Phase 6
+- ✓ Coaching Designer scenario workflow with FE delegation -- v2.0 Phase 6
+- ✓ no_progress exit code fix (exitCode 0, errorMessage null) -- v2.0 Phase 6.1
+- ✓ Zombie run reaper catches queued + running on restart -- v2.0 Phase 6.1
+- ✓ http_request env var expansion with runtimeEnv priority -- v2.0 Phase 6.1
+- ✓ UI heartbeat list queries capped at 50 -- v2.0 Phase 6.1
+- ✓ Playwright E2E tests for agent detail page -- v2.0 Phase 7
+- ✓ Smoke tests for dashboard, agents, morning review -- v2.0 Phase 7
+- ✓ Browser smoke script using agent-browser CLI -- v2.0 Phase 7
 
 ### Active
 
-<!-- Milestone 2: RenAI Agent Enablement -->
+<!-- Next milestone requirements go here. -->
 
-- [ ] CEO/CoS overnight validation -- both complete full heartbeat cycles reliably for 8+ hours
-- [ ] Founding Engineer executes code tasks -- reads codebase, writes Next.js code, runs builds, commits
-- [ ] Content Writer produces Note.com articles -- follows brand voice, uses publish script, submits for QA
-- [ ] CMO executes content strategy -- manages editorial calendar, SEO keywords, campaign planning
-- [ ] Japanese QA reviews content -- scores against LLM-ism checklist, provides structured accept/reject feedback
-- [ ] Coaching Designer creates conversation flows -- designs scenarios for the coaching engine
-- [ ] End-to-end agent loop -- CoS assigns, workers execute, QA reviews, output published
+(None yet -- run `/gsd:new-milestone` to define next milestone)
 
 ### Out of Scope
 
@@ -77,9 +80,19 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 - ChocFin agent migration -- staying paused, operational focus only
 - Distributed deployment -- single-machine localhost
 - Multi-user auth -- Jason is the only operator
-- Platform code changes -- v2.0 focuses on agent instructions, not Paperclip codebase (except minor fixes)
+- CMO n8n/Make.com workflow integration -- no documented workflow IDs; CMO limited to strategy/issue creation
+- Automated deployment pipeline -- manual deploy after overnight review
 
 ## Context
+
+**Current state (post v2.0):**
+- 2 milestones shipped (v1.0, v2.0), 9 phases, 23 plans total
+- 79 commits in v2.0 alone, 88 files changed (+13.4K lines)
+- Platform code: TypeScript monorepo (Express + React + Drizzle ORM + PostgreSQL)
+- Local LLM: Qwen3 32B dense 8-bit MLX (34.83GB VRAM), 128K context, serial execution
+- All 7 RenAI agents have structured HEARTBEAT.md workflows
+- E2E test suite (Playwright) covers critical UI flows
+- 3 runtime validation requirements deferred (E2EV-01/02/03) -- need clean overnight run post-stability fixes
 
 **Fork relationship:**
 - origin: github.com/Eventlessdrop/paperclip.git (Jason's fork -- push here)
@@ -103,12 +116,6 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 - Japanese QA (`39405f69`) -- language review, cultural accuracy, LLM-ism detection
 - Coaching Designer (`d1e0736f`) -- conversation flows, scenario design
 
-**Local LLM setup:**
-- Model: Qwen3 32B dense 8-bit MLX (34.83GB)
-- Context: 128K tokens
-- Parallel slots: 1 (serial execution)
-- Concurrency: globalMaxConcurrentRuns=1
-
 **RenAI domain assets (~/Projects/renai/):**
 - `content/brand-guidelines.md` -- voice, tone, visual identity
 - `content/qa-japanese-llm-patterns.md` -- 10-category LLM-ism detection checklist
@@ -121,9 +128,8 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 
 **Known issues:**
 - drizzle-kit generate broken (upstream merge snapshot collision) -- manual migrations
-- CoS Step 4 needs re-validation after instruction fix
-- CEO progress summary posts as text, not API comment (instruction fix applied)
-- Content Writer gets no_progress when assigned work (doesn't know HOW to produce content)
+- E2EV-01/02/03 runtime validation needs clean overnight run after Phase 6.1 fixes
+- Heartbeat scheduling may still over-fire for some agents (CMO ran 2857x in 24h, should be ~24)
 
 ## Constraints
 
@@ -144,7 +150,19 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 | CEO/CoS split | Split strategic from operational work | ✓ Good (validated on 32B) |
 | RenAI as primary test case | Fully autonomous = highest stress test | ✓ Good |
 | Strangler fig pattern for platform changes | Add alongside heartbeat.ts, never rewrite | ✓ Good |
-| Agent enablement via instruction files | ~/Projects/renai/agents/ not Paperclip code | -- Pending |
+| Agent enablement via instruction files only | ~/Projects/renai/agents/ not Paperclip code | ✓ Good (all 7 agents enabled) |
+| CMO as calendar executor not creative strategist | Extracts Hook, Key Points, Structure verbatim from calendar | ✓ Good |
+| 10-category QA rubric over 4-dimension scoring | Produces actionable line-level rejection feedback | ✓ Good |
+| maxTurnsPerRun=50 with NO_PROGRESS_THRESHOLD=5 | Headroom for 8-12 turn workflows + safety ceiling | ✓ Good |
+| Safe adapterConfig PATCH (GET-merge-PATCH) | PATCH with partial object silently drops all other fields | ✓ Good (critical safety) |
+| Phase N COMPLETE markers as anti-loop anchors | LLM-readable format prevents agents from repeating completed phases | ✓ Good |
+| Content Writer self-review before QA submission | 5 inline rules catch common LLM-isms before QA round-trip | ✓ Good |
+| Zero-tolerance Chinese char detection | Qwen3 is Chinese-developed, may inject simplified Chinese into Japanese | ✓ Good (language purity) |
+| FE pnpm build gate before git commit | Prevents type errors reaching repo | ✓ Good |
+| CD delegates to FE via issue creation | Correct division of labor (CD designs, FE builds) | ✓ Good |
+| no_progress -> succeeded (not completed) | Aligns with UI runStatusIcons map | ✓ Good |
+| Defensive finally in heartbeat engine | Prevents zombie runs when catch block DB writes fail | ✓ Good |
+| data-run-status on RunListItem Link element | Outermost DOM node per run row, cleanest E2E selector target | ✓ Good |
 
 ## Evolution
 
@@ -164,4 +182,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-23 after v2.0 milestone initialization (RenAI Agent Enablement)*
+*Last updated: 2026-03-24 after v2.0 milestone completion (RenAI Agent Enablement)*

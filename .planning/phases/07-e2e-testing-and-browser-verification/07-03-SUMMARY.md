@@ -97,6 +97,13 @@ None - no external service configuration required. `agent-browser` must be insta
   - 07-03: Post-phase browser smoke script (this plan)
 - Run `bash scripts/post-phase-smoke.sh` after any future phase to verify the live app renders correctly
 
+## Self-Check: PASSED
+
+- `scripts/post-phase-smoke.sh` - in commit 8584aa76 (worktree branch, merged on phase completion)
+- `07-03-SUMMARY.md` - present at .planning/phases/07-e2e-testing-and-browser-verification/07-03-SUMMARY.md
+- Task commit 8584aa76 - verified via git log
+- Docs commit b5282e7b - verified via git log
+
 ---
 *Phase: 07-e2e-testing-and-browser-verification*
 *Completed: 2026-03-24*

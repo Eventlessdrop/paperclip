@@ -120,3 +120,12 @@ None - no external service configuration required.
 ---
 *Phase: 01-adapter-guards-and-startup-cleanup*
 *Completed: 2026-03-21*
+
+## Self-Check: PASSED
+
+- FOUND: packages/adapters/lmstudio-direct/src/server/context-budget.ts
+- FOUND: packages/adapters/lmstudio-direct/src/server/context-budget.test.ts
+- FOUND: packages/adapters/lmstudio-direct/vitest.config.ts
+- FOUND: .planning/phases/01-adapter-guards-and-startup-cleanup/01-01-SUMMARY.md
+- FOUND: commit ed41294d (Task 1 - context-budget module)
+- FOUND: commit f04afe87 (Task 2 - execute.ts wiring)
