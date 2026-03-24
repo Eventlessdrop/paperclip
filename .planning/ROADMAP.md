@@ -180,16 +180,4 @@ Plans:
 
 ## Backlog
 
-### Phase 999.1: E2E Test Fixes and Server 500s (BACKLOG)
-
-**Goal:** Fix test failures found during Phase 7 E2E execution -- the tests are correctly catching real issues
-**Requirements:** TBD
-
-Known issues:
-1. **agent-detail.spec.ts** -- Uses `role: "worker"` but valid roles are: ceo, cto, cmo, cfo, engineer, designer, pm, qa, devops, researcher, general. Fix: change to `"general"`
-2. **smoke.spec.ts (dashboard + agents)** -- Console error listener catches 500s from `/api/instance/settings` (404 -- missing route or migration) and scheduler endpoints. Server-side fix needed.
-3. **smoke.spec.ts (morning review)** -- `h1` locator matches 2 elements (sidebar header + main content). Fix: use `.first()` or target `#main-content h1`
-4. **onboarding.spec.ts** -- Pre-existing upstream test assumes fresh state (no companies). Fails when companies already exist. Not caused by our changes.
-
-Plans:
-- [ ] TBD (promote with /gsd:review-backlog when ready)
+(Empty -- all items resolved or removed 2026-03-24)
