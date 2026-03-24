@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
 status: Ready to execute
-stopped_at: Phase 6 in progress. CoS running, all fixes applied. Awaiting overnight validation.
-last_updated: "2026-03-23T12:55:32.352Z"
+stopped_at: Completed 06.1-03-PLAN.md
+last_updated: "2026-03-24T01:17:12.603Z"
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 4
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 12
+  completed_plans: 11
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-23)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 06 — code-pipeline-end-to-end-validation
+**Current focus:** Phase 06.1 — heartbeat-stability-fixes
 
 ## Current Position
 
-Phase: 06 (code-pipeline-end-to-end-validation) — EXECUTING
-Plan: 2 of 2
+Phase: 06.1 (heartbeat-stability-fixes) — EXECUTING
+Plan: 3 of 3
 
 ## Performance Metrics
 
@@ -57,6 +57,8 @@ Plan: 2 of 2
 | Phase 05.5 P02 | 2 minutes | 2 tasks | 2 files |
 | Phase 06-code-pipeline-end-to-end-validation P01 | 5min | 2 tasks | 3 files |
 | Phase 06-code-pipeline-end-to-end-validation P02 | 5min | 1 tasks | 0 files |
+| Phase 06.1-heartbeat-stability-fixes P01 | 5min | 2 tasks | 2 files |
+| Phase 06.1-heartbeat-stability-fixes P03 | 5min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -91,10 +93,18 @@ Recent decisions affecting current work:
 - [Phase 06-01]: CD delegates to FE via issue creation (UUID 7fb8f0be) rather than calling pnpm build itself -- correct division of labor
 - [Phase 06-code-pipeline-end-to-end-validation]: Correct PATCH endpoint for agent status is /api/agents/{id}, not /api/companies/{companyId}/agents/{agentId}
 - [Phase 06-code-pipeline-end-to-end-validation]: Chief of Staff runtimeConfig was empty -- heartbeat must be explicitly configured for each agent via PATCH /api/agents/{id} with runtimeConfig.heartbeat object
+- [Phase 06.1-heartbeat-stability-fixes]: no_progress returns exitCode 0 and errorMessage null so heartbeat maps it to succeeded outcome, preserving errorCode no_progress for diagnostics
+- [Phase 06.1-heartbeat-stability-fixes]: runtimeEnv takes priority over process.env in expandEnvVars with fallback chain -- ensures per-run JWT tokens override stale process environment
+- [Phase 06.1-03]: Heartbeat skip message uses double-hyphen not em dash per project writing-style rules
+- [Phase 06.1-03]: heartbeatsApi.list requires explicit undefined as agentId before limit -- passing 50 as second arg would silently bind to agentId parameter
 
 ### Pending Todos
 
 None yet.
+
+### Roadmap Evolution
+
+- Phase 06.1 inserted after Phase 6: Heartbeat Stability Fixes (URGENT) -- Fix 7 runtime bugs: no_progress exit code 1, "completed" status invisible in UI, zombie runs surviving restart, http_request env var expansion broken, heartbeat button silent skip, unbounded run queries, missing migration
 
 ### Blockers/Concerns
 
@@ -105,6 +115,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T12:55:32.347Z
-Stopped at: Phase 6 in progress. CoS running, all fixes applied. Awaiting overnight validation.
-Resume file: .planning/phases/06-code-pipeline-end-to-end-validation/6-CONTEXT.md
+Last session: 2026-03-24T01:17:12.600Z
+Stopped at: Completed 06.1-03-PLAN.md
+Resume file: None

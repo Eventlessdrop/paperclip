@@ -158,9 +158,9 @@ Plans:
 **Goal:** Fix 6 confirmed runtime bugs across the adapter, heartbeat engine, and UI layers that cause incorrect run statuses, zombie runs surviving restart, broken http_request auth, silent heartbeat button failures, and slow page loads
 **Requirements**: HSF-01, HSF-02, HSF-03, HSF-04, HSF-05, HSF-06
 **Depends on:** Phase 6
-**Plans:** 3 plans
+**Plans:** 2/3 plans executed
 
 Plans:
-- [ ] 06.1-01-PLAN.md -- Adapter fixes: no_progress exit code and http_request env var expansion
+- [x] 06.1-01-PLAN.md -- Adapter fixes: no_progress exit code and http_request env var expansion
 - [ ] 06.1-02-PLAN.md -- Heartbeat engine fixes: no_work status, reaper query, defensive finally
-- [ ] 06.1-03-PLAN.md -- UI fixes: invoke skip feedback and heartbeat list pagination
+- [x] 06.1-03-PLAN.md -- UI fixes: invoke skip feedback and heartbeat list pagination
