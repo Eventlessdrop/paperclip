@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
 status: Phase complete — ready for verification
-stopped_at: Completed 07-03-PLAN.md -- post-phase browser smoke script
-last_updated: "2026-03-24T02:49:01.009Z"
+stopped_at: Completed 07-04-PLAN.md -- E2ET-03 DOM assertion gap closure
+last_updated: "2026-03-24T03:39:31.008Z"
 progress:
   total_phases: 6
   completed_phases: 6
-  total_plans: 15
-  completed_plans: 15
+  total_plans: 16
+  completed_plans: 16
 ---
 
 # Project State
@@ -63,6 +63,7 @@ Plan: 3 of 3
 | Phase 07-e2e-testing-and-browser-verification P02 | 1min | 1 tasks | 1 files |
 | Phase 07 P01 | 3min | 1 tasks | 1 files |
 | Phase 07-e2e-testing-and-browser-verification P03 | 5min | 1 tasks | 1 files |
+| Phase 07-e2e-testing-and-browser-verification P04 | 3min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,7 @@ Recent decisions affecting current work:
 - [Phase 07-01]: company creation sends { name } only -- issuePrefix read from response, not passed as input
 - [Phase 07-03]: agent-browser snapshot output grep is the signal mechanism -- no Playwright, no npm deps, just bash
 - [Phase 07-03]: Post-phase smoke script fetches issuePrefix dynamically from GET /api/companies -- no hardcoded company prefix
+- [Phase 07-e2e-testing-and-browser-verification]: data-run-status placed on Link element (RunListItem) -- outermost DOM node per run row, cleanest selector target for E2E assertions
 
 ### Pending Todos
 
@@ -128,6 +130,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T02:49:01.005Z
-Stopped at: Completed 07-03-PLAN.md -- post-phase browser smoke script
+Last session: 2026-03-24T03:39:31.005Z
+Stopped at: Completed 07-04-PLAN.md -- E2ET-03 DOM assertion gap closure
 Resume file: None
