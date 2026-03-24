@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
 status: Ready to execute
-stopped_at: Completed 07-02-PLAN.md -- Playwright smoke tests for dashboard, agents, morning review
-last_updated: "2026-03-24T02:42:55.287Z"
+stopped_at: Completed 07-01-PLAN.md -- agent detail Playwright E2E tests
+last_updated: "2026-03-24T02:44:26.297Z"
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 15
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-23)
 ## Current Position
 
 Phase: 07 (e2e-testing-and-browser-verification) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Plan: 2 of 3
 | Phase 06.1-heartbeat-stability-fixes P03 | 5min | 2 tasks | 5 files |
 | Phase 06.1-heartbeat-stability-fixes P02 | 5 | 1 tasks | 1 files |
 | Phase 07-e2e-testing-and-browser-verification P02 | 1min | 1 tasks | 1 files |
+| Phase 07 P01 | 3min | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -104,6 +105,8 @@ Recent decisions affecting current work:
 - [Phase 06.1-heartbeat-stability-fixes]: Defensive finally: getRun check + setRunStatus failed if still running prevents zombie runs when catch block DB writes fail
 - [Phase 07-02]: smoke.spec.ts beforeAll fetches existing companies first to avoid duplicate E2E company creation on repeated runs
 - [Phase 07-02]: Used text=New Agent with .first() since Agents.tsx renders the text in two places (button and empty state)
+- [Phase 07-01]: SKIP_LLM declared but not used as invoke guard -- invoke endpoint returns run immediately, no LLM needed
+- [Phase 07-01]: company creation sends { name } only -- issuePrefix read from response, not passed as input
 
 ### Pending Todos
 
@@ -122,6 +125,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T02:42:55.276Z
-Stopped at: Completed 07-02-PLAN.md -- Playwright smoke tests for dashboard, agents, morning review
+Last session: 2026-03-24T02:44:26.294Z
+Stopped at: Completed 07-01-PLAN.md -- agent detail Playwright E2E tests
 Resume file: None
