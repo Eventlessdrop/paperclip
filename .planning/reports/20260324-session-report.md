@@ -1,0 +1,117 @@
+# GSD Session Report
+
+**Generated:** 2026-03-24
+**Project:** Paperclip -- AI Agent Orchestration Platform (local/jason fork)
+**Milestone:** v2.0 -- RenAI Agent Enablement
+
+---
+
+## Session Summary
+
+**Duration:** ~5 hours (03:06 - 08:00 JST)
+**Phase Progress:** Phase 6.1 + Phase 7 completed, backlog 999.1 created
+**Plans Executed:** 7 (3 in Phase 6.1, 4 in Phase 7)
+**Commits Made:** 39
+**Files Changed:** 34 files, 4,001 insertions, 63 deletions
+
+## Work Performed
+
+### Phases Completed
+
+**Phase 6.1: Heartbeat Stability Fixes (INSERTED)**
+- Investigated and fixed 6 runtime bugs causing broken agent experience
+- Traced all bugs to specific lines via 3 parallel investigation agents (debugger, mapper, explorer)
+- Executed 3 plans in parallel (Wave 1), all verified
+
+**Phase 7: E2E Testing and Browser Verification (NEW)**
+- Added 7 Playwright E2E tests across 2 spec files
+- Added agent-browser post-execution smoke script
+- Codex cross-AI review incorporated (6/6 concerns addressed)
+- Gap closure for DOM status attribute assertion
+- All tests passing against live server
+
+### Key Outcomes
+
+**Bug fixes (Phase 6.1):**
+- no_progress exits now return exitCode 0 (shows green "succeeded" not red "failed")
+- no_work exits use "succeeded" status (visible in UI, was invisible "completed")
+- Orphan reaper query fixed (uses computed queryStatuses, not hardcoded "running")
+- Defensive finally prevents permanent zombie runs
+- http_request tool now expands per-run env vars ($PAPERCLIP_API_KEY works)
+- Heartbeat invoke button shows feedback when skipped
+- All heartbeat list queries capped at 50 results
+
+**Testing (Phase 7):**
+- `tests/e2e/agent-detail.spec.ts` -- 4 tests (page load, empty runs, invoke, runs list + DOM status)
+- `tests/e2e/smoke.spec.ts` -- 3 tests (dashboard, agents list, morning review with error listeners)
+- `scripts/post-phase-smoke.sh` -- agent-browser CLI smoke check (3 pages)
+- `data-run-status` attribute added to AgentDetail.tsx for testability
+
+**Additional fixes discovered during testing:**
+- UTF-8 crash: SQL `left()` splitting multi-byte Japanese chars -- replaced with TypeScript truncation (aligned with upstream)
+- Agent role enum: tests revealed "worker" is not a valid role (must use "general")
+- Test companies cleaned up via psql
+
+### Decisions Made
+
+- Phase 6.1: no_progress returns exitCode 0, errorMessage null (preserves errorCode for diagnostics)
+- Phase 6.1: runtimeEnv takes priority over process.env in expandEnvVars
+- Phase 6.1: Reaper uses inArray(queryStatuses) for both queued and running zombies
+- Phase 7: Invoke test NOT guarded by SKIP_LLM (invoke doesn't need LLM)
+- Phase 7: Console error filtering for known background 500s (instance/settings, scheduler)
+- Phase 7: agent-browser for post-execution smoke (not Playwright MCP)
+- UTF-8 fix: Aligned with upstream approach (TypeScript slice, not SQL left)
+
+## Files Changed
+
+### Phase 6.1 (Bug Fixes)
+- `packages/adapters/lmstudio-direct/src/server/execute.ts` -- no_progress exit code
+- `packages/adapters/lmstudio-direct/src/server/tools.ts` -- http_request env var expansion
+- `server/src/services/heartbeat.ts` -- no_work status, reaper query, defensive finally, UTF-8 fix
+- `ui/src/pages/AgentDetail.tsx` -- invoke skip feedback, heartbeats limit, data-run-status attr
+- `ui/src/pages/Inbox.tsx` -- heartbeats limit 50
+- `ui/src/pages/Dashboard.tsx` -- heartbeats limit 50
+- `ui/src/pages/Agents.tsx` -- heartbeats limit 50
+- `ui/src/hooks/useInboxBadge.ts` -- heartbeats limit 50
+
+### Phase 7 (E2E Tests)
+- `tests/e2e/agent-detail.spec.ts` -- NEW (197 lines)
+- `tests/e2e/smoke.spec.ts` -- NEW (145 lines)
+- `scripts/post-phase-smoke.sh` -- NEW (161 lines)
+
+### Planning Artifacts
+- 20+ planning docs created across .planning/phases/06.1-*/ and .planning/phases/07-*/
+
+## Blockers & Open Items
+
+### Backlog 999.1: E2E Test Fixes and Server 500s
+1. `/api/instance/settings/platform` returns 404 (route doesn't exist)
+2. Onboarding E2E test assumes fresh state (pre-existing upstream issue)
+3. Company deletion requires manual SQL (FK cascade not implemented in API)
+
+### Todo: Corrupt UTF-8 prevention
+- Fixed the immediate crash (SQL left -> TypeScript slice)
+- Still need UTF-8 sanitization at the storage layer to prevent future occurrences
+
+### Operational
+- All 7 RenAI agents reset to idle, server running via launchd
+- `psql` now installed globally via `brew install libpq`
+- Development restarts kill running agents -- recommend stable branch / worktree separation
+
+## Estimated Resource Usage
+
+| Metric | Count |
+|--------|-------|
+| Commits | 39 |
+| Files changed | 34 |
+| Plans executed | 7 (Phase 6.1: 3, Phase 7: 4) |
+| Subagents spawned | ~20 (debugger, mapper, explorer, researchers, planners, checkers, executors, verifiers) |
+| Codex reviews | 1 (Phase 7 cross-AI review) |
+| E2E test runs | 5+ (iterating on fixes) |
+
+> **Note:** Token and cost estimates require API-level instrumentation.
+> These metrics reflect observable session activity only.
+
+---
+
+*Generated by `/gsd:session-report`*
