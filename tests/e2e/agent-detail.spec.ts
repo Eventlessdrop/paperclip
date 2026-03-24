@@ -54,7 +54,7 @@ test.describe("Agent detail page", () => {
       {
         data: {
           name: "E2E Test Agent",
-          role: "worker",
+          role: "general",
           adapterType: "lmstudio_direct",
         },
       }

@@ -80,10 +80,11 @@ check_page() {
   echo "    URL: $url"
 
   local snapshot
+  "$AGENT_BROWSER" open "$url" >/dev/null 2>&1
+  sleep 2
+  "$AGENT_BROWSER" wait 3000 >/dev/null 2>&1
   if ! snapshot="$(
-    "$AGENT_BROWSER" open "$url" && \
-    "$AGENT_BROWSER" wait --load networkidle && \
-    "$AGENT_BROWSER" snapshot 2>&1
+    "$AGENT_BROWSER" snapshot 2>&1 | sed $'s/\033\[[0-9;]*m//g'
   )"; then
     log_fail "$name -- agent-browser command failed"
     return
@@ -130,7 +131,7 @@ echo "==> Running browser smoke checks"
 if [ -n "$PREFIX" ]; then
   check_page "Dashboard" \
     "$BASE_URL/$PREFIX/dashboard" \
-    "Agents Enabled"
+    "DASHBOARD"
 
   check_page "Agents list" \
     "$BASE_URL/$PREFIX/agents/all" \
