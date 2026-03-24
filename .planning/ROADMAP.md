@@ -54,7 +54,10 @@ Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
   3. lastHeartbeatAt is written at enqueue time so the interval is measured from when the run was queued, not when it finished
   4. An agent assigned to a done or closed issue exits with no_work instead of attempting to re-execute that issue
   5. The no_work pre-check query excludes done and closed statuses from the assigned issue count
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 08-01-PLAN.md -- Fix tickTimers scheduling: duplicate enqueue guard + enqueue-time lastHeartbeatAt + over-firing test
+- [ ] 08-02-PLAN.md -- Stale issue detection: verify pre-check whitelist + terminal status guard + tests
 
 ### Phase 9: drizzle-kit Reconciliation
 **Goal**: Running `pnpm db:generate` after a schema change produces a correct migration without errors
@@ -100,7 +103,7 @@ Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
 | 6. Code Pipeline + End-to-End | v2.0 | 2/2 | Complete | 2026-03-23 |
 | 6.1. Heartbeat Stability Fixes | v2.0 | 3/3 | Complete | 2026-03-24 |
 | 7. E2E Testing and Browser Verification | v2.0 | 4/4 | Complete | 2026-03-24 |
-| 8. Scheduling & Stale Issue Fixes | v2.1 | 0/? | Not started | - |
+| 8. Scheduling & Stale Issue Fixes | v2.1 | 0/2 | In progress | - |
 | 9. drizzle-kit Reconciliation | v2.1 | 0/? | Not started | - |
 | 10. Scheduling Observability | v2.1 | 0/? | Not started | - |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
