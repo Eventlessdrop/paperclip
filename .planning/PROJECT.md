@@ -10,6 +10,17 @@ All 7 RenAI agents are now enabled with structured instruction workflows, coveri
 
 Agents reliably execute work autonomously -- picking up issues, completing tasks, learning from mistakes, and reporting results -- without crashing, looping, or requiring human intervention.
 
+## Current Milestone: v2.1 Runtime Validation & Platform Hardening
+
+**Goal:** Fix the heartbeat scheduling bug and platform rough edges so the 7-agent RenAI pipeline produces real overnight output, closing the 3 deferred E2EV gaps from v2.0.
+
+**Target features:**
+- Heartbeat scheduling fix (agents respect interval, no over-firing)
+- Stale issue detection (agents don't get stuck on already-completed work)
+- drizzle-kit generate reconciliation (auto-generated migrations working again)
+- Overnight runtime validation (E2EV-01/02/03 satisfied with real activity)
+- Observability improvements (operator can diagnose scheduling/run issues faster)
+
 ## Requirements
 
 ### Validated
@@ -69,9 +80,15 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 
 ### Active
 
-<!-- Next milestone requirements go here. -->
+<!-- v2.1: Runtime Validation & Platform Hardening -->
 
-(None yet -- run `/gsd:new-milestone` to define next milestone)
+- [ ] Heartbeat scheduling respects configured interval for all exit types (no_work, succeeded, failed)
+- [ ] Stale issue detection prevents agents from retrying completed/done work
+- [ ] drizzle-kit generate produces correct migrations from schema changes
+- [ ] Full overnight run: CoS assigns work, workers execute, QA reviews content (E2EV-01)
+- [ ] At least one article completes CMO->CW->QA pipeline overnight (E2EV-02)
+- [ ] Morning review shows meaningful agent activity (E2EV-03)
+- [ ] Operator can see scheduling diagnostics (interval, next fire time, over-fire detection)
 
 ### Out of Scope
 
@@ -182,4 +199,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-24 after v2.0 milestone completion (RenAI Agent Enablement)*
+*Last updated: 2026-03-24 after v2.1 milestone initialization (Runtime Validation & Platform Hardening)*
