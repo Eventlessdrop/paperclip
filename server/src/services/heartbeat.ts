@@ -1857,7 +1857,7 @@ export function heartbeatService(db: Db) {
       })
       .from(heartbeatRuns)
       .innerJoin(agents, eq(heartbeatRuns.agentId, agents.id))
-      .where(eq(heartbeatRuns.status, "running"));
+      .where(inArray(heartbeatRuns.status, queryStatuses));
 
     const reaped: string[] = [];
 
@@ -2116,7 +2116,7 @@ export function heartbeatService(db: Db) {
         if (assignedIssueCount === 0) {
           logger.info({ agentId: agent.id, agentName: agent.name, runId }, "no_work: agent has no assigned issues, skipping LM Studio call");
 
-          await setRunStatus(runId, "completed", {
+          await setRunStatus(runId, "succeeded", {
             errorCode: "no_work",
             finishedAt: new Date(),
           });
@@ -2986,6 +2986,20 @@ export function heartbeatService(db: Db) {
         } finally {
           await releaseRuntimeServicesForRun(run.id).catch(() => undefined);
           activeRunExecutions.delete(run.id);
+          // Defensive: if the run is still "running" in DB (catch block's DB writes failed),
+          // force it to "failed" so it doesn't become a zombie.
+          try {
+            const finalCheck = await getRun(run.id);
+            if (finalCheck?.status === "running") {
+              await setRunStatus(run.id, "failed", {
+                errorCode: "unexpected_crash",
+                error: "Run was still running after execution completed -- forced to failed",
+                finishedAt: new Date(),
+              });
+            }
+          } catch {
+            // Best effort -- if DB is down we can't help
+          }
           await startNextQueuedRunForAgent(run.agentId);
         }
   }
