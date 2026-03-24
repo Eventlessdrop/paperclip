@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: RenAI Agent Enablement
-status: Milestone complete
-stopped_at: Completed 06.1-02-PLAN.md -- heartbeat status and reaper fixes applied
-last_updated: "2026-03-24T01:25:40.202Z"
+status: Ready to execute
+stopped_at: Completed 07-02-PLAN.md -- Playwright smoke tests for dashboard, agents, morning review
+last_updated: "2026-03-24T02:42:55.287Z"
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 5
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 15
+  completed_plans: 13
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-23)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 06.1 — heartbeat-stability-fixes
+**Current focus:** Phase 07 — e2e-testing-and-browser-verification
 
 ## Current Position
 
-Phase: 06.1
-Plan: Not started
+Phase: 07 (e2e-testing-and-browser-verification) — EXECUTING
+Plan: 2 of 3
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Plan: Not started
 | Phase 06.1-heartbeat-stability-fixes P01 | 5min | 2 tasks | 2 files |
 | Phase 06.1-heartbeat-stability-fixes P03 | 5min | 2 tasks | 5 files |
 | Phase 06.1-heartbeat-stability-fixes P02 | 5 | 1 tasks | 1 files |
+| Phase 07-e2e-testing-and-browser-verification P02 | 1min | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,8 @@ Recent decisions affecting current work:
 - [Phase 06.1-heartbeat-stability-fixes]: no_work exit uses succeeded (not completed) -- aligns with UI runStatusIcons map
 - [Phase 06.1-heartbeat-stability-fixes]: Reaper fix: inArray(heartbeatRuns.status, queryStatuses) catches both queued and running zombies on restart
 - [Phase 06.1-heartbeat-stability-fixes]: Defensive finally: getRun check + setRunStatus failed if still running prevents zombie runs when catch block DB writes fail
+- [Phase 07-02]: smoke.spec.ts beforeAll fetches existing companies first to avoid duplicate E2E company creation on repeated runs
+- [Phase 07-02]: Used text=New Agent with .first() since Agents.tsx renders the text in two places (button and empty state)
 
 ### Pending Todos
 
@@ -119,6 +122,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T01:20:28.957Z
-Stopped at: Completed 06.1-02-PLAN.md -- heartbeat status and reaper fixes applied
+Last session: 2026-03-24T02:42:55.276Z
+Stopped at: Completed 07-02-PLAN.md -- Playwright smoke tests for dashboard, agents, morning review
 Resume file: None

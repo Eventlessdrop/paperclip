@@ -174,5 +174,5 @@ Plans:
 
 Plans:
 - [ ] 07-01-PLAN.md -- Agent detail page E2E tests (page load, runs tab, invoke button, runs list)
-- [ ] 07-02-PLAN.md -- Smoke tests for dashboard, agents list, morning review (page-specific assertions + error listeners)
+- [x] 07-02-PLAN.md -- Smoke tests for dashboard, agents list, morning review (page-specific assertions + error listeners)
 - [ ] 07-03-PLAN.md -- Post-execution browser smoke script using agent-browser CLI
