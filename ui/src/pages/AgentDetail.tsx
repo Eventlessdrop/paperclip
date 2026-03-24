@@ -2681,6 +2681,7 @@ function RunListItem({ run, isSelected, agentId }: { run: HeartbeatRun; isSelect
   return (
     <Link
       to={isSelected ? `/agents/${agentId}/runs` : `/agents/${agentId}/runs/${run.id}`}
+      data-run-status={run.status}
       className={cn(
         "flex flex-col gap-1 w-full px-3 py-2.5 text-left border-b border-border last:border-b-0 transition-colors no-underline text-inherit",
         isSelected ? "bg-accent/40" : "hover:bg-accent/20",

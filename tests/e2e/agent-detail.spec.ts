@@ -187,5 +187,13 @@ test.describe("Agent detail page", () => {
 
     // "No runs yet." must NOT be visible after a run has been created
     await expect(page.locator("text=No runs yet.")).toHaveCount(0);
+
+    // E2ET-03: Assert run status is rendered in the DOM (not just API)
+    const runRow = page.locator("[data-run-status]").first();
+    await expect(runRow).toBeVisible({ timeout: 5_000 });
+    const status = await runRow.getAttribute("data-run-status");
+    expect([
+      "queued", "running", "succeeded", "failed", "timed_out", "cancelled",
+    ]).toContain(status);
   });
 });
