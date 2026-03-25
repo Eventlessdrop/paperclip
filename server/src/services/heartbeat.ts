@@ -2083,6 +2083,13 @@ export function heartbeatService(db: Db) {
         || agentNameLower.includes("chief-of-staff");
 
       if (!isCeoOrCos) {
+        // STALE-02: Only count issues in active statuses. Terminal statuses
+        // (done, cancelled) are excluded so agents with only completed work
+        // exit with no_work instead of invoking the LLM.
+        // Active: backlog, todo, in_progress, in_review, blocked
+        // Terminal (excluded): done, cancelled
+        // Note: checkoutRunId/executionRunId are cleared by releaseIssueExecutionAndPromote
+        // when runs complete, so terminal issues should not retain stale execution locks.
         const assignedIssueCount = await db
           .select({ count: sql<number>`count(*)::int` })
           .from(issues)
@@ -2139,6 +2146,7 @@ export function heartbeatService(db: Db) {
             id: issues.id,
             identifier: issues.identifier,
             title: issues.title,
+            status: issues.status, // STALE-01: needed for terminal status guard
             projectId: issues.projectId,
             projectWorkspaceId: issues.projectWorkspaceId,
             executionWorkspaceId: issues.executionWorkspaceId,
