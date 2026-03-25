@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { shouldSkipAgentEnqueue } from "../services/heartbeat.ts";
+import {
+  shouldSkipAgentEnqueue,
+  isTerminalIssueStatus,
+  TERMINAL_ISSUE_STATUSES,
+  ACTIVE_ISSUE_STATUSES_FOR_PRECHECK,
+} from "../services/heartbeat.ts";
 
 describe("shouldSkipAgentEnqueue (SCHED-01)", () => {
   it("returns true when agent has a queued run", () => {
@@ -73,5 +78,40 @@ describe("scheduling simulation (SCHED-04)", () => {
     for (let a = 0; a < AGENTS; a++) {
       expect(agentEnqueueCounts[a]).toBeGreaterThanOrEqual(1);
     }
+  });
+});
+
+describe("isTerminalIssueStatus (STALE-01)", () => {
+  it("returns true for done", () => {
+    expect(isTerminalIssueStatus("done")).toBe(true);
+  });
+
+  it("returns true for cancelled", () => {
+    expect(isTerminalIssueStatus("cancelled")).toBe(true);
+  });
+
+  it("returns false for active statuses", () => {
+    for (const status of ["backlog", "todo", "in_progress", "in_review", "blocked"]) {
+      expect(isTerminalIssueStatus(status)).toBe(false);
+    }
+  });
+});
+
+describe("ACTIVE_ISSUE_STATUSES_FOR_PRECHECK (STALE-02)", () => {
+  it("includes exactly the 5 active statuses", () => {
+    expect([...ACTIVE_ISSUE_STATUSES_FOR_PRECHECK].sort()).toEqual(
+      ["backlog", "blocked", "in_progress", "in_review", "todo"],
+    );
+  });
+
+  it("does not include terminal statuses", () => {
+    for (const terminal of TERMINAL_ISSUE_STATUSES) {
+      expect(ACTIVE_ISSUE_STATUSES_FOR_PRECHECK).not.toContain(terminal);
+    }
+  });
+
+  it("active + terminal covers all non-hidden issue statuses", () => {
+    const all = [...ACTIVE_ISSUE_STATUSES_FOR_PRECHECK, ...TERMINAL_ISSUE_STATUSES].sort();
+    expect(all).toEqual(["backlog", "blocked", "cancelled", "done", "in_progress", "in_review", "todo"]);
   });
 });
