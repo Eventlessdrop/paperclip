@@ -4001,6 +4001,22 @@ export function heartbeatService(db: Db) {
         const elapsedMs = now.getTime() - baseline;
         if (elapsedMs < policy.intervalSec * 1000) continue;
 
+        // SCHED-01: Skip enqueue if agent already has a queued or running run
+        const [{ count: queuedOrRunningCount }] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(heartbeatRuns)
+          .where(
+            and(
+              eq(heartbeatRuns.agentId, agent.id),
+              inArray(heartbeatRuns.status, ["queued", "running"]),
+            ),
+          );
+        if (Number(queuedOrRunningCount) > 0) {
+          logger.debug({ agentId: agent.id, agentName: agent.name, queuedOrRunningCount }, "tickTimers: skipping enqueue, agent already has queued/running run");
+          skipped += 1;
+          continue;
+        }
+
         const run = await enqueueWakeup(agent.id, {
           source: "timer",
           triggerDetail: "system",
