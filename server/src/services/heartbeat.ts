@@ -445,6 +445,18 @@ export function shouldReapHeartbeatRunAsOrphan(input: {
   return now.getTime() - refTime >= staleThresholdMs;
 }
 
+/**
+ * SCHED-01/SCHED-04: Determines whether an agent should be skipped for enqueue
+ * because it already has queued or running runs.
+ */
+export function shouldSkipAgentEnqueue(input: {
+  existingRunStatuses: string[];
+}): boolean {
+  return input.existingRunStatuses.some(
+    (s) => s === "queued" || s === "running",
+  );
+}
+
 export function parseSessionCompactionPolicy(agent: typeof agents.$inferSelect): SessionCompactionPolicy {
   return resolveSessionCompactionPolicy(agent.adapterType, agent.runtimeConfig).policy;
 }
