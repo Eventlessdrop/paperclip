@@ -457,6 +457,27 @@ export function shouldSkipAgentEnqueue(input: {
   );
 }
 
+/**
+ * STALE-01: Terminal issue statuses that should trigger no_work exit.
+ * Issues in these statuses should never be re-executed.
+ */
+export const TERMINAL_ISSUE_STATUSES = ["done", "cancelled"] as const;
+
+/**
+ * STALE-02: Active issue statuses used in the no_work pre-check query.
+ * Only issues in these statuses count as "assigned work" for an agent.
+ */
+export const ACTIVE_ISSUE_STATUSES_FOR_PRECHECK = [
+  "backlog", "todo", "in_progress", "in_review", "blocked",
+] as const;
+
+/**
+ * STALE-01: Check if an issue status is terminal (done or cancelled).
+ */
+export function isTerminalIssueStatus(status: string): boolean {
+  return (TERMINAL_ISSUE_STATUSES as readonly string[]).includes(status);
+}
+
 export function parseSessionCompactionPolicy(agent: typeof agents.$inferSelect): SessionCompactionPolicy {
   return resolveSessionCompactionPolicy(agent.adapterType, agent.runtimeConfig).policy;
 }
@@ -2097,7 +2118,7 @@ export function heartbeatService(db: Db) {
             and(
               eq(issues.assigneeAgentId, agent.id),
               eq(issues.companyId, agent.companyId),
-              inArray(issues.status, ["backlog", "todo", "in_progress", "in_review", "blocked"]),
+              inArray(issues.status, [...ACTIVE_ISSUE_STATUSES_FOR_PRECHECK]),
               isNull(issues.hiddenAt),
             ),
           )
@@ -2162,8 +2183,7 @@ export function heartbeatService(db: Db) {
 
     // STALE-01: If the specific issue targeted by this run is in a terminal status,
     // exit with no_work. This prevents re-execution of done/cancelled issues like REN-66.
-    const TERMINAL_ISSUE_STATUSES = ["done", "cancelled"];
-    if (issueContext && TERMINAL_ISSUE_STATUSES.includes(issueContext.status)) {
+    if (issueContext && isTerminalIssueStatus(issueContext.status)) {
       logger.info(
         { agentId: agent.id, agentName: agent.name, runId, issueId, issueStatus: issueContext.status },
         "stale_issue: target issue is in terminal status, skipping execution",
