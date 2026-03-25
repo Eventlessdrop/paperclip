@@ -2159,6 +2159,27 @@ export function heartbeatService(db: Db) {
           .where(and(eq(issues.id, issueId), eq(issues.companyId, agent.companyId)))
           .then((rows) => rows[0] ?? null)
       : null;
+
+    // STALE-01: If the specific issue targeted by this run is in a terminal status,
+    // exit with no_work. This prevents re-execution of done/cancelled issues like REN-66.
+    const TERMINAL_ISSUE_STATUSES = ["done", "cancelled"];
+    if (issueContext && TERMINAL_ISSUE_STATUSES.includes(issueContext.status)) {
+      logger.info(
+        { agentId: agent.id, agentName: agent.name, runId, issueId, issueStatus: issueContext.status },
+        "stale_issue: target issue is in terminal status, skipping execution",
+      );
+      await setRunStatus(runId, "succeeded", {
+        errorCode: "no_work",
+        finishedAt: new Date(),
+      });
+      await setWakeupStatus(run.wakeupRequestId, "completed", {
+        finishedAt: new Date(),
+      });
+      await db.update(agents).set({ lastHeartbeatAt: new Date(), updatedAt: new Date() }).where(eq(agents.id, agent.id));
+      activeRunExecutions.delete(run.id);
+      return;
+    }
+
     const issueAssigneeOverrides =
       issueContext && issueContext.assigneeAgentId === agent.id
         ? parseIssueAssigneeAdapterOverrides(
