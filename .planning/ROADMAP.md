@@ -57,7 +57,7 @@ Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
 **Plans:** 2 plans
 Plans:
 - [x] 08-01-PLAN.md -- Fix tickTimers scheduling: duplicate enqueue guard + enqueue-time lastHeartbeatAt + over-firing test
-- [ ] 08-02-PLAN.md -- Stale issue detection: verify pre-check whitelist + terminal status guard + tests
+- [x] 08-02-PLAN.md -- Stale issue detection: verify pre-check whitelist + terminal status guard + tests
 
 ### Phase 9: drizzle-kit Reconciliation
 **Goal**: Running `pnpm db:generate` after a schema change produces a correct migration without errors

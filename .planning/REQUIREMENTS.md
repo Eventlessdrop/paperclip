@@ -14,8 +14,8 @@
 
 ### Stale Issue Detection
 
-- [ ] **STALE-01**: Agent skips issues already in done/closed status when checking for assigned work (prevents retry loops on completed issues like REN-66)
-- [ ] **STALE-02**: no_work pre-check query excludes done and closed statuses from the assigned issue count
+- [x] **STALE-01**: Agent skips issues already in done/closed status when checking for assigned work (prevents retry loops on completed issues like REN-66)
+- [x] **STALE-02**: no_work pre-check query excludes done and closed statuses from the assigned issue count
 
 ### drizzle-kit Reconciliation
 
@@ -57,8 +57,8 @@
 | SCHED-01 | Phase 8 | Complete |
 | SCHED-02 | Phase 8 | Complete |
 | SCHED-04 | Phase 8 | Complete |
-| STALE-01 | Phase 8 | Pending |
-| STALE-02 | Phase 8 | Pending |
+| STALE-01 | Phase 8 | Complete |
+| STALE-02 | Phase 8 | Complete |
 | DRKIT-01 | Phase 9 | Pending |
 | DRKIT-02 | Phase 9 | Pending |
 | SCHED-03 | Phase 10 | Pending |
