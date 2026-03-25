@@ -67,7 +67,10 @@ Plans:
   1. `pnpm db:generate` completes without snapshot collision errors after any schema change
   2. Snapshot files (meta/00NN_snapshot.json) exist for all migrations including manually-written ones (0042-0044)
   3. A test schema change produces a valid SQL migration file that applies cleanly with `pnpm db:migrate`
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 09-01-PLAN.md -- Fix snapshot collision (0031 prevId) and journal gap (add 0032-0037 entries)
+- [ ] 09-02-PLAN.md -- Generate missing snapshots for 0042-0044 and verify db:generate end-to-end
 
 ### Phase 10: Scheduling Observability
 **Goal**: Operator can diagnose scheduling and over-firing issues without reading raw database queries
@@ -103,8 +106,8 @@ Plans:
 | 6. Code Pipeline + End-to-End | v2.0 | 2/2 | Complete | 2026-03-23 |
 | 6.1. Heartbeat Stability Fixes | v2.0 | 3/3 | Complete | 2026-03-24 |
 | 7. E2E Testing and Browser Verification | v2.0 | 4/4 | Complete | 2026-03-24 |
-| 8. Scheduling & Stale Issue Fixes | v2.1 | 0/2 | In progress | - |
-| 9. drizzle-kit Reconciliation | v2.1 | 0/? | Not started | - |
+| 8. Scheduling & Stale Issue Fixes | v2.1 | 2/2 | Complete | - |
+| 9. drizzle-kit Reconciliation | v2.1 | 0/2 | In progress | - |
 | 10. Scheduling Observability | v2.1 | 0/? | Not started | - |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
 
