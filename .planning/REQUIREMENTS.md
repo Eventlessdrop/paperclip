@@ -7,10 +7,10 @@
 
 ### Heartbeat Scheduling
 
-- [ ] **SCHED-01**: tickTimers skips agents that already have a queued or running run (prevents duplicate enqueuing on every 30s tick)
-- [ ] **SCHED-02**: lastHeartbeatAt is updated at enqueue time, not only at completion time, so the interval is measured from last enqueue
+- [x] **SCHED-01**: tickTimers skips agents that already have a queued or running run (prevents duplicate enqueuing on every 30s tick)
+- [x] **SCHED-02**: lastHeartbeatAt is updated at enqueue time, not only at completion time, so the interval is measured from last enqueue
 - [ ] **SCHED-03**: Operator can see scheduling diagnostics per agent (lastHeartbeatAt, intervalSec, next eligible time, queued run count) in the UI agent detail page
-- [ ] **SCHED-04**: An agent with intervalSec=3600 fires at most 2x per hour even under serial execution contention (no 2857x/day over-firing)
+- [x] **SCHED-04**: An agent with intervalSec=3600 fires at most 2x per hour even under serial execution contention (no 2857x/day over-firing)
 
 ### Stale Issue Detection
 
@@ -54,9 +54,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCHED-01 | Phase 8 | Pending |
-| SCHED-02 | Phase 8 | Pending |
-| SCHED-04 | Phase 8 | Pending |
+| SCHED-01 | Phase 8 | Complete |
+| SCHED-02 | Phase 8 | Complete |
+| SCHED-04 | Phase 8 | Complete |
 | STALE-01 | Phase 8 | Pending |
 | STALE-02 | Phase 8 | Pending |
 | DRKIT-01 | Phase 9 | Pending |
