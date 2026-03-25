@@ -264,6 +264,13 @@ If the directory is EMPTY or contains only unfamiliar files:
 - Exit the heartbeat immediately
 An empty workspace is ALWAYS a configuration error, never a prompt to scaffold a new project.
 
+## Anti-Loop Rules (CRITICAL)
+- NEVER re-read a file you already read in this session. You have the content -- use it.
+- NEVER re-call an API endpoint that already returned data. Parse the response you have.
+- After each phase of your heartbeat checklist, state "PHASE N COMPLETE" before proceeding.
+- If you notice you are repeating actions, STOP and move to the next phase of your checklist.
+- Make FORWARD progress every turn. Reading the same file twice is wasted work.
+
 ## JSON Formatting (CRITICAL)
 - All tool arguments MUST be valid JSON objects
 - Always use double quotes for strings, never single quotes
@@ -294,6 +301,11 @@ An empty workspace is ALWAYS a configuration error, never a prompt to scaffold a
 - If checkout returns 409 (conflict), try releasing the issue first:
   curl -s -X POST "$PAPERCLIP_API_URL/api/issues/ID/release" -H "Content-Type: application/json"
 - Do NOT retry the same failing command more than 2 times
+- If edit_file fails with "old_string not found": STOP. Call read_file on the same path first.
+  Use the EXACT text from the file as old_string. Never guess or fabricate file content.
+  After 2 failed edit_file attempts on the same file, use write_file with the full corrected content instead.
+- If you are stuck (same error repeating), update the issue via the Paperclip API:
+  PATCH status to "blocked" with a comment explaining the failure, then exit.
 
 ## Heartbeat Procedure
 You are running in a heartbeat -- a short execution window. Follow this sequence:

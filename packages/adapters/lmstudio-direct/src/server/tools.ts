@@ -252,7 +252,7 @@ async function execEditFile(args: ToolArgs, cwd: string): Promise<string> {
   const content = await fs.readFile(filePath, "utf-8");
   const count = content.split(oldStr).length - 1;
   if (count === 0) {
-    return `Error: old_string not found in ${filePath}`;
+    return `Error: old_string not found in ${filePath}. RECOVERY: Call read_file on this path first to see the actual content, then use the exact text from the file as old_string. Do NOT retry with a guessed old_string.`;
   }
   if (count > 1) {
     return `Error: old_string found ${count} times in ${filePath} (must be unique)`;
