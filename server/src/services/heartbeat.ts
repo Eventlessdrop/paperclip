@@ -4029,8 +4029,18 @@ export function heartbeatService(db: Db) {
             now: now.toISOString(),
           },
         });
-        if (run) enqueued += 1;
-        else skipped += 1;
+        if (run) {
+          enqueued += 1;
+          // SCHED-02: Update lastHeartbeatAt at enqueue time so the interval
+          // is measured from when the run was queued, not when it finished.
+          // This is the PRIMARY defense against over-firing.
+          await db.update(agents).set({
+            lastHeartbeatAt: now,
+            updatedAt: now,
+          }).where(eq(agents.id, agent.id));
+        } else {
+          skipped += 1;
+        }
       }
 
       return { checked, enqueued, skipped };
