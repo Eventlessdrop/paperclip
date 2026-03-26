@@ -5,7 +5,8 @@ import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
 import { statusBadge, statusBadgeDefault } from "../lib/status-colors";
-import { Sunrise, RefreshCw, ChevronDown, ChevronRight, CheckCircle2, PlusCircle, AlertTriangle } from "lucide-react";
+import { Sunrise, RefreshCw, ChevronDown, ChevronRight, CheckCircle2, PlusCircle, AlertTriangle, FileText } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import type { MorningReviewAgentSummary } from "../api/morningReview";
 
 function relativeTime(isoString: string | null): string {
@@ -182,6 +183,13 @@ export function MorningReview() {
     staleTime: 60_000,
   });
 
+  const { data: digest } = useQuery({
+    queryKey: [...queryKeys.morningReview(selectedCompanyId!, hours), "digest"],
+    queryFn: () => morningReviewApi.latestDigest(selectedCompanyId!),
+    enabled: !!selectedCompanyId,
+    staleTime: 120_000,
+  });
+
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Page header */}
@@ -206,68 +214,96 @@ export function MorningReview() {
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
+      <div className="flex-1 min-h-0 overflow-hidden">
         {isLoading && (
-          <div className="text-sm text-muted-foreground">Loading...</div>
+          <div className="text-sm text-muted-foreground px-6 py-4">Loading...</div>
         )}
 
         {error && (
-          <div className="text-sm text-destructive">
+          <div className="text-sm text-destructive px-6 py-4">
             Failed to load morning review data.
           </div>
         )}
 
         {data && (
-          <>
-            {/* Summary stats bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-              <div className="rounded-lg border border-border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Runs</div>
-                <div className="text-xl font-semibold mt-0.5">{data.totals.runs}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">
-                  <span className="text-green-600 dark:text-green-400">{data.totals.successes} ok</span>
-                  {data.totals.failures > 0 && (
-                    <span className="text-red-600 dark:text-red-400 ml-2">{data.totals.failures} failed</span>
-                  )}
-                </div>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Agents w/ errors</div>
-                <div className={`text-xl font-semibold mt-0.5 ${
-                  data.totals.agentsWithErrors > 0 ? "text-red-600 dark:text-red-400" : ""
-                }`}>
-                  {data.totals.agentsWithErrors}
-                </div>
-                {data.totals.agentsInBackoff > 0 && (
-                  <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-                    {data.totals.agentsInBackoff} in backoff
+          <div className="flex h-full min-h-0">
+            {/* Left column: CEO Digest (sticky) */}
+            <div className="w-[40%] min-w-[320px] max-w-[520px] border-r border-border h-full overflow-y-auto shrink-0">
+              <div className="px-5 py-4">
+                {digest ? (
+                  <>
+                    <div className="flex items-center gap-2 mb-3">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                      <h2 className="text-sm font-semibold">CEO Digest</h2>
+                      <span className="text-xs text-muted-foreground ml-auto">{relativeTime(digest.createdAt)}</span>
+                    </div>
+                    <div className="prose prose-sm dark:prose-invert prose-headings:text-sm prose-headings:font-semibold prose-headings:mt-4 prose-headings:mb-1 prose-p:text-xs prose-p:leading-relaxed prose-p:my-1 prose-li:text-xs prose-li:my-0 prose-ul:my-1 prose-strong:text-foreground max-w-none">
+                      <ReactMarkdown>{digest.description ?? "*No digest content*"}</ReactMarkdown>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
+                    <FileText className="h-8 w-8 opacity-20" />
+                    <p className="text-xs text-center">No CEO digest yet today.<br />The digest routine runs at 6:30 AM.</p>
                   </div>
                 )}
               </div>
-              <div className="rounded-lg border border-border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Issues completed</div>
-                <div className="text-xl font-semibold mt-0.5">{data.totals.issuesCompleted}</div>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Issues created</div>
-                <div className="text-xl font-semibold mt-0.5">{data.totals.issuesCreated}</div>
-              </div>
             </div>
 
-            {/* Agent cards */}
-            {data.agents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
-                <Sunrise className="h-10 w-10 opacity-30" />
-                <p className="text-sm">No agent activity in the last {hours} hours</p>
+            {/* Right column: Stats + Agent cards (scrollable) */}
+            <div className="flex-1 min-w-0 h-full overflow-y-auto">
+              <div className="px-5 py-4">
+                {/* Summary stats bar */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                  <div className="rounded-lg border border-border bg-card p-3">
+                    <div className="text-xs text-muted-foreground">Runs</div>
+                    <div className="text-xl font-semibold mt-0.5">{data.totals.runs}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      <span className="text-green-600 dark:text-green-400">{data.totals.successes} ok</span>
+                      {data.totals.failures > 0 && (
+                        <span className="text-red-600 dark:text-red-400 ml-2">{data.totals.failures} failed</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-card p-3">
+                    <div className="text-xs text-muted-foreground">Agents w/ errors</div>
+                    <div className={`text-xl font-semibold mt-0.5 ${
+                      data.totals.agentsWithErrors > 0 ? "text-red-600 dark:text-red-400" : ""
+                    }`}>
+                      {data.totals.agentsWithErrors}
+                    </div>
+                    {data.totals.agentsInBackoff > 0 && (
+                      <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
+                        {data.totals.agentsInBackoff} in backoff
+                      </div>
+                    )}
+                  </div>
+                  <div className="rounded-lg border border-border bg-card p-3">
+                    <div className="text-xs text-muted-foreground">Issues completed</div>
+                    <div className="text-xl font-semibold mt-0.5">{data.totals.issuesCompleted}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-card p-3">
+                    <div className="text-xs text-muted-foreground">Issues created</div>
+                    <div className="text-xl font-semibold mt-0.5">{data.totals.issuesCreated}</div>
+                  </div>
+                </div>
+
+                {/* Agent cards */}
+                {data.agents.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
+                    <Sunrise className="h-10 w-10 opacity-30" />
+                    <p className="text-sm">No agent activity in the last {hours} hours</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {data.agents.map((agent) => (
+                      <AgentCard key={agent.agentId} agent={agent} />
+                    ))}
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {data.agents.map((agent) => (
-                  <AgentCard key={agent.agentId} agent={agent} />
-                ))}
-              </div>
-            )}
-          </>
+            </div>
+          </div>
         )}
       </div>
     </div>
