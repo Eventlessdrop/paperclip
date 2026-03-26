@@ -20,6 +20,14 @@ function relativeTime(isoString: string | null): string {
   return `${diffDays}d ago`;
 }
 
+function runCountColor(actual: number, expected: number): string {
+  if (expected <= 0) return "text-foreground"; // no scheduled interval, default color
+  const ratio = actual / expected;
+  if (ratio <= 1.2) return "text-green-600 dark:text-green-400";
+  if (ratio <= 2.0) return "text-yellow-600 dark:text-yellow-400";
+  return "text-red-600 dark:text-red-400";
+}
+
 function AgentCard({ agent }: { agent: MorningReviewAgentSummary }) {
   const [expanded, setExpanded] = useState(false);
   const hasErrors = agent.errorRuns.length > 0;
@@ -58,16 +66,24 @@ function AgentCard({ agent }: { agent: MorningReviewAgentSummary }) {
           {/* Metrics row */}
           <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
             <span>
-              <span className="font-medium text-foreground">{agent.runCount}</span> runs
+              <span className={`font-medium ${runCountColor(agent.runCount, agent.expectedRuns)}`}>{agent.runCount}</span> runs
+              {agent.expectedRuns > 0 && (
+                <span className="text-muted-foreground"> (expected ~{agent.expectedRuns})</span>
+              )}
             </span>
             {agent.runCount > 0 && (
               <>
                 <span className="text-green-600 dark:text-green-400">
                   {agent.successCount} ok
                 </span>
-                {agent.failureCount > 0 && (
+                {(agent.failureCount - agent.noWorkCount) > 0 && (
                   <span className="text-red-600 dark:text-red-400 font-medium">
-                    {agent.failureCount} failed
+                    {agent.failureCount - agent.noWorkCount} failed
+                  </span>
+                )}
+                {agent.noWorkCount > 0 && (
+                  <span className="text-muted-foreground">
+                    {agent.noWorkCount} no-work
                   </span>
                 )}
               </>
