@@ -227,6 +227,48 @@
       "breakpoints": true
     },
     {
+      "idx": 32,
+      "version": "7",
+      "when": 1773931592000,
+      "tag": "0032_pretty_doctor_octopus",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1773931592100,
+      "tag": "0033_shiny_black_tarantula",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1773931592200,
+      "tag": "0034_fat_dormammu",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1773931592300,
+      "tag": "0035_marvelous_satana",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1773931592400,
+      "tag": "0036_cheerful_nitro",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1773931592500,
+      "tag": "0037_friendly_eddie_brock",
+      "breakpoints": true
+    },
+    {
       "idx": 38,
       "version": "7",
       "when": 1773931592563,
