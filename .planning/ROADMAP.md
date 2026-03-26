@@ -80,8 +80,10 @@ Plans:
   1. Agent detail page shows scheduling diagnostics: lastHeartbeatAt, intervalSec, next eligible fire time, and queued run count
   2. Heartbeat run log entries include enqueue metadata: enqueue reason, time elapsed since last heartbeat, and queue depth at enqueue time
   3. Morning review page shows per-agent run counts for the review window so an over-firing agent is immediately visible without manual counting
-**Plans**: TBD
-**UI hint**: yes
+**Plans:** 2 plans
+Plans:
+- [ ] 10-01-PLAN.md -- Server API enrichment: queuedRunCount on agent detail, enqueue metadata in contextSnapshot, noWorkCount + expectedRuns on morning review
+- [ ] 10-02-PLAN.md -- UI: SchedulingCard on agent detail Dashboard + color-coded expected-vs-actual run counts on morning review
 
 ### Phase 11: Overnight Runtime Validation
 **Goal**: The 7-agent RenAI pipeline completes real work overnight, closing E2EV-01, E2EV-02, and E2EV-03
@@ -107,8 +109,8 @@ Plans:
 | 6.1. Heartbeat Stability Fixes | v2.0 | 3/3 | Complete | 2026-03-24 |
 | 7. E2E Testing and Browser Verification | v2.0 | 4/4 | Complete | 2026-03-24 |
 | 8. Scheduling & Stale Issue Fixes | v2.1 | 2/2 | Complete | - |
-| 9. drizzle-kit Reconciliation | v2.1 | 0/2 | In progress | - |
-| 10. Scheduling Observability | v2.1 | 0/? | Not started | - |
+| 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
+| 10. Scheduling Observability | v2.1 | 0/2 | Planned | - |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
 
 ## Backlog
