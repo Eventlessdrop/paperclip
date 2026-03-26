@@ -7,6 +7,8 @@ export class LoopDetector {
   private consecutiveFingerprints = 0;
   private lastFingerprint: string | null = null;
   private turnsWithoutApiCall = 0;
+  private consecutiveEndpointHits = 0;
+  private lastEndpointKey: string | null = null;
 
   /**
    * Check if the same tool call (name + args) has been made N consecutive times.
@@ -40,5 +42,46 @@ export class LoopDetector {
       this.turnsWithoutApiCall++;
     }
     return this.turnsWithoutApiCall >= NO_PROGRESS_THRESHOLD ? "no_progress" : "ok";
+  }
+
+  /**
+   * Track repeated calls to the same HTTP endpoint regardless of body/headers.
+   * For http_request: key = method + URL path (no query string).
+   * For run_command: key = extracted curl URL if it's a curl command.
+   * Returns "warning" at 3 hits, "loop" at 5 hits.
+   */
+  checkEndpointRepetition(
+    toolName: string,
+    toolArgs: Record<string, unknown>,
+  ): "loop" | "warning" | "ok" {
+    let endpointKey: string | null = null;
+
+    if (toolName === "http_request") {
+      const url = String(toolArgs.url ?? "");
+      const method = String(toolArgs.method ?? "GET").toUpperCase();
+      // Strip env vars and query params to normalize
+      const cleanUrl = url.replace(/\$\{?[A-Za-z_]+\}?/g, "ENVVAR").split("?")[0];
+      endpointKey = method + ":" + cleanUrl;
+    } else if (toolName === "run_command") {
+      const cmd = String(toolArgs.command ?? "");
+      const curlMatch = cmd.match(/curl\s+.*?(https?:\/\/\S+)/);
+      if (curlMatch) {
+        const cleanUrl = curlMatch[1]!.replace(/\$\{?[A-Za-z_]+\}?/g, "ENVVAR").replace(/["']/g, "").split("?")[0];
+        endpointKey = "curl:" + cleanUrl;
+      }
+    }
+
+    if (!endpointKey) return "ok";
+
+    if (endpointKey === this.lastEndpointKey) {
+      this.consecutiveEndpointHits++;
+    } else {
+      this.consecutiveEndpointHits = 1;
+      this.lastEndpointKey = endpointKey;
+    }
+
+    if (this.consecutiveEndpointHits >= 5) return "loop";
+    if (this.consecutiveEndpointHits >= 3) return "warning";
+    return "ok";
   }
 }
