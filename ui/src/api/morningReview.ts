@@ -59,10 +59,10 @@ export const morningReviewApi = {
   summary: (companyId: string, hours: number = 24) =>
     api.get<MorningReviewSummary>(`/companies/${companyId}/morning-review?hours=${hours}`),
 
-  /** Fetch the most recent "Morning Digest: ..." issue created by the CEO */
+  /** Fetch the most recent "Morning Digest: ..." issue (any status, includes routine executions) */
   latestDigest: async (companyId: string): Promise<MorningDigestIssue | null> => {
     const issues = await api.get<Array<MorningDigestIssue>>(
-      `/companies/${companyId}/issues?q=${encodeURIComponent("Morning Digest:")}&status=done&limit=1`,
+      `/companies/${companyId}/issues?q=${encodeURIComponent("Morning Digest")}&includeRoutineExecutions=true&limit=1`,
     );
     return issues.length > 0 ? issues[0]! : null;
   },
