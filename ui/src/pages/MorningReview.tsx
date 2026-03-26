@@ -230,17 +230,28 @@ export function MorningReview() {
             {/* Left column: CEO Digest (sticky) */}
             <div className="w-[40%] min-w-[320px] max-w-[520px] border-r border-border h-full overflow-y-auto shrink-0">
               <div className="px-5 py-4">
-                {digest ? (
+                {digest?.digestContent ? (
                   <>
                     <div className="flex items-center gap-2 mb-3">
                       <FileText className="h-4 w-4 text-muted-foreground" />
                       <h2 className="text-sm font-semibold">CEO Digest</h2>
-                      <span className="text-xs text-muted-foreground ml-auto">{relativeTime(digest.createdAt)}</span>
+                      <span className="text-xs text-muted-foreground ml-auto">
+                        {digest.issue.identifier} -- {relativeTime(digest.issue.createdAt)}
+                      </span>
                     </div>
                     <div className="prose prose-sm dark:prose-invert prose-headings:text-sm prose-headings:font-semibold prose-headings:mt-4 prose-headings:mb-1 prose-p:text-xs prose-p:leading-relaxed prose-p:my-1 prose-li:text-xs prose-li:my-0 prose-ul:my-1 prose-strong:text-foreground max-w-none">
-                      <ReactMarkdown>{digest.description ?? "*No digest content*"}</ReactMarkdown>
+                      <ReactMarkdown>{digest.digestContent}</ReactMarkdown>
                     </div>
                   </>
+                ) : digest?.issue ? (
+                  <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
+                    <FileText className="h-8 w-8 opacity-20" />
+                    <p className="text-xs text-center">
+                      Digest issue created ({digest.issue.identifier})<br />
+                      but CEO hasn't written the summary yet.
+                    </p>
+                    <span className="text-xs text-muted-foreground/60">Status: {digest.issue.status}</span>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
                     <FileText className="h-8 w-8 opacity-20" />
