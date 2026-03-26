@@ -638,6 +638,28 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         content: result,
       });
 
+      // --- HTTP 4xx error nudge (LOOP-04) ---
+      if (toolName === "http_request" && result.startsWith("HTTP 4")) {
+        const statusMatch = result.match(/^HTTP (\d+)/);
+        const statusCode = statusMatch?.[1] ?? "4xx";
+        messages.push({
+          role: "system",
+          content:
+            `The http_request returned HTTP ${statusCode}. READ the response body above carefully -- it tells you what is wrong. ` +
+            `Fix the request (URL, method, headers, or body) based on the error message before retrying. ` +
+            `Do NOT retry the same request unchanged.`,
+        });
+      }
+
+      if (toolName === "run_command" && /HTTP\/[\d.]+ 4\d\d/.test(result)) {
+        messages.push({
+          role: "system",
+          content:
+            `The command returned an HTTP 4xx error. READ the response body in the output above -- it explains what is wrong. ` +
+            `Fix the request before retrying. Do NOT run the same curl command unchanged.`,
+        });
+      }
+
       // --- Loop detection: fingerprint check (LOOP-01, LOOP-03) ---
       if (!parseError) {
         const fpResult = loopDetector.checkFingerprint(toolName, toolArgs);
