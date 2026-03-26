@@ -492,10 +492,27 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           timedOut: false,
           errorMessage: `LM Studio API error: ${res.status} ${res.statusText} - ${body}`,
           errorCode: "lmstudio_api_error",
+          usage: {
+            inputTokens: totalInputTokens,
+            outputTokens: totalOutputTokens,
+            cachedInputTokens: 0,
+          },
+          sessionId,
+          sessionParams: { sessionId, cwd },
+          sessionDisplayId: sessionId,
           provider: "lmstudio",
           model: resolvedModel,
           billingType: "unknown",
           costUsd: 0,
+          resultJson: {
+            result: `LM Studio API error: ${res.status} ${res.statusText}`,
+            lmstudio_status: res.status,
+            lmstudio_body: body?.slice(0, 1000) ?? "(no body)",
+            model: resolvedModel,
+            session_id: sessionId,
+            turns: turn,
+          },
+          summary: `LM Studio API error: ${res.status} ${res.statusText}`,
         };
       }
 
@@ -503,18 +520,36 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const isConnectionError = message.includes("ECONNREFUSED") || message.includes("fetch failed");
+      const errCode = isConnectionError ? "lmstudio_connection_error" : "lmstudio_api_error";
+      const errMsg = isConnectionError
+        ? `Cannot connect to LM Studio at ${baseUrl}. Is LM Studio running?`
+        : `LM Studio API call failed: ${message}`;
       return {
         exitCode: 1,
         signal: null,
         timedOut: message.includes("aborted"),
-        errorMessage: isConnectionError
-          ? `Cannot connect to LM Studio at ${baseUrl}. Is LM Studio running?`
-          : `LM Studio API call failed: ${message}`,
-        errorCode: isConnectionError ? "lmstudio_connection_error" : "lmstudio_api_error",
+        errorMessage: errMsg,
+        errorCode: errCode,
+        usage: {
+          inputTokens: totalInputTokens,
+          outputTokens: totalOutputTokens,
+          cachedInputTokens: 0,
+        },
+        sessionId,
+        sessionParams: { sessionId, cwd },
+        sessionDisplayId: sessionId,
         provider: "lmstudio",
         model: resolvedModel,
         billingType: "unknown",
         costUsd: 0,
+        resultJson: {
+          result: errMsg,
+          error_code: errCode,
+          model: resolvedModel,
+          session_id: sessionId,
+          turns: turn,
+        },
+        summary: errMsg,
       };
     }
 
@@ -711,6 +746,42 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
               turns: turn,
             },
             summary: `Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
+          };
+        }
+      }
+
+      // --- Semantic endpoint loop detection (LOOP-05) ---
+      if (toolName === "http_request" || toolName === "run_command") {
+        const epResult = loopDetector.checkEndpointRepetition(toolName, toolArgs);
+        if (epResult === "warning") {
+          messages.push({
+            role: "system",
+            content:
+              `WARNING: You have called the same API endpoint 3 times in a row. ` +
+              `If previous attempts failed, the response above tells you why. READ the error carefully. ` +
+              `If previous attempts succeeded, you already have the data -- use it. ` +
+              `Do NOT call the same endpoint again with minor variations.`,
+          });
+          await onLog("stderr", `[paperclip:lmstudio] Endpoint repetition warning: same endpoint hit 3 times\n`);
+        } else if (epResult === "loop") {
+          await onLog("stderr", `[paperclip:lmstudio] Endpoint repetition loop: same endpoint hit 5 times -- terminating\n`);
+          const messagesFile = await saveMessages(sessionId!, messages);
+          return {
+            exitCode: 1,
+            signal: null,
+            timedOut: false,
+            errorMessage: "Agent stuck in endpoint loop: same API endpoint called 5 consecutive times with varying args",
+            errorCode: "stuck_loop",
+            usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, cachedInputTokens: 0 },
+            sessionId,
+            sessionParams: { sessionId, cwd, messagesFile },
+            sessionDisplayId: sessionId,
+            provider: "lmstudio",
+            model: resolvedModel,
+            billingType: "unknown",
+            costUsd: 0,
+            resultJson: { result: "Endpoint repetition loop", model: resolvedModel, session_id: sessionId, turns: turn },
+            summary: "Agent stuck in endpoint loop",
           };
         }
       }
