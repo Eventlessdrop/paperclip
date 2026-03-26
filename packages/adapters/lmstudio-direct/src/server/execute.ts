@@ -641,7 +641,18 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       // --- Loop detection: fingerprint check (LOOP-01, LOOP-03) ---
       if (!parseError) {
         const fpResult = loopDetector.checkFingerprint(toolName, toolArgs);
-        if (fpResult === "loop") {
+        if (fpResult === "warning") {
+          // Nudge the LLM before it hits the kill threshold
+          messages.push({
+            role: "system",
+            content:
+              `WARNING: You just called ${toolName} with the same arguments twice in a row. ` +
+              `One more identical call will terminate your run. ` +
+              `You already have the result from the previous call -- use it. ` +
+              `Do something DIFFERENT: process the data you have, call a different tool, or update the issue status.`,
+          });
+          await onLog("stderr", `[paperclip:lmstudio] Loop warning: ${toolName} called with identical args 2 consecutive times -- nudge injected\n`);
+        } else if (fpResult === "loop") {
           await onLog("stderr", `[paperclip:lmstudio] Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times\n`);
           const messagesFile = await saveMessages(sessionId!, messages);
           emitEvent(onLog, {

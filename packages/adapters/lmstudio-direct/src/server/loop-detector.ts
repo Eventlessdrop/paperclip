@@ -13,7 +13,7 @@ export class LoopDetector {
    * Call once per tool call execution (not once per turn -- a turn may have multiple tool calls).
    * Returns "loop" when FINGERPRINT_LOOP_THRESHOLD consecutive identical fingerprints detected.
    */
-  checkFingerprint(toolName: string, toolArgs: Record<string, unknown>): "loop" | "ok" {
+  checkFingerprint(toolName: string, toolArgs: Record<string, unknown>): "loop" | "warning" | "ok" {
     const fp = createHash("sha256")
       .update(toolName + JSON.stringify(toolArgs))
       .digest("hex");
@@ -23,7 +23,9 @@ export class LoopDetector {
       this.consecutiveFingerprints = 1;
       this.lastFingerprint = fp;
     }
-    return this.consecutiveFingerprints >= FINGERPRINT_LOOP_THRESHOLD ? "loop" : "ok";
+    if (this.consecutiveFingerprints >= FINGERPRINT_LOOP_THRESHOLD) return "loop";
+    if (this.consecutiveFingerprints === FINGERPRINT_LOOP_THRESHOLD - 1) return "warning";
+    return "ok";
   }
 
   /**
