@@ -9,7 +9,7 @@
 
 - [x] **SCHED-01**: tickTimers skips agents that already have a queued or running run (prevents duplicate enqueuing on every 30s tick)
 - [x] **SCHED-02**: lastHeartbeatAt is updated at enqueue time, not only at completion time, so the interval is measured from last enqueue
-- [ ] **SCHED-03**: Operator can see scheduling diagnostics per agent (lastHeartbeatAt, intervalSec, next eligible time, queued run count) in the UI agent detail page
+- [x] **SCHED-03**: Operator can see scheduling diagnostics per agent (lastHeartbeatAt, intervalSec, next eligible time, queued run count) in the UI agent detail page
 - [x] **SCHED-04**: An agent with intervalSec=3600 fires at most 2x per hour even under serial execution contention (no 2857x/day over-firing)
 
 ### Stale Issue Detection
@@ -30,8 +30,8 @@
 
 ### Observability
 
-- [ ] **OBSV-01**: Heartbeat run log includes scheduling metadata (enqueue reason, time since last heartbeat, queue depth at enqueue)
-- [ ] **OBSV-02**: Morning review page shows per-agent run counts for the review window so over-firing is immediately visible
+- [x] **OBSV-01**: Heartbeat run log includes scheduling metadata (enqueue reason, time since last heartbeat, queue depth at enqueue)
+- [x] **OBSV-02**: Morning review page shows per-agent run counts for the review window so over-firing is immediately visible
 
 ## v2 Requirements
 
@@ -61,9 +61,9 @@
 | STALE-02 | Phase 8 | Complete |
 | DRKIT-01 | Phase 9 | Complete |
 | DRKIT-02 | Phase 9 | Complete |
-| SCHED-03 | Phase 10 | Pending |
-| OBSV-01 | Phase 10 | Pending |
-| OBSV-02 | Phase 10 | Pending |
+| SCHED-03 | Phase 10 | Complete |
+| OBSV-01 | Phase 10 | Complete |
+| OBSV-02 | Phase 10 | Complete |
 | RVAL-01 | Phase 11 | Pending |
 | RVAL-02 | Phase 11 | Pending |
 | RVAL-03 | Phase 11 | Pending |

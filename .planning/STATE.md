@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Runtime Validation & Platform Hardening
-status: Ready to plan
-stopped_at: Completed 09-02-PLAN.md -- snapshot generation and verification
-last_updated: "2026-03-26T06:17:31.071Z"
+status: Ready to execute
+stopped_at: Completed 10-01-PLAN.md -- server API scheduling metadata and no_work fix
+last_updated: "2026-03-26T12:43:46.128Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-24)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 09 — drizzle-kit-reconciliation
+**Current focus:** Phase 10 — scheduling-observability
 
 ## Current Position
 
-Phase: 10
-Plan: Not started
+Phase: 10 (scheduling-observability) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -38,6 +38,7 @@ Plan: Not started
 | Phase 08 P02 | 8min | 3 tasks | 2 files |
 | Phase 09 P01 | 4min | 2 tasks | 3 files |
 | Phase 09 P02 | 8min | 2 tasks | 4 files |
+| Phase 10 P01 | 7min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -54,6 +55,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 09]: Fix 0039 prevId opportunistically to repair pre-existing broken chain
 - [Phase 09]: Used drizzle-kit generate output as 0044 snapshot body for schema accuracy
 - [Phase 09]: 0042/0043 snapshot bodies identical to 0041 since their SQL changes were already reflected
+- [Phase 10]: queuedRunCount optional on AgentDetail; queueDepthAtEnqueue=0 hardcoded per SCHED-01 guard; isSchedulable gate for expectedRuns; no_work excluded from errorRuns and totals
 
 ### Pending Todos
 
@@ -67,6 +69,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-26T06:11:26.246Z
-Stopped at: Completed 09-02-PLAN.md -- snapshot generation and verification
+Last session: 2026-03-26T12:43:46.125Z
+Stopped at: Completed 10-01-PLAN.md -- server API scheduling metadata and no_work fix
 Resume file: None
