@@ -76,13 +76,14 @@ export async function recordRunOutcome(
     lastErrorCode: errorCode ?? null,
   });
 
-  // Global LM Studio connection backoff (RERR-04)
-  if (errorCode === "lmstudio_connection_error") {
+  // Global LM Studio backoff (RERR-04) -- connection errors AND API errors
+  // (500/502 from LM Studio affects all agents sharing the same server)
+  if (errorCode === "lmstudio_connection_error" || errorCode === "lmstudio_api_error") {
     await upsertHealthState(db, GLOBAL_SENTINEL, null, {
       consecutiveFailures: 1,
       backoffUntil: new Date(Date.now() + BACKOFF_INTERVAL_MS),
       maxRetriesExceeded: 0,
-      lastErrorCode: "lmstudio_connection_error",
+      lastErrorCode: errorCode,
     });
   }
 }
