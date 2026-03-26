@@ -4088,6 +4088,10 @@ export function heartbeatService(db: Db) {
             source: "scheduler",
             reason: "interval_elapsed",
             now: now.toISOString(),
+            enqueueReason: "timer",
+            timeSinceLastHeartbeatMs: elapsedMs,
+            // SCHED-01 guard (line 4066-4074) guarantees 0 queued/running runs at this point
+            queueDepthAtEnqueue: 0,
           },
         });
         if (run) {

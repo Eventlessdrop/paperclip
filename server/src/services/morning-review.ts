@@ -14,6 +14,7 @@ export function morningReviewService(db: Db) {
           runCount: sql<number>`count(*)::int`,
           successCount: sql<number>`count(*) filter (where ${heartbeatRuns.status} = 'succeeded')::int`,
           failureCount: sql<number>`count(*) filter (where ${heartbeatRuns.status} = 'failed')::int`,
+          noWorkCount: sql<number>`count(*) filter (where ${heartbeatRuns.status} = 'failed' and ${heartbeatRuns.errorCode} = 'no_work')::int`,
           totalTurns: sql<number>`coalesce(sum((${heartbeatRuns.resultJson}->>'turns')::int), 0)::int`,
           lastStatus: sql<string | null>`(array_agg(${heartbeatRuns.status} order by ${heartbeatRuns.createdAt} desc))[1]`,
           lastErrorCode: sql<string | null>`(array_agg(${heartbeatRuns.errorCode} order by ${heartbeatRuns.createdAt} desc))[1]`,
@@ -36,6 +37,7 @@ export function morningReviewService(db: Db) {
           name: agents.name,
           role: agents.role,
           status: agents.status,
+          runtimeConfig: agents.runtimeConfig,
         })
         .from(agents)
         .where(eq(agents.companyId, companyId));
@@ -65,6 +67,7 @@ export function morningReviewService(db: Db) {
             eq(heartbeatRuns.companyId, companyId),
             gte(heartbeatRuns.createdAt, since),
             eq(heartbeatRuns.status, "failed"),
+            sql`(${heartbeatRuns.errorCode} IS NULL OR ${heartbeatRuns.errorCode} != 'no_work')`,
           ),
         )
         .orderBy(desc(heartbeatRuns.createdAt));
@@ -121,6 +124,23 @@ export function morningReviewService(db: Db) {
         const health = healthMap.get(agent.id);
         const errors = errorRunsByAgent.get(agent.id) ?? [];
 
+        // Compute scheduling metadata from runtimeConfig
+        const rc = (agent.runtimeConfig ?? {}) as Record<string, unknown>;
+        const hb = (rc.heartbeat ?? {}) as Record<string, unknown>;
+        const heartbeatEnabled = hb.enabled !== false; // defaults to true per parseHeartbeatPolicy
+        const intervalSec = Math.max(0, Number(hb.intervalSec ?? 0));
+
+        // Account for agent status and heartbeat.enabled in expected runs
+        // Paused, terminated, or heartbeat-disabled agents should show expectedRuns=0
+        const isSchedulable = heartbeatEnabled
+          && intervalSec > 0
+          && agent.status !== "paused"
+          && agent.status !== "terminated"
+          && agent.status !== "pending_approval";
+        const expectedRuns = isSchedulable ? Math.round((hours * 3600) / intervalSec) : 0;
+
+        const noWorkCount = runs ? Number(runs.noWorkCount) : 0;
+
         return {
           agentId: agent.id,
           agentName: agent.name,
@@ -129,6 +149,9 @@ export function morningReviewService(db: Db) {
           runCount: runs ? Number(runs.runCount) : 0,
           successCount: runs ? Number(runs.successCount) : 0,
           failureCount: runs ? Number(runs.failureCount) : 0,
+          noWorkCount,
+          intervalSec,
+          expectedRuns,
           totalTurns: runs ? Number(runs.totalTurns) : 0,
           lastStatus: runs?.lastStatus ?? null,
           lastErrorCode: runs?.lastErrorCode ?? null,
@@ -150,10 +173,12 @@ export function morningReviewService(db: Db) {
         };
       });
 
-      // Sort: agents with errors first, then by run count descending
+      // Sort: agents with real errors first (excluding no_work), then by run count descending
       agentSummaries.sort((a, b) => {
-        if (a.failureCount > 0 && b.failureCount === 0) return -1;
-        if (a.failureCount === 0 && b.failureCount > 0) return 1;
+        const aRealFail = a.failureCount - a.noWorkCount;
+        const bRealFail = b.failureCount - b.noWorkCount;
+        if (aRealFail > 0 && bRealFail === 0) return -1;
+        if (aRealFail === 0 && bRealFail > 0) return 1;
         return b.runCount - a.runCount;
       });
 
@@ -166,7 +191,7 @@ export function morningReviewService(db: Db) {
           runs: agentSummaries.reduce((sum, a) => sum + a.runCount, 0),
           successes: agentSummaries.reduce((sum, a) => sum + a.successCount, 0),
           failures: agentSummaries.reduce((sum, a) => sum + a.failureCount, 0),
-          agentsWithErrors: agentSummaries.filter((a) => a.failureCount > 0).length,
+          agentsWithErrors: agentSummaries.filter((a) => (a.failureCount - a.noWorkCount) > 0).length,
           agentsInBackoff: agentSummaries.filter((a) => a.maxRetriesExceeded).length,
           issuesCompleted: agentSummaries.reduce((sum, a) => sum + a.issuesCompleted, 0),
           issuesCreated: agentSummaries.reduce((sum, a) => sum + a.issuesCreated, 0),
