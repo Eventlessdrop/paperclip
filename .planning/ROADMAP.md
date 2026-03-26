@@ -39,7 +39,7 @@ Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
 
 - [ ] **Phase 8: Scheduling & Stale Issue Fixes** - Fix heartbeat over-firing and stale issue retry loops in heartbeat.ts
 - [ ] **Phase 9: drizzle-kit Reconciliation** - Restore working migration generation by reconciling snapshot state
-- [ ] **Phase 10: Scheduling Observability** - Add scheduling diagnostics to agent UI and enrich heartbeat run logs
+- [x] **Phase 10: Scheduling Observability** - Add scheduling diagnostics to agent UI and enrich heartbeat run logs (completed 2026-03-26)
 - [ ] **Phase 11: Overnight Runtime Validation** - Deploy fixes and validate real overnight agent activity satisfies E2EV-01/02/03
 
 ## Phase Details
@@ -80,7 +80,7 @@ Plans:
   1. Agent detail page shows scheduling diagnostics: lastHeartbeatAt, intervalSec, next eligible fire time, and queued run count
   2. Heartbeat run log entries include enqueue metadata: enqueue reason, time elapsed since last heartbeat, and queue depth at enqueue time
   3. Morning review page shows per-agent run counts for the review window so an over-firing agent is immediately visible without manual counting
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [x] 10-01-PLAN.md -- Server API enrichment: queuedRunCount on agent detail, enqueue metadata in contextSnapshot, noWorkCount + expectedRuns on morning review
 - [ ] 10-02-PLAN.md -- UI: SchedulingCard on agent detail Dashboard + color-coded expected-vs-actual run counts on morning review
@@ -110,7 +110,7 @@ Plans:
 | 7. E2E Testing and Browser Verification | v2.0 | 4/4 | Complete | 2026-03-24 |
 | 8. Scheduling & Stale Issue Fixes | v2.1 | 2/2 | Complete | - |
 | 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
-| 10. Scheduling Observability | v2.1 | 1/2 | In Progress|  |
+| 10. Scheduling Observability | v2.1 | 1/2 | Complete    | 2026-03-26 |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
 
 ## Backlog
