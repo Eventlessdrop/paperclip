@@ -14,13 +14,13 @@ Add scheduling diagnostics to the Paperclip UI so operators can diagnose over-fi
 ## Implementation Decisions
 
 ### Agent detail page scheduling diagnostics (SCHED-03)
-- **D-01:** Add a "Scheduling" section to the existing `ui/src/pages/AgentDetail.tsx` page showing:
-  - `lastHeartbeatAt` (already returned by the API as a timestamp, display as relative time e.g. "5m ago")
-  - `intervalSec` (from heartbeatPolicy, display as human-readable e.g. "1h" or "30m")
-  - Next eligible fire time (computed: lastHeartbeatAt + intervalSec, display as relative time e.g. "in 55m")
-  - Queued run count (new API field needed -- count of heartbeat_runs with status "queued" for this agent)
-- **D-02:** Place the scheduling section in the agent detail sidebar or as an info card below the agent status badge. Follow existing card/section patterns in AgentDetail.tsx.
-- **D-03:** The queued run count requires a new field in the agent detail API response. Add `queuedRunCount` to the GET /api/agents/:id endpoint by counting heartbeat_runs where status = "queued" and agentId matches.
+- **D-01:** Add a "Scheduling" card to the Dashboard tab of `ui/src/pages/AgentDetail.tsx`, placed between the "Latest Run" card and the 4 charts row. Card shows:
+  - `lastHeartbeatAt` (already returned by API, display as relative time e.g. "5m ago")
+  - `intervalSec` (from heartbeatPolicy, display human-readable e.g. "1h" or "30m")
+  - Next eligible fire time (computed: lastHeartbeatAt + intervalSec, display as static relative text e.g. "in 47m" -- no live countdown, refreshes with TanStack Query refetch)
+  - Queued run count (new API field -- count of heartbeat_runs with status "queued" for this agent)
+- **D-02:** The card follows the existing card pattern on AgentDetail Dashboard (same styling as Latest Run, Costs cards). NOT on Configuration tab -- needs to be visible at a glance.
+- **D-03:** Add `queuedRunCount` to the GET /api/agents/:id response by counting heartbeat_runs where status = "queued" and agentId matches.
 
 ### Heartbeat run log enrichment (OBSV-01)
 - **D-04:** When tickTimers enqueues a run via enqueueWakeup, include metadata in the run's contextSnapshot:
@@ -28,15 +28,17 @@ Add scheduling diagnostics to the Paperclip UI so operators can diagnose over-fi
   - `timeSinceLastHeartbeatMs`: elapsed time since lastHeartbeatAt at enqueue time
   - `queueDepthAtEnqueue`: count of already-queued runs for this agent at enqueue time
 - **D-05:** Store these in the existing `contextSnapshot` JSONB column on heartbeat_runs (no schema change needed).
-- **D-06:** Display the enqueue metadata in the existing run detail/transcript view. The run transcript UI already renders contextSnapshot fields -- add the three new fields to the display.
+- **D-06:** Display enqueue metadata in TWO places:
+  - **Morning review cards** (summary): show enqueue reason + time since last heartbeat inline on each agent's run entries
+  - **Run detail/transcript view** (full): show all three fields (reason, elapsed, queue depth) in the contextSnapshot display
 
 ### Morning review per-agent run counts (OBSV-02)
 - **D-07:** The morning review page already exists at `ui/src/pages/MorningReview.tsx` with per-agent cards showing error runs. Extend each agent card to show:
   - Total run count for the review window
   - Breakdown by status: succeeded, failed, no_work
-  - Visual indicator if run count exceeds 2x the expected rate (intervalSec-based, e.g. an agent with 1h interval should have ~8 runs in an 8h window, >16 is flagged)
+  - **Expected rate comparison**: show actual vs expected side-by-side, e.g. "24 runs (expected ~24)" in green or "200 runs (expected ~24)" in red. This is more informative than a simple badge -- the operator immediately sees the ratio without needing to know the interval.
 - **D-08:** The morning review API at `server/src/routes/morning-review.ts` already returns per-agent run data. Verify it includes run counts and add the count breakdown if missing.
-- **D-09:** Use a simple color-coded badge for the over-firing indicator: green (normal), yellow (1.5x expected), red (2x+ expected).
+- **D-09:** Color the run count text based on ratio to expected: green (<=1.2x), yellow (1.2x-2x), red (>2x). No separate badge -- the color on the number itself is sufficient.
 
 ### API changes summary
 - **D-10:** GET /api/agents/:id -- add `queuedRunCount` to response
@@ -44,11 +46,10 @@ Add scheduling diagnostics to the Paperclip UI so operators can diagnose over-fi
 - **D-12:** No new API endpoints needed. No new database tables or columns.
 
 ### Claude's Discretion
-- Exact placement of the scheduling section within AgentDetail.tsx layout
-- Whether to use a card, table, or inline stats for the diagnostics display
-- Styling details for the over-firing indicator badges
+- Internal layout of the Scheduling card (horizontal stats row vs vertical list vs mini-table)
 - Whether to add tooltips explaining what each diagnostic field means
-- The exact threshold multipliers for the yellow/red over-firing indicators
+- Exact Tailwind color classes for the green/yellow/red run count text
+- Whether the "expected ~N" text needs a tooltip explaining how it's computed
 
 </decisions>
 
