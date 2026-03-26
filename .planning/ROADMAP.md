@@ -69,7 +69,7 @@ Plans:
   3. A test schema change produces a valid SQL migration file that applies cleanly with `pnpm db:migrate`
 **Plans:** 2 plans
 Plans:
-- [ ] 09-01-PLAN.md -- Fix snapshot collision (0031 prevId) and journal gap (add 0032-0037 entries)
+- [x] 09-01-PLAN.md -- Fix snapshot collision (0031 prevId) and journal gap (add 0032-0037 entries)
 - [ ] 09-02-PLAN.md -- Generate missing snapshots for 0042-0044 and verify db:generate end-to-end
 
 ### Phase 10: Scheduling Observability

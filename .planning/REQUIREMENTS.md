@@ -19,7 +19,7 @@
 
 ### drizzle-kit Reconciliation
 
-- [ ] **DRKIT-01**: Running `pnpm db:generate` after a schema change produces a correct migration SQL file without snapshot errors
+- [x] **DRKIT-01**: Running `pnpm db:generate` after a schema change produces a correct migration SQL file without snapshot errors
 - [ ] **DRKIT-02**: Migration snapshots (meta/00NN_snapshot.json) exist for all migrations including manually-written ones (0042-0044)
 
 ### Runtime Validation (carried from v2.0)
@@ -59,7 +59,7 @@
 | SCHED-04 | Phase 8 | Complete |
 | STALE-01 | Phase 8 | Complete |
 | STALE-02 | Phase 8 | Complete |
-| DRKIT-01 | Phase 9 | Pending |
+| DRKIT-01 | Phase 9 | Complete |
 | DRKIT-02 | Phase 9 | Pending |
 | SCHED-03 | Phase 10 | Pending |
 | OBSV-01 | Phase 10 | Pending |
