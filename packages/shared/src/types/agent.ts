@@ -87,6 +87,7 @@ export interface Agent {
 export interface AgentDetail extends Agent {
   chainOfCommand: AgentChainOfCommandEntry[];
   access: AgentAccessState;
+  queuedRunCount?: number;
 }
 
 export interface AgentKeyCreated {

@@ -8,6 +8,9 @@ export interface MorningReviewAgentSummary {
   runCount: number;
   successCount: number;
   failureCount: number;
+  noWorkCount: number;
+  intervalSec: number;
+  expectedRuns: number;
   totalTurns: number;
   lastStatus: string | null;
   lastErrorCode: string | null;
