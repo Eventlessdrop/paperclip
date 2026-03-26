@@ -1133,6 +1133,83 @@ function LatestRunCard({ runs, agentId }: { runs: HeartbeatRun[]; agentId: strin
   );
 }
 
+/* ---- Scheduling Card ---- */
+
+function SchedulingCard({ agent }: { agent: AgentDetailRecord }) {
+  // Extract heartbeat config from runtimeConfig (may be undefined -- Pitfall 3)
+  const rc = (agent.runtimeConfig ?? {}) as Record<string, unknown>;
+  const hb = (rc.heartbeat ?? {}) as Record<string, unknown>;
+  const heartbeatEnabled = hb.enabled !== false; // defaults to true per parseHeartbeatPolicy
+  const intervalSec = Math.max(0, Number(hb.intervalSec ?? 0));
+
+  // Format interval as human-readable (handles sub-minute, zero, and multi-hour)
+  const intervalLabel = intervalSec <= 0
+    ? "none"
+    : intervalSec >= 3600
+      ? `${Math.floor(intervalSec / 3600)}h${intervalSec % 3600 >= 60 ? ` ${Math.floor((intervalSec % 3600) / 60)}m` : ""}`
+      : intervalSec >= 60
+        ? `${Math.floor(intervalSec / 60)}m${intervalSec % 60 > 0 ? ` ${intervalSec % 60}s` : ""}`
+        : `${intervalSec}s`;
+
+  // Compute next eligible fire time (static relative text, no live countdown -- D-01)
+  // Show "disabled" when heartbeat.enabled=false (REVIEW ACTION ITEM 3)
+  const lastHb = agent.lastHeartbeatAt;
+  let nextFireLabel = "unknown";
+  if (!heartbeatEnabled) {
+    nextFireLabel = "disabled";
+  } else if (intervalSec <= 0) {
+    nextFireLabel = "n/a";
+  } else if (lastHb) {
+    const nextFireMs = new Date(lastHb).getTime() + intervalSec * 1000;
+    const nowMs = Date.now();
+    if (nextFireMs <= nowMs) {
+      nextFireLabel = "eligible now";
+    } else {
+      const diffSec = Math.round((nextFireMs - nowMs) / 1000);
+      if (diffSec >= 3600) {
+        nextFireLabel = `in ${Math.floor(diffSec / 3600)}h ${Math.floor((diffSec % 3600) / 60)}m`;
+      } else if (diffSec >= 60) {
+        nextFireLabel = `in ${Math.floor(diffSec / 60)}m`;
+      } else {
+        nextFireLabel = `in ${diffSec}s`;
+      }
+    }
+  }
+
+  const queuedCount = agent.queuedRunCount ?? 0;
+
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="flex items-center gap-1.5 mb-3">
+        <Clock className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-medium">Scheduling</span>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <div className="text-xs text-muted-foreground">Last heartbeat</div>
+          <div className="text-sm font-medium text-foreground">
+            {lastHb ? relativeTime(lastHb) : "never"}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Interval</div>
+          <div className="text-sm font-medium text-foreground">{intervalLabel}</div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Next eligible</div>
+          <div className="text-sm font-medium text-foreground">{nextFireLabel}</div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Queued runs</div>
+          <div className={`text-sm font-medium ${queuedCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-foreground"}`}>
+            {queuedCount}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---- Agent Overview (main single-page view) ---- */
 
 function AgentOverview({
@@ -1154,6 +1231,9 @@ function AgentOverview({
     <div className="space-y-8">
       {/* Latest Run */}
       <LatestRunCard runs={runs} agentId={agentRouteId} />
+
+      {/* Scheduling diagnostics (SCHED-03) */}
+      <SchedulingCard agent={agent} />
 
       {/* Charts */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -3166,6 +3246,51 @@ function RunDetail({ run: initialRun, agentRouteId, adapterType }: { run: Heartb
           </div>
         )}
       </div>
+
+      {/* Scheduling metadata from contextSnapshot (OBSV-01) */}
+      {(() => {
+        const ctx = asRecord(run.contextSnapshot);
+        if (!ctx) return null;
+        const enqueueReason = ctx.enqueueReason as string | undefined;
+        const timeSinceLastMs = ctx.timeSinceLastHeartbeatMs as number | undefined;
+        const queueDepth = ctx.queueDepthAtEnqueue as number | undefined;
+        // Only render if at least one scheduling field exists
+        if (enqueueReason == null && timeSinceLastMs == null && queueDepth == null) return null;
+
+        return (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="px-4 py-2 text-xs">
+              <span className="font-medium text-muted-foreground">Scheduling</span>
+              <div className="flex flex-wrap items-center gap-4 mt-1.5 text-xs">
+                {enqueueReason != null && (
+                  <div>
+                    <span className="text-muted-foreground">Reason: </span>
+                    <span className="font-medium text-foreground">{enqueueReason}</span>
+                  </div>
+                )}
+                {timeSinceLastMs != null && (
+                  <div>
+                    <span className="text-muted-foreground">Since last heartbeat: </span>
+                    <span className="font-medium text-foreground font-mono">
+                      {timeSinceLastMs >= 3_600_000
+                        ? `${Math.floor(timeSinceLastMs / 3_600_000)}h ${Math.floor((timeSinceLastMs % 3_600_000) / 60_000)}m`
+                        : timeSinceLastMs >= 60_000
+                          ? `${Math.floor(timeSinceLastMs / 60_000)}m ${Math.floor((timeSinceLastMs % 60_000) / 1000)}s`
+                          : `${Math.round(timeSinceLastMs / 1000)}s`}
+                    </span>
+                  </div>
+                )}
+                {queueDepth != null && (
+                  <div>
+                    <span className="text-muted-foreground">Queue depth at enqueue: </span>
+                    <span className="font-medium text-foreground font-mono">{queueDepth}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Issues touched by this run */}
       {touchedIssues && touchedIssues.length > 0 && (
