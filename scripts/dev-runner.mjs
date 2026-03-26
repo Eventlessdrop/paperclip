@@ -452,6 +452,17 @@ async function stopChildForRestart() {
 }
 
 async function startServerChild() {
+  // Ensure LM Studio has qwen3-32b loaded with 128K context
+  try {
+    const lmsCheck = spawn("bash", [path.join(repoRoot, "scripts/ensure-lmstudio-context.sh")], {
+      stdio: "inherit",
+      env,
+    });
+    await new Promise((resolve) => lmsCheck.on("exit", resolve));
+  } catch {
+    // Non-fatal -- lms CLI may not be available
+  }
+
   await buildPluginSdk();
 
   const serverScript = mode === "watch" ? "dev:watch" : "dev";
