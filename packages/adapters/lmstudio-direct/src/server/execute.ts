@@ -699,16 +699,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       if (!parseError) {
         const fpResult = loopDetector.checkFingerprint(toolName, toolArgs);
         if (fpResult === "warning") {
-          // Nudge the LLM before it hits the kill threshold
-          messages.push({
-            role: "system",
-            content:
-              `WARNING: You just called ${toolName} with the same arguments twice in a row. ` +
-              `One more identical call will terminate your run. ` +
-              `You already have the result from the previous call -- use it. ` +
-              `Do something DIFFERENT: process the data you have, call a different tool, or update the issue status.`,
-          });
-          await onLog("stderr", `[paperclip:lmstudio] Loop warning: ${toolName} called with identical args 2 consecutive times -- nudge injected\n`);
+          // Replace the tool result with a redirect -- models ignore system messages but read tool results
+          const lastMsg = messages[messages.length - 1];
+          if (lastMsg && lastMsg.role === "tool") {
+            lastMsg.content =
+              `DUPLICATE CALL BLOCKED. You called ${toolName} with identical arguments twice in a row. ` +
+              `The result is the same as the previous call -- scroll up and use that data. ` +
+              `ONE MORE identical call will TERMINATE your run. ` +
+              `You MUST do something DIFFERENT now: process the data you already have, checkout an issue, ` +
+              `update an issue status, write a file, or create a comment. Do NOT call ${toolName} again with the same arguments.`;
+          }
+          await onLog("stderr", `[paperclip:lmstudio] Loop warning: ${toolName} called with identical args 2 consecutive times -- result replaced with redirect\n`);
         } else if (fpResult === "loop") {
           await onLog("stderr", `[paperclip:lmstudio] Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times\n`);
           const messagesFile = await saveMessages(sessionId!, messages);
