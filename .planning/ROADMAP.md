@@ -70,7 +70,7 @@ Plans:
 **Plans:** 2 plans
 Plans:
 - [x] 09-01-PLAN.md -- Fix snapshot collision (0031 prevId) and journal gap (add 0032-0037 entries)
-- [ ] 09-02-PLAN.md -- Generate missing snapshots for 0042-0044 and verify db:generate end-to-end
+- [x] 09-02-PLAN.md -- Generate missing snapshots for 0042-0044 and verify db:generate end-to-end
 
 ### Phase 10: Scheduling Observability
 **Goal**: Operator can diagnose scheduling and over-firing issues without reading raw database queries
