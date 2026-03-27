@@ -54,6 +54,53 @@ function emitEvent(
 }
 
 // ---------------------------------------------------------------------------
+// Tool result truncation (RELY-02)
+// ---------------------------------------------------------------------------
+
+const TOOL_RESULT_MAX_CHARS = 8000;
+
+function truncateToolResult(result: string): string {
+  if (result.length <= TOOL_RESULT_MAX_CHARS) return result;
+
+  // D-08: Don't truncate error messages
+  if (result.startsWith("Error") || result.startsWith("BLOCKED") || result.startsWith("Failed")) return result;
+
+  // D-06: For JSON arrays, count items before truncating
+  const trimmed = result.trimStart();
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        const truncated = result.slice(0, TOOL_RESULT_MAX_CHARS);
+        return `Showing first ${TOOL_RESULT_MAX_CHARS} chars of response (${parsed.length} items total). Use the data below, do not re-fetch.\n${truncated}`;
+      }
+    } catch {
+      // JSON parse failed on large response -- fall through to plain truncation
+    }
+  }
+
+  // Also check for JSON array after HTTP headers (http_request format: "HTTP 200 OK\nHeaders:...\n\n[...]")
+  const bodyStart = result.indexOf("\n\n");
+  if (bodyStart > 0 && bodyStart < 500) {
+    const body = result.slice(bodyStart + 2).trimStart();
+    if (body.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(body);
+        if (Array.isArray(parsed)) {
+          const truncated = result.slice(0, TOOL_RESULT_MAX_CHARS);
+          return `Showing first ${TOOL_RESULT_MAX_CHARS} chars of response (${parsed.length} items total). Use the data below, do not re-fetch.\n${truncated}`;
+        }
+      } catch {
+        // Fall through
+      }
+    }
+  }
+
+  // D-06: Plain text truncation
+  return result.slice(0, TOOL_RESULT_MAX_CHARS) + `\n... [truncated at ${TOOL_RESULT_MAX_CHARS} chars]`;
+}
+
+// ---------------------------------------------------------------------------
 // Retry wrapper for LM Studio API calls
 // ---------------------------------------------------------------------------
 
@@ -652,6 +699,62 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
       consecutiveMalformed = 0;
 
+      // --- RELY-03: Fingerprint loop detection BEFORE execution ---
+      const fpResult = loopDetector.checkFingerprint(toolName, toolArgs);
+      if (fpResult === "warning") {
+        // D-09: Block execution entirely -- don't call executeTool()
+        const syntheticResult = `BLOCKED: You already called ${toolName} with these exact arguments. ` +
+          `The result is identical to your previous call. Use the data you already have. ` +
+          `If you need different data, change your arguments.`;
+        // D-12: Log the block
+        await onLog("stderr", `[paperclip:lmstudio] BLOCKED duplicate call: ${toolName} -- not executed\n`);
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: syntheticResult,
+        });
+        continue; // Skip to next tool call
+      }
+      if (fpResult === "loop") {
+        await onLog("stderr", `[paperclip:lmstudio] Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times\n`);
+        const messagesFile = await saveMessages(sessionId!, messages);
+        emitEvent(onLog, {
+          type: "result",
+          subtype: "stuck_loop",
+          is_error: true,
+          result: `Loop detected: ${toolName} repeated ${FINGERPRINT_LOOP_THRESHOLD} times`,
+          tool_name: toolName,
+          turns_completed: turn,
+          session_id: sessionId,
+        });
+        return {
+          exitCode: 1,
+          signal: null,
+          timedOut: false,
+          errorMessage: `Agent stuck in loop: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
+          errorCode: "stuck_loop",
+          usage: {
+            inputTokens: totalInputTokens,
+            outputTokens: totalOutputTokens,
+            cachedInputTokens: 0,
+          },
+          sessionId,
+          sessionParams: { sessionId, cwd, messagesFile },
+          sessionDisplayId: sessionId,
+          provider: "lmstudio",
+          model: resolvedModel,
+          billingType: "unknown",
+          costUsd: 0,
+          resultJson: {
+            result: `Loop detected: ${toolName}`,
+            model: resolvedModel,
+            session_id: sessionId,
+            turns: turn,
+          },
+          summary: `Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
+        };
+      }
+
       emitEvent(onLog, {
         type: "assistant",
         message: {
@@ -667,10 +770,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       const logResult = result.length > 500 ? result.slice(0, 500) + "..." : result;
       await onLog("stderr", `[paperclip:lmstudio] result: ${logResult}\n`);
 
+      // RELY-02: Truncate result before pushing to messages
+      const truncatedResult = truncateToolResult(result);
       messages.push({
         role: "tool",
         tool_call_id: toolCall.id,
-        content: result,
+        content: truncatedResult,
       });
 
       // --- HTTP 4xx error nudge (LOOP-04) ---
@@ -693,62 +798,6 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
             `The command returned an HTTP 4xx error. READ the response body in the output above -- it explains what is wrong. ` +
             `Fix the request before retrying. Do NOT run the same curl command unchanged.`,
         });
-      }
-
-      // --- Loop detection: fingerprint check (LOOP-01, LOOP-03) ---
-      if (!parseError) {
-        const fpResult = loopDetector.checkFingerprint(toolName, toolArgs);
-        if (fpResult === "warning") {
-          // Replace the tool result with a redirect -- models ignore system messages but read tool results
-          const lastMsg = messages[messages.length - 1];
-          if (lastMsg && lastMsg.role === "tool") {
-            lastMsg.content =
-              `DUPLICATE CALL BLOCKED. You called ${toolName} with identical arguments twice in a row. ` +
-              `The result is the same as the previous call -- scroll up and use that data. ` +
-              `ONE MORE identical call will TERMINATE your run. ` +
-              `You MUST do something DIFFERENT now: process the data you already have, checkout an issue, ` +
-              `update an issue status, write a file, or create a comment. Do NOT call ${toolName} again with the same arguments.`;
-          }
-          await onLog("stderr", `[paperclip:lmstudio] Loop warning: ${toolName} called with identical args 2 consecutive times -- result replaced with redirect\n`);
-        } else if (fpResult === "loop") {
-          await onLog("stderr", `[paperclip:lmstudio] Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times\n`);
-          const messagesFile = await saveMessages(sessionId!, messages);
-          emitEvent(onLog, {
-            type: "result",
-            subtype: "stuck_loop",
-            is_error: true,
-            result: `Loop detected: ${toolName} repeated ${FINGERPRINT_LOOP_THRESHOLD} times`,
-            tool_name: toolName,
-            turns_completed: turn,
-            session_id: sessionId,
-          });
-          return {
-            exitCode: 1,
-            signal: null,
-            timedOut: false,
-            errorMessage: `Agent stuck in loop: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
-            errorCode: "stuck_loop",
-            usage: {
-              inputTokens: totalInputTokens,
-              outputTokens: totalOutputTokens,
-              cachedInputTokens: 0,
-            },
-            sessionId,
-            sessionParams: { sessionId, cwd, messagesFile },
-            sessionDisplayId: sessionId,
-            provider: "lmstudio",
-            model: resolvedModel,
-            billingType: "unknown",
-            costUsd: 0,
-            resultJson: {
-              result: `Loop detected: ${toolName}`,
-              model: resolvedModel,
-              session_id: sessionId,
-              turns: turn,
-            },
-            summary: `Loop detected: ${toolName} called with identical args ${FINGERPRINT_LOOP_THRESHOLD} consecutive times`,
-          };
-        }
       }
 
       // --- Semantic endpoint loop detection (LOOP-05) ---
