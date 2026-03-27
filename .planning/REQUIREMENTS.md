@@ -24,9 +24,9 @@
 
 ### Runtime Validation (carried from v2.0)
 
-- [ ] **RVAL-01**: Full overnight run (8+ hours): CoS assigns at least one issue, at least one worker executes it (satisfies E2EV-01)
-- [ ] **RVAL-02**: At least one article completes the CMO->CW->QA pipeline overnight with QA review posted (satisfies E2EV-02)
-- [ ] **RVAL-03**: Morning review page shows meaningful agent activity -- issue creation, status transitions, file writes (satisfies E2EV-03)
+- [x] **RVAL-01**: Full overnight run (8+ hours): CoS assigns at least one issue, at least one worker executes it (satisfies E2EV-01)
+- [x] **RVAL-02**: At least one article completes the CMO->CW->QA pipeline overnight with QA review posted (satisfies E2EV-02)
+- [x] **RVAL-03**: Morning review page shows meaningful agent activity -- issue creation, status transitions, file writes (satisfies E2EV-03)
 
 ### Observability
 
@@ -64,9 +64,9 @@
 | SCHED-03 | Phase 10 | Complete |
 | OBSV-01 | Phase 10 | Complete |
 | OBSV-02 | Phase 10 | Complete |
-| RVAL-01 | Phase 11 | Pending |
-| RVAL-02 | Phase 11 | Pending |
-| RVAL-03 | Phase 11 | Pending |
+| RVAL-01 | Phase 11 | Complete |
+| RVAL-02 | Phase 11 | Complete |
+| RVAL-03 | Phase 11 | Complete |
 
 **Coverage:**
 - v1 requirements: 13 total

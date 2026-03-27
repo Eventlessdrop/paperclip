@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Runtime Validation & Platform Hardening
-status: Milestone complete
-stopped_at: Completed 12-02-PLAN.md -- tool result truncation and duplicate call blocking
-last_updated: "2026-03-27T03:22:26.095Z"
+status: Ready to execute
+stopped_at: Completed 11-01-PLAN.md -- pre-flight checklist and agent recovery
+last_updated: "2026-03-27T04:36:21.699Z"
 progress:
   total_phases: 5
   completed_phases: 4
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 10
+  completed_plans: 9
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-24)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 12 — agent-reliability-hardening
+**Current focus:** Phase 11 — overnight-runtime-validation
 
 ## Current Position
 
-Phase: 12
-Plan: Not started
+Phase: 11 (overnight-runtime-validation) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -41,6 +41,7 @@ Plan: Not started
 | Phase 10 P01 | 7min | 2 tasks | 5 files |
 | Phase 12 P01 | 5min | 2 tasks | 3 files |
 | Phase 12 P02 | 6min | 2 tasks | 2 files |
+| Phase 11 P01 | 4min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -62,6 +63,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 12]: Soft prompt steer toward http_request -- recommendation not enforcement, curl now works correctly via env var expansion (RELY-04)
 - [Phase 12]: Fingerprint check moved before executeTool() -- 2nd identical call blocked without wasting inference
 - [Phase 12]: 8000 char tool result truncation with JSON array item counting and error passthrough
+- [Phase 11]: Include backoff as failure status in pre-flight checks alongside error/paused/terminated
 
 ### Pending Todos
 
@@ -75,6 +77,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-27T03:13:50.351Z
-Stopped at: Completed 12-02-PLAN.md -- tool result truncation and duplicate call blocking
+Last session: 2026-03-27T04:36:21.697Z
+Stopped at: Completed 11-01-PLAN.md -- pre-flight checklist and agent recovery
 Resume file: None
