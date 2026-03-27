@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Runtime Validation & Platform Hardening
-status: Ready to execute
-stopped_at: Completed 11-01-PLAN.md -- pre-flight checklist and agent recovery
-last_updated: "2026-03-27T04:36:21.699Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 11-02-PLAN.md -- morning validation script created and dry-run verified
+last_updated: "2026-03-27T04:45:12.055Z"
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -42,6 +42,7 @@ Plan: 2 of 2
 | Phase 12 P01 | 5min | 2 tasks | 3 files |
 | Phase 12 P02 | 6min | 2 tasks | 2 files |
 | Phase 11 P01 | 4min | 2 tasks | 1 files |
+| Phase 11 P02 | 4min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -64,6 +65,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 12]: Fingerprint check moved before executeTool() -- 2nd identical call blocked without wasting inference
 - [Phase 12]: 8000 char tool result truncation with JSON array item counting and error passthrough
 - [Phase 11]: Include backoff as failure status in pre-flight checks alongside error/paused/terminated
+- [Phase 11]: noWorkCount excluded from failure rate denominator and numerator for accurate real-failure percentage
+- [Phase 11]: Diagnosis hints categorize failures into platform bug vs agent instruction issue per D-11
 
 ### Pending Todos
 
@@ -77,6 +80,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-27T04:36:21.697Z
-Stopped at: Completed 11-01-PLAN.md -- pre-flight checklist and agent recovery
+Last session: 2026-03-27T04:45:12.052Z
+Stopped at: Completed 11-02-PLAN.md -- morning validation script created and dry-run verified
 Resume file: None

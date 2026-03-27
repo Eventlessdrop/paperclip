@@ -40,7 +40,7 @@ Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
 - [ ] **Phase 8: Scheduling & Stale Issue Fixes** - Fix heartbeat over-firing and stale issue retry loops in heartbeat.ts
 - [ ] **Phase 9: drizzle-kit Reconciliation** - Restore working migration generation by reconciling snapshot state
 - [x] **Phase 10: Scheduling Observability** - Add scheduling diagnostics to agent UI and enrich heartbeat run logs (completed 2026-03-26)
-- [ ] **Phase 11: Overnight Runtime Validation** - Deploy fixes and validate real overnight agent activity satisfies E2EV-01/02/03
+- [x] **Phase 11: Overnight Runtime Validation** - Deploy fixes and validate real overnight agent activity satisfies E2EV-01/02/03 (completed 2026-03-27)
 - [x] **Phase 12: Agent Reliability Hardening** - Fix shell quoting, context overflow, and loop recovery to reduce 41% failure rate to under 10% (completed 2026-03-27)
 
 ## Phase Details
@@ -94,10 +94,10 @@ Plans:
   1. After an 8+ hour overnight run, the CoS has assigned at least one issue and at least one worker agent has executed it (E2EV-01)
   2. At least one article has completed the full CMO->CW->QA pipeline overnight with a QA review record in the database (E2EV-02)
   3. Morning review page shows meaningful agent activity -- issue creation, status transitions, and file writes -- for the overnight window (E2EV-03)
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [x] 11-01-PLAN.md -- Pre-flight checklist: verify agents idle, server deployed, LM Studio context, concurrency, working hours
-- [ ] 11-02-PLAN.md -- Morning validation: check E2EV-01/02/03 criteria via API queries and report pass/fail
+- [x] 11-02-PLAN.md -- Morning validation: check E2EV-01/02/03 criteria via API queries and report pass/fail
 
 ### Phase 12: Agent Reliability Hardening
 **Goal:** Reduce agent failure rate from 41% to under 10% by fixing the three root causes identified in debug analysis
@@ -133,7 +133,7 @@ Plans:
 | 8. Scheduling & Stale Issue Fixes | v2.1 | 2/2 | Complete | - |
 | 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
 | 10. Scheduling Observability | v2.1 | 1/2 | Complete    | 2026-03-26 |
-| 11. Overnight Runtime Validation | v2.1 | 1/2 | In Progress|  |
+| 11. Overnight Runtime Validation | v2.1 | 2/2 | Complete   | 2026-03-27 |
 | 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete    | 2026-03-27 |
 
 ## Backlog
