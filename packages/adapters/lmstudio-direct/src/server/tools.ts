@@ -152,7 +152,7 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "http_request",
       description:
-        "Make an HTTP request. Supports $ENV_VAR expansion in URLs and headers. For Paperclip API calls, prefer run_command with curl (handles auth headers and env vars natively).",
+        "Make an HTTP request. Supports $ENV_VAR expansion in URLs and headers. For Paperclip API calls, prefer http_request over run_command (handles auth and env vars automatically).",
       parameters: {
         type: "object",
         properties: {
@@ -263,7 +263,8 @@ async function execEditFile(args: ToolArgs, cwd: string): Promise<string> {
 }
 
 function execRunCommand(args: ToolArgs, defaultCwd: string, extraEnv?: Record<string, string>): Promise<string> {
-  const command = String(args.command ?? "");
+  let command = String(args.command ?? "");
+  command = expandPaperclipEnvVars(command, extraEnv);
   const cmdCwd = args.cwd ? resolvePath(String(args.cwd), defaultCwd) : defaultCwd;
   const timeoutMs = typeof args.timeout_ms === "number" ? args.timeout_ms : 30_000;
 
@@ -379,6 +380,17 @@ async function execListDirectory(args: ToolArgs, defaultCwd: string): Promise<st
     return `[${type}] ${entry.name}`;
   });
   return lines.join("\n") || "(empty directory)";
+}
+
+export function expandPaperclipEnvVars(command: string, env?: Record<string, string>): string {
+  if (!env) return command;
+  return command.replace(
+    /\$\{(PAPERCLIP_[A-Za-z0-9_]*)\}|\$(PAPERCLIP_[A-Za-z0-9_]*)/g,
+    (match, braced, bare) => {
+      const name = braced || bare;
+      return env[name] ?? match;
+    },
+  );
 }
 
 function expandEnvVars(str: string, runtimeEnv?: Record<string, string>): string {
