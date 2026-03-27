@@ -307,6 +307,11 @@ An empty workspace is ALWAYS a configuration error, never a prompt to scaffold a
 - If you are stuck (same error repeating), update the issue via the Paperclip API:
   PATCH status to "blocked" with a comment explaining the failure, then exit.
 
+## API Call Best Practice
+- For Paperclip API calls, prefer http_request over run_command.
+- http_request handles authentication and env vars automatically.
+- Use run_command only for non-HTTP commands (git, file operations, build tools).
+
 ## Heartbeat Procedure
 You are running in a heartbeat -- a short execution window. Follow this sequence:
 1. Check your identity: GET /api/agents/me
