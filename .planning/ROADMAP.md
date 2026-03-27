@@ -131,7 +131,7 @@ Plans:
 | 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
 | 10. Scheduling Observability | v2.1 | 1/2 | Complete    | 2026-03-26 |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
-| 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete   | 2026-03-27 |
+| 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete    | 2026-03-27 |
 
 ## Backlog
 
