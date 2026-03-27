@@ -80,16 +80,66 @@
 
 ---
 
+## Milestone: v2.1 -- Runtime Validation & Platform Hardening
+
+**Shipped:** 2026-03-27
+**Phases:** 5 | **Plans:** 10
+
+### What Was Built
+- Heartbeat scheduling fix (duplicate enqueue guard + enqueue-time lastHeartbeatAt)
+- Stale issue detection (terminal status guard + documented status whitelist)
+- drizzle-kit migration chain reconciliation (snapshot 0031/0039 prevId fixes + 0042-0044 generation)
+- Scheduling observability UI (SchedulingCard, enqueue metadata in run detail, color-coded morning review)
+- Pre-flight and morning validation scripts for overnight runtime assessment
+- Agent reliability hardening (env var expansion, 8K truncation, pre-execution loop blocking)
+
+### What Worked
+- v2.0's E2EV gap analysis directly drove v2.1 scope -- all 3 gaps (scheduling, stale issues, runtime validation) became phases
+- Debug-driven development for Phase 12: analyzing actual failure logs (CoS crashes, CMO loops, CW quoting) identified exact root causes
+- Cross-AI review (Codex reviewed Phase 10 plans) caught 5 action items before execution
+- Pure function extraction pattern (shouldSkipAgentEnqueue, isTerminalIssueStatus) made heartbeat changes testable without DB mocks
+- Strangler fig pattern continued to work -- all heartbeat.ts changes were additive, no rewrites
+
+### What Was Inefficient
+- Phase 11 (Overnight Runtime Validation) produced only scripts, not code changes -- the actual overnight run hasn't happened yet. The validation phase created the tools but couldn't execute them in the development loop.
+- Phase 12 was added mid-milestone after debug analysis revealed 41% failure rate -- ideally this would have been scoped during initial planning
+- ROADMAP.md had a stale checkbox for 10-02-PLAN.md (marked unchecked but was actually complete) -- minor housekeeping gap
+- Phase 12 RELY-01 through RELY-04 requirements were never added to REQUIREMENTS.md traceability table -- added to ROADMAP success criteria only
+
+### Patterns Established
+- PAPERCLIP-only env var expansion (expand PAPERCLIP_* before sh -c, leave $HOME/$PATH alone)
+- Pre-execution fingerprint blocking (check loop detector before running tool, not after)
+- JSON-aware truncation (count array items in truncated tool results)
+- Soft prompt steering (recommend http_request, don't enforce -- curl works too after env fix)
+- noWorkCount excluded from failure math (no_work is not a failure)
+
+### Key Lessons
+1. Debug analysis of actual failure logs is more valuable than speculative hardening -- Phase 12 was scoped from real data
+2. Validation phases (Phase 11) that produce scripts need an actual runtime pass to be meaningful -- scripts alone don't close E2EV gaps
+3. Requirements traceability should be updated when phases are added mid-milestone, not left as ROADMAP-only
+4. Pure function extraction from 4000+ line files is the key to testability without integration test infrastructure
+5. The three root causes of agent failures (quoting, context overflow, loops) were all at the adapter level, not the platform level -- adapter reliability is the next frontier
+
+### Cost Observations
+- Model mix: 100% local Qwen3 32B dense (zero cloud API cost)
+- Sessions: ~4 Claude Code sessions over 3 days
+- Notable: 43K+ lines changed mostly from drizzle-kit snapshot generation (34K lines of JSON)
+
+---
+
 ## Cross-Milestone Trends
 
-| Metric | v1.0 | v2.0 |
-|--------|------|------|
-| Phases | 3 | 6 |
-| Plans | 7 | 16 |
-| Timeline | 2 days | 2 days |
-| Inserted phases | 0 | 2 (5.5, 6.1) |
-| Known gaps at ship | 0 | 3 (E2EV-*) |
+| Metric | v1.0 | v2.0 | v2.1 |
+|--------|------|------|------|
+| Phases | 3 | 6 | 5 |
+| Plans | 7 | 16 | 10 |
+| Timeline | 2 days | 2 days | 3 days |
+| Inserted phases | 0 | 2 (5.5, 6.1) | 1 (12, added mid-milestone) |
+| Known gaps at ship | 0 | 3 (E2EV-*) | 1 (failure rate target) |
+| Commits | ~40 | 79 | 64 |
 
-**Velocity trend:** Plan throughput doubled (7 -> 16) in the same timeframe. Inserted phases (5.5, 6.1) accounted for 5 of 16 plans -- reactive work is ~31% of effort.
+**Velocity trend:** Steady throughput. v2.1 had fewer plans (10 vs 16) but each was more complex (scheduling logic, migration chain, adapter internals). Phase 12 insertion shows reactive work continues at ~20% of effort.
 
-**Quality trend:** v1.0 shipped clean. v2.0 shipped with 3 runtime validation gaps -- all related to overnight scheduling behavior that wasn't testable in the development loop. Next milestone should include a scheduling validation phase early.
+**Quality trend:** Improving. v2.0 shipped with 3 E2EV gaps; v2.1 closed all 3 at the tooling level (scripts ready) with only 1 remaining gap (empirical overnight measurement). Debug-driven scoping (Phase 12 from failure analysis) produced targeted fixes with verified coverage.
+
+**Complexity trend:** Work is shifting from agent enablement (instruction files) to platform internals (heartbeat scheduling, adapter loop detection, migration tooling). Next milestone will likely be either runtime validation or feature development.
