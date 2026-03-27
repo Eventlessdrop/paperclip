@@ -67,4 +67,21 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 
 ## Backlog
 
-(Empty)
+### Phase 999.1: Upstream Merge Reconciliation (BACKLOG)
+
+**Goal:** Merge 212 upstream/master commits (v2026.325.0) into local/jason without breaking fork extensions
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Notable upstream changes:
+- Inbox "Mine" tab + archive flow (PAP-878)
+- Worktree reliability improvements
+- Embedded Postgres bootstrap fixes
+- OpenCode headless prompts (new adapter)
+- UI polish (workspace cards, mention pills)
+- Release automation + docs refresh
+
+Pre-work: dry-run conflict check needed before attempting.
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
