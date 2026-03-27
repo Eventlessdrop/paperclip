@@ -94,7 +94,10 @@ Plans:
   1. After an 8+ hour overnight run, the CoS has assigned at least one issue and at least one worker agent has executed it (E2EV-01)
   2. At least one article has completed the full CMO->CW->QA pipeline overnight with a QA review record in the database (E2EV-02)
   3. Morning review page shows meaningful agent activity -- issue creation, status transitions, and file writes -- for the overnight window (E2EV-03)
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 11-01-PLAN.md -- Pre-flight checklist: verify agents idle, server deployed, LM Studio context, concurrency, working hours
+- [ ] 11-02-PLAN.md -- Morning validation: check E2EV-01/02/03 criteria via API queries and report pass/fail
 
 ### Phase 12: Agent Reliability Hardening
 **Goal:** Reduce agent failure rate from 41% to under 10% by fixing the three root causes identified in debug analysis
@@ -130,7 +133,7 @@ Plans:
 | 8. Scheduling & Stale Issue Fixes | v2.1 | 2/2 | Complete | - |
 | 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
 | 10. Scheduling Observability | v2.1 | 1/2 | Complete    | 2026-03-26 |
-| 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
+| 11. Overnight Runtime Validation | v2.1 | 0/2 | Not started | - |
 | 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete    | 2026-03-27 |
 
 ## Backlog
