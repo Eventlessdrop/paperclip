@@ -8,10 +8,10 @@ describe("LoopDetector", () => {
       expect(detector.checkFingerprint("read_file", { path: "/a" })).toBe("ok");
     });
 
-    it("returns ok on second identical call", () => {
+    it("returns warning on second identical call", () => {
       const detector = new LoopDetector();
       detector.checkFingerprint("read_file", { path: "/a" });
-      expect(detector.checkFingerprint("read_file", { path: "/a" })).toBe("ok");
+      expect(detector.checkFingerprint("read_file", { path: "/a" })).toBe("warning");
     });
 
     it("returns loop on third consecutive identical call", () => {
@@ -29,15 +29,16 @@ describe("LoopDetector", () => {
       expect(detector.checkFingerprint("run_command", { command: "ls" })).toBe("ok");
     });
 
-    it("does not trigger loop after reset from different tool", () => {
+    it("returns warning on second identical call after reset from different tool", () => {
       const detector = new LoopDetector();
       detector.checkFingerprint("read_file", { path: "/a" });
       detector.checkFingerprint("read_file", { path: "/a" });
       // Different tool resets counter
       detector.checkFingerprint("run_command", { command: "ls" });
-      // Same original tool again -- counter starts fresh
+      // Same original tool again -- counter starts fresh at 1
       detector.checkFingerprint("read_file", { path: "/a" });
-      expect(detector.checkFingerprint("read_file", { path: "/a" })).toBe("ok");
+      // 2nd consecutive identical call returns warning
+      expect(detector.checkFingerprint("read_file", { path: "/a" })).toBe("warning");
     });
 
     it("treats different args as different fingerprints", () => {
@@ -50,10 +51,28 @@ describe("LoopDetector", () => {
 
     it("triggers loop exactly at FINGERPRINT_LOOP_THRESHOLD", () => {
       const detector = new LoopDetector();
-      for (let i = 0; i < FINGERPRINT_LOOP_THRESHOLD - 1; i++) {
-        expect(detector.checkFingerprint("tool", { x: 1 })).toBe("ok");
-      }
+      // 1st call = ok, 2nd call (THRESHOLD-1) = warning, THRESHOLD-th call = loop
+      expect(detector.checkFingerprint("tool", { x: 1 })).toBe("ok");
+      expect(detector.checkFingerprint("tool", { x: 1 })).toBe("warning");
       expect(detector.checkFingerprint("tool", { x: 1 })).toBe("loop");
+    });
+
+    it("returns ok, warning, loop in sequence for 3 consecutive identical calls", () => {
+      const detector = new LoopDetector();
+      expect(detector.checkFingerprint("read_file", { path: "/test" })).toBe("ok");
+      expect(detector.checkFingerprint("read_file", { path: "/test" })).toBe("warning");
+      expect(detector.checkFingerprint("read_file", { path: "/test" })).toBe("loop");
+    });
+
+    it("warning return value allows blocking before execution", () => {
+      // Documents the D-09 contract: callers should use "warning" to skip tool execution
+      const detector = new LoopDetector();
+      detector.checkFingerprint("http_request", { url: "/api/issues" });
+      const result = detector.checkFingerprint("http_request", { url: "/api/issues" });
+      // "warning" signals that the caller should NOT execute the tool
+      // and should return a synthetic result instead
+      expect(result).toBe("warning");
+      expect(result).not.toBe("ok"); // Explicitly: this is NOT "ok" -- execution must be blocked
     });
   });
 
