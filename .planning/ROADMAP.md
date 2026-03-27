@@ -96,6 +96,24 @@ Plans:
   3. Morning review page shows meaningful agent activity -- issue creation, status transitions, and file writes -- for the overnight window (E2EV-03)
 **Plans**: TBD
 
+### Phase 12: Agent Reliability Hardening
+**Goal:** Reduce agent failure rate from 41% to under 10% by fixing the three root causes identified in debug analysis
+**Depends on:** Phase 10 (independent of Phase 11 -- can run now)
+**Requirements:** RELY-01, RELY-02, RELY-03, RELY-04
+**Success Criteria** (what must be TRUE):
+  1. Agents using run_command with single-quoted `$PAPERCLIP_*` env vars no longer fail -- env vars are pre-expanded before shell execution
+  2. Tool results exceeding 8000 chars are truncated before being fed back to the model, preventing context overflow
+  3. The loop detector blocks execution on the 2nd identical call (not just replaces the result), forcing a different code path
+  4. Agent failure rate drops below 10% over a 24-hour measurement window
+**Plans:** 2 plans
+Plans:
+- [ ] 12-01-PLAN.md -- Pre-expand PAPERCLIP_* env vars in run_command + steer agents toward http_request
+- [ ] 12-02-PLAN.md -- Truncate tool results to 8K chars + block duplicate call execution before tool runs
+**Debug evidence:**
+  - `.planning/debug/cos-failure-analysis.md` -- CoS: LM Studio crashes from 100K+ token context
+  - `.planning/debug/cmo-failure-analysis.md` -- CMO: 60% stuck_loop from re-fetching, 33% LM Studio crashes
+  - `.planning/debug/content-writer-failure-analysis.md` -- CW: 80% stuck_loop from shell quoting errors
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -113,24 +131,8 @@ Plans:
 | 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
 | 10. Scheduling Observability | v2.1 | 1/2 | Complete    | 2026-03-26 |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
-| 12. Agent Reliability Hardening | v2.1 | 0/? | Not started | - |
+| 12. Agent Reliability Hardening | v2.1 | 0/2 | Not started | - |
 
 ## Backlog
 
 (Empty)
-
-### Phase 12: Agent Reliability Hardening
-
-**Goal:** Reduce agent failure rate from 41% to under 10% by fixing the three root causes identified in debug analysis
-**Depends on:** Phase 10 (independent of Phase 11 -- can run now)
-**Requirements:** RELY-01, RELY-02, RELY-03, RELY-04
-**Success Criteria** (what must be TRUE):
-  1. Agents using run_command with single-quoted `$PAPERCLIP_*` env vars no longer fail -- env vars are pre-expanded before shell execution
-  2. Tool results exceeding 8000 chars are truncated before being fed back to the model, preventing context overflow
-  3. The loop detector blocks execution on the 2nd identical call (not just replaces the result), forcing a different code path
-  4. Agent failure rate drops below 10% over a 24-hour measurement window
-**Plans:** TBD
-**Debug evidence:**
-  - `.planning/debug/cos-failure-analysis.md` -- CoS: LM Studio crashes from 100K+ token context
-  - `.planning/debug/cmo-failure-analysis.md` -- CMO: 60% stuck_loop from re-fetching, 33% LM Studio crashes
-  - `.planning/debug/content-writer-failure-analysis.md` -- CW: 80% stuck_loop from shell quoting errors
