@@ -96,6 +96,46 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 Plans:
 - [ ] TBD (run /gsd:plan-phase 13 to break down)
 
+### Phase 14: Agent Reliability II -- Crash Recovery, Loop Hardening, and CoS Pipeline Fix
+
+**Goal:** Drop overnight failure rate from 37% to under 10% by fixing crash recovery, loop detection gaps, and the CoS pipeline bottleneck
+**Depends on:** v2.1 complete (independent of Phase 13)
+**Plans:** 0 plans
+
+**Root causes identified (from 5 parallel debug investigations):**
+
+| Root Cause | Failures | Category |
+|-----------|---------|----------|
+| Concurrent model crash (concurrency=2) | 19 (50%) | FIXED (reverted to 1) |
+| tsx watch restarts (dev commits) | 8 (21%) | Operational -- run without watch mode |
+| Endpoint-rep loops (unblocked path) | 5-6 (15%) | Code fix needed |
+| CoS permanent backoff (MAX_RETRIES=2) | 9 (CoS) | Code fix needed |
+| LM Studio thinking mode memory | 5 (CoS) | Config fix needed |
+| Fingerprint loop evasion (A/B alternation) | 1 (3%) | Code fix needed |
+
+**Planned work areas:**
+1. **Backoff policy fix** -- server_restart excluded from failure count, MAX_RETRIES 2->4
+2. **Crash cooldown** -- 30s delay after lmstudio_api_error before next dispatch
+3. **Endpoint-rep blocking** -- move checkEndpointRepetition() before executeTool()
+4. **CoS config** -- suppressThinking=true, maxContextTokens=96K
+5. **Summary API** -- agents?view=summary to reduce CoS context consumption
+6. **Structured truncation** -- list endpoints show summary header before truncating
+
+**Debug evidence:**
+- `.planning/debug/lmstudio-api-error-overnight.md`
+- `.planning/debug/cos-90pct-failure-root-cause.md`
+- `.planning/debug/stuck-loop-despite-phase12.md`
+- `.planning/debug/server-restart-failures.md`
+
+**Success criteria:**
+1. Overnight failure rate below 10% (down from 37%)
+2. CoS creates at least 1 issue per overnight session
+3. Zero stuck_loop from endpoint-repetition path
+4. Zero permanent backoff from server_restart events
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 14 to break down)
+
 ## Backlog
 
 (Empty)
