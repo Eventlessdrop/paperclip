@@ -69,7 +69,7 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 
 **Goal:** Merge 212 commits from upstream/master (v2026.325.0) into local/jason without breaking fork extensions
 **Depends on:** v2.1 complete
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 **Strategy (from dry-run analysis):**
 1. Remove our 0044_agent_health_state.sql migration + snapshot (keep schema .ts files)
@@ -94,7 +94,7 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 - Release automation + docs refresh
 
 Plans:
-- [ ] 13-01-PLAN.md -- Pre-merge cleanup and execute upstream merge with conflict resolution
+- [x] 13-01-PLAN.md -- Pre-merge cleanup and execute upstream merge with conflict resolution
 - [ ] 13-02-PLAN.md -- Post-merge recovery: dependencies, migration regeneration, full verification
 
 ### Phase 14: Agent Reliability II -- Crash Recovery, Loop Hardening, and CoS Pipeline Fix
