@@ -65,23 +65,37 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 | 11. Overnight Runtime Validation | v2.1 | 2/2 | Complete | 2026-03-27 |
 | 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete | 2026-03-27 |
 
-## Backlog
+### Phase 13: Upstream Merge
 
-### Phase 999.1: Upstream Merge Reconciliation (BACKLOG)
-
-**Goal:** Merge 212 upstream/master commits (v2026.325.0) into local/jason without breaking fork extensions
-**Requirements:** TBD
+**Goal:** Merge 212 commits from upstream/master (v2026.325.0) into local/jason without breaking fork extensions
+**Depends on:** v2.1 complete
 **Plans:** 0 plans
 
-Notable upstream changes:
+**Strategy (from dry-run analysis):**
+1. Remove our 0044_agent_health_state.sql migration + snapshot (keep schema .ts files)
+2. Merge upstream/master (their 0044/0045 land cleanly)
+3. Resolve 3 conflicts: cli/src/index.ts (both imports), _journal.json (entries), 0044_snapshot.json (accept upstream)
+4. Run `pnpm db:generate` to regenerate our schema additions (agent_health_state, agent_learnings, company_skills) as 0046+
+5. Verify: `pnpm typecheck`, `pnpm db:generate` produces no errors, `pnpm test:run`
+
+**Conflict analysis (from dry-run):**
+- `cli/src/index.ts` -- both sides added an import (keep both)
+- `packages/db/src/migrations/meta/0044_snapshot.json` -- add/add (accept upstream, regenerate ours)
+- `packages/db/src/migrations/meta/_journal.json` -- both added entries (accept upstream 0044/0045, regenerate ours)
+- `heartbeat.ts`, `AgentDetail.tsx`, `app.ts` -- auto-merged cleanly
+
+**Notable upstream changes:**
 - Inbox "Mine" tab + archive flow (PAP-878)
+- Board API keys + CLI auth challenges (new schema)
 - Worktree reliability improvements
 - Embedded Postgres bootstrap fixes
 - OpenCode headless prompts (new adapter)
 - UI polish (workspace cards, mention pills)
 - Release automation + docs refresh
 
-Pre-work: dry-run conflict check needed before attempting.
-
 Plans:
-- [ ] TBD (promote with /gsd:review-backlog when ready)
+- [ ] TBD (run /gsd:plan-phase 13 to break down)
+
+## Backlog
+
+(Empty)

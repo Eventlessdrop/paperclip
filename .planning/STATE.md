@@ -43,6 +43,11 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 
 Decisions are logged in PROJECT.md Key Decisions table.
 
+### Roadmap Evolution
+
+- Phase 13 added: Upstream Merge (212 commits from upstream/master)
+- Backlog 999.1 superseded by Phase 13
+
 ### Pending Todos
 
 None.
