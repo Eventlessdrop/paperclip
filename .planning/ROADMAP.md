@@ -41,7 +41,7 @@ Full details: [milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
 - [ ] **Phase 9: drizzle-kit Reconciliation** - Restore working migration generation by reconciling snapshot state
 - [x] **Phase 10: Scheduling Observability** - Add scheduling diagnostics to agent UI and enrich heartbeat run logs (completed 2026-03-26)
 - [ ] **Phase 11: Overnight Runtime Validation** - Deploy fixes and validate real overnight agent activity satisfies E2EV-01/02/03
-- [ ] **Phase 12: Agent Reliability Hardening** - Fix shell quoting, context overflow, and loop recovery to reduce 41% failure rate to under 10%
+- [x] **Phase 12: Agent Reliability Hardening** - Fix shell quoting, context overflow, and loop recovery to reduce 41% failure rate to under 10% (completed 2026-03-27)
 
 ## Phase Details
 
@@ -105,10 +105,10 @@ Plans:
   2. Tool results exceeding 8000 chars are truncated before being fed back to the model, preventing context overflow
   3. The loop detector blocks execution on the 2nd identical call (not just replaces the result), forcing a different code path
   4. Agent failure rate drops below 10% over a 24-hour measurement window
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 Plans:
-- [ ] 12-01-PLAN.md -- Pre-expand PAPERCLIP_* env vars in run_command + steer agents toward http_request
-- [ ] 12-02-PLAN.md -- Truncate tool results to 8K chars + block duplicate call execution before tool runs
+- [x] 12-01-PLAN.md -- Pre-expand PAPERCLIP_* env vars in run_command + steer agents toward http_request
+- [x] 12-02-PLAN.md -- Truncate tool results to 8K chars + block duplicate call execution before tool runs
 **Debug evidence:**
   - `.planning/debug/cos-failure-analysis.md` -- CoS: LM Studio crashes from 100K+ token context
   - `.planning/debug/cmo-failure-analysis.md` -- CMO: 60% stuck_loop from re-fetching, 33% LM Studio crashes
@@ -131,7 +131,7 @@ Plans:
 | 9. drizzle-kit Reconciliation | v2.1 | 2/2 | Complete | - |
 | 10. Scheduling Observability | v2.1 | 1/2 | Complete    | 2026-03-26 |
 | 11. Overnight Runtime Validation | v2.1 | 0/? | Not started | - |
-| 12. Agent Reliability Hardening | v2.1 | 0/2 | Not started | - |
+| 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete   | 2026-03-27 |
 
 ## Backlog
 

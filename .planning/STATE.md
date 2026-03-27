@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Runtime Validation & Platform Hardening
-status: Ready to plan
-stopped_at: Completed 10-01-PLAN.md -- server API scheduling metadata and no_work fix
-last_updated: "2026-03-26T13:01:17.319Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 12-02-PLAN.md -- tool result truncation and duplicate call blocking
+last_updated: "2026-03-27T03:13:50.353Z"
 progress:
-  total_phases: 4
-  completed_phases: 3
-  total_plans: 6
-  completed_plans: 6
+  total_phases: 5
+  completed_phases: 4
+  total_plans: 8
+  completed_plans: 8
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-24)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 10 — scheduling-observability
+**Current focus:** Phase 12 — agent-reliability-hardening
 
 ## Current Position
 
-Phase: 11
-Plan: Not started
+Phase: 12 (agent-reliability-hardening) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -39,6 +39,8 @@ Plan: Not started
 | Phase 09 P01 | 4min | 2 tasks | 3 files |
 | Phase 09 P02 | 8min | 2 tasks | 4 files |
 | Phase 10 P01 | 7min | 2 tasks | 5 files |
+| Phase 12 P01 | 5min | 2 tasks | 3 files |
+| Phase 12 P02 | 6min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -56,6 +58,10 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 09]: Used drizzle-kit generate output as 0044 snapshot body for schema accuracy
 - [Phase 09]: 0042/0043 snapshot bodies identical to 0041 since their SQL changes were already reflected
 - [Phase 10]: queuedRunCount optional on AgentDetail; queueDepthAtEnqueue=0 hardcoded per SCHED-01 guard; isSchedulable gate for expectedRuns; no_work excluded from errorRuns and totals
+- [Phase 12]: PAPERCLIP-only regex filter for env var expansion -- expand only PAPERCLIP_* vars before sh -c, not $HOME or $PATH (RELY-01)
+- [Phase 12]: Soft prompt steer toward http_request -- recommendation not enforcement, curl now works correctly via env var expansion (RELY-04)
+- [Phase 12]: Fingerprint check moved before executeTool() -- 2nd identical call blocked without wasting inference
+- [Phase 12]: 8000 char tool result truncation with JSON array item counting and error passthrough
 
 ### Pending Todos
 
@@ -69,6 +75,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-26T12:43:46.125Z
-Stopped at: Completed 10-01-PLAN.md -- server API scheduling metadata and no_work fix
+Last session: 2026-03-27T03:13:50.351Z
+Stopped at: Completed 12-02-PLAN.md -- tool result truncation and duplicate call blocking
 Resume file: None
