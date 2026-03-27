@@ -103,16 +103,21 @@ vi.mock("../services/index.js", () => ({
 }));
 
 function createDbStub() {
+  // The stub must implement the thenable protocol correctly: when JavaScript
+  // resolves `await chain`, it calls `chain.then(onFulfilled, onRejected)`.
+  // vi.fn().mockResolvedValue() ignores the callback args and returns a new
+  // Promise -- so the original await never resolves. Use a real thenable instead.
+  const makeThenableResult = (value: unknown) => ({
+    then: (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
+      Promise.resolve(value).then(onFulfilled, onRejected),
+  });
+
   return {
     select: vi.fn().mockReturnValue({
       from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          then: vi.fn().mockResolvedValue([{
-            id: companyId,
-            name: "Paperclip",
-            requireBoardApprovalForNewAgents: false,
-          }]),
-        }),
+        where: vi.fn().mockReturnValue(
+          makeThenableResult([{ count: 0 }]),
+        ),
       }),
     }),
   };

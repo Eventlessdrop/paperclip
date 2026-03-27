@@ -58,7 +58,7 @@ export function InstancePlatformSettings() {
   function handleSave() {
     mutation.mutate({
       localMode,
-      globalMaxConcurrentRuns: localMode ? 1 : maxConcurrent,
+      globalMaxConcurrentRuns: maxConcurrent,
       workingHoursEnabled,
       workingHoursStart,
       workingHoursEnd,
@@ -101,8 +101,8 @@ export function InstancePlatformSettings() {
             <h2 className="text-sm font-semibold">Local Mode</h2>
             <p className="max-w-2xl text-sm text-muted-foreground">
               {localMode
-                ? "Agents run one at a time (sequential). Best for single-GPU / local LLM setups."
-                : "Agents run concurrently. Use when agents connect to separate LLM providers or cloud APIs."}
+                ? "Local LLM mode. Best for single-GPU setups. Adjust max concurrent runs below."
+                : "Cloud mode. Agents connect to separate LLM providers or cloud APIs."}
             </p>
           </div>
           <button
@@ -124,8 +124,7 @@ export function InstancePlatformSettings() {
           </button>
         </div>
 
-        {!localMode && (
-          <div className="space-y-1 pt-2 border-t border-border/50">
+        <div className="space-y-1 pt-2 border-t border-border/50">
             <label className="text-sm font-medium">Max Concurrent Runs</label>
             <input
               type="number"
@@ -139,7 +138,6 @@ export function InstancePlatformSettings() {
               Maximum heartbeat runs executing simultaneously across all companies.
             </p>
           </div>
-        )}
       </section>
 
       {/* Working Hours */}
@@ -222,7 +220,7 @@ export function InstancePlatformSettings() {
           </div>
           <div>
             <span className="text-muted-foreground">Max Concurrent:</span>{" "}
-            <span className="font-medium">{localMode ? 1 : maxConcurrent}</span>
+            <span className="font-medium">{maxConcurrent}</span>
           </div>
           {localMode && (
             <div className="col-span-2">

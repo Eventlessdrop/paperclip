@@ -160,7 +160,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     });
     const heartbeat = heartbeatService(db);
 
-    const result = await heartbeat.reapOrphanedRuns();
+    const result = await heartbeat.reapOrphanedRuns({ includeRunning: true });
     expect(result.reaped).toBe(0);
 
     const run = await heartbeat.getRun(runId);
@@ -182,7 +182,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     });
     const heartbeat = heartbeatService(db);
 
-    const result = await heartbeat.reapOrphanedRuns();
+    const result = await heartbeat.reapOrphanedRuns({ includeRunning: true });
     expect(result.reaped).toBe(1);
     expect(result.runIds).toEqual([runId]);
 
@@ -216,7 +216,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     });
     const heartbeat = heartbeatService(db);
 
-    const result = await heartbeat.reapOrphanedRuns();
+    const result = await heartbeat.reapOrphanedRuns({ includeRunning: true });
     expect(result.reaped).toBe(1);
     expect(result.runIds).toEqual([runId]);
 
