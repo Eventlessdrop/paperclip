@@ -133,6 +133,18 @@ None - no external service configuration required.
 
 None - this plan performs git operations only, no UI or data-rendering code.
 
+## Self-Check: PASSED
+
+- FOUND: `.planning/phases/13-upstream-merge/13-01-SUMMARY.md`
+- FOUND: commit `2ebb768a` (Task 1: chore - remove local 0044 migration artifacts)
+- FOUND: commit `db949ad5` (Task 2: merge commit)
+- FOUND: commit `9661c8cf` (metadata: docs - complete plan)
+- VERIFIED: journal idx 44 = `0044_illegal_toad` (upstream)
+- VERIFIED: journal idx 45 = `0045_workable_shockwave` (upstream)
+- VERIFIED: schema/index.ts exports boardApiKeys, agentHealthState, agentLearnings, issueInboxArchives
+- VERIFIED: cli/src/index.ts has both registerClientAuthCommands and registerSettingsCommand
+- VERIFIED: No conflict markers in tracked files
+
 ---
 *Phase: 13-upstream-merge*
 *Completed: 2026-03-27*
