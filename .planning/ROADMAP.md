@@ -143,7 +143,7 @@ Plans:
 
 **Goal:** Activate the MoneyDaruma Social Community Lead agent to autonomously generate and schedule 5 Threads posts per day using the content engine pipeline (topic queue -> LM Studio -> n8n -> Publer)
 **Depends on:** Phase 14 (reliability fixes for stable overnight operation)
-**Plans:** 0 plans
+**Plans:** 2 plans
 
 **What already exists (from content-engine-n8n session):**
 - 243 seeded topics (48 days / ~6 weeks of content at 5 posts/day)
@@ -174,7 +174,8 @@ Plans:
 6. Agent runs 3 consecutive days without failure
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 15 to break down)
+- [ ] 15-01-PLAN.md -- Instruction file updates + agent config patch + n8n activation + audit issue creation
+- [ ] 15-02-PLAN.md -- Manual heartbeat test + human verification of end-to-end pipeline
 
 ## Backlog
 
