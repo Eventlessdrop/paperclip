@@ -188,13 +188,20 @@ describe("getBackoffGate", () => {
     expect(result!.reason).toBe("error_backoff");
   });
 
-  it("returns permanent gate when maxRetriesExceeded=1 (even if backoffUntil is null/past)", async () => {
-    const db = makeDb({ agentId: "agent-1", backoffUntil: null, maxRetriesExceeded: 1 });
+  it("returns permanent gate when consecutiveFailures > MAX_RETRIES (dynamic, not sticky flag)", async () => {
+    // consecutiveFailures=5 > MAX_RETRIES=4 -- gated
+    const db = makeDb({ agentId: "agent-1", backoffUntil: null, maxRetriesExceeded: 1, consecutiveFailures: 5 });
     const result = await getBackoffGate(db as any, "agent-1");
     expect(result).not.toBeNull();
     expect(result!.reason).toBe("max_retries_exceeded");
-    // backoffUntil is a sentinel epoch 0 date to indicate permanent
     expect(result!.backoffUntil.getTime()).toBe(0);
+  });
+
+  it("does NOT gate when consecutiveFailures <= MAX_RETRIES even if sticky flag is set", async () => {
+    // consecutiveFailures=3 <= MAX_RETRIES=4 -- NOT gated (flag is stale)
+    const db = makeDb({ agentId: "agent-1", backoffUntil: null, maxRetriesExceeded: 1, consecutiveFailures: 3 });
+    const result = await getBackoffGate(db as any, "agent-1");
+    expect(result).toBeNull();
   });
 });
 

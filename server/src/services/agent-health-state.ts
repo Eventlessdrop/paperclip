@@ -103,8 +103,10 @@ export async function getBackoffGate(db: Db, agentId: string): Promise<BackoffGa
 
   if (!row) return null;
 
-  // Permanent gate: max retries exceeded, requires human clearance
-  if (row.maxRetriesExceeded === 1) {
+  // Dynamic gate: compare current consecutive failures against MAX_RETRIES.
+  // Uses the live constant, not the sticky flag, so raising MAX_RETRIES
+  // automatically un-gates agents whose failure count is below the new threshold.
+  if (row.consecutiveFailures > MAX_RETRIES) {
     return { backoffUntil: new Date(0), reason: "max_retries_exceeded" };
   }
 
