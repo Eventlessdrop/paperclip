@@ -858,6 +858,19 @@ export function agentRoutes(db: Db) {
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
     const result = await svc.list(companyId);
+    // RELY-05: Summary view for CoS/agent context reduction -- slim projection
+    if (req.query.view === "summary") {
+      res.json(result.map((agent) => ({
+        id: agent.id,
+        name: agent.name,
+        role: agent.role,
+        title: agent.title ?? null,
+        status: agent.status,
+        reportsTo: agent.reportsTo ?? null,
+        urlKey: agent.urlKey ?? null,
+      })));
+      return;
+    }
     const canReadConfigs = await actorCanReadConfigurationsForCompany(req, companyId);
     if (canReadConfigs || req.actor.type === "board") {
       res.json(result);
