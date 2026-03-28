@@ -101,7 +101,7 @@ Plans:
 
 **Goal:** Drop overnight failure rate from 37% to under 10% by fixing crash recovery, loop detection gaps, and the CoS pipeline bottleneck
 **Depends on:** v2.1 complete (independent of Phase 13)
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 **Root causes identified (from 5 parallel debug investigations):**
 
@@ -116,7 +116,7 @@ Plans:
 
 **Planned work areas:**
 1. **Backoff policy fix** -- server_restart excluded from failure count, MAX_RETRIES 2->4
-2. **Crash cooldown** -- 30s delay after lmstudio_api_error before next dispatch
+2. **Crash cooldown** -- Verified: existing 5-min global sentinel is sufficient (no code change)
 3. **Endpoint-rep blocking** -- move checkEndpointRepetition() before executeTool()
 4. **CoS config** -- suppressThinking=true, maxContextTokens=96K
 5. **Summary API** -- agents?view=summary to reduce CoS context consumption
@@ -135,7 +135,9 @@ Plans:
 4. Zero permanent backoff from server_restart events
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 14 to break down)
+- [ ] 14-01-PLAN.md -- Backoff policy fix (MAX_RETRIES 2->4, server_restart clean exit) + CoS config patch
+- [ ] 14-02-PLAN.md -- Endpoint repetition pre-execution blocking (move before executeTool, lower threshold to 4)
+- [ ] 14-03-PLAN.md -- Summary API (?view=summary) + structured truncation field hints
 
 ## Backlog
 
