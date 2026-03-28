@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to execute
-stopped_at: Completed 14-02 endpoint repetition pre-execution blocking
-last_updated: "2026-03-28T07:18:48.522Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 14-03 summary API and truncation field hints
+last_updated: "2026-03-28T07:26:15.993Z"
 progress:
   total_phases: 2
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -42,6 +42,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 13-upstream-merge P02 | 41 | 2 tasks | 9 files |
 | Phase 14 P01 | 5 | 2 tasks | 2 files |
 | Phase 14 P02 | 15 | 2 tasks | 3 files |
+| Phase 14-agent-reliability-ii P03 | 12 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -57,6 +58,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 14]: server_restart added to CLEAN_EXIT_CODES: tsx watch restarts during dev are infrastructure events, not agent bugs
 - [Phase 14]: CoS suppressThinking=true and maxContextTokens=98304: eliminates invisible Qwen3 thinking token overhead and aborts context at 93K before LM Studio memory pressure
 - [Phase 14]: Move checkEndpointRepetition before executeTool so zero API calls execute after detection; threshold lowered from 5 to 4
+- [Phase 14-03]: Summary view bypasses actorCanReadConfigurationsForCompany -- safe because slim projection never includes sensitive fields
+- [Phase 14-03]: Field hint slices to 6 keys from first array item -- enough LLM orientation without inflating truncation header
 
 ### Roadmap Evolution
 
@@ -73,6 +76,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-03-28T07:18:48.520Z
-Stopped at: Completed 14-02 endpoint repetition pre-execution blocking
+Last session: 2026-03-28T07:26:15.990Z
+Stopped at: Completed 14-03 summary API and truncation field hints
 Resume file: None
