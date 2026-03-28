@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 export const FINGERPRINT_LOOP_THRESHOLD = 3;
 export const NO_PROGRESS_THRESHOLD = 5;
+export const ENDPOINT_REP_LOOP_THRESHOLD = 4;
+export const ENDPOINT_REP_WARNING_THRESHOLD = 3;
 
 export class LoopDetector {
   private consecutiveFingerprints = 0;
@@ -48,7 +50,7 @@ export class LoopDetector {
    * Track repeated calls to the same HTTP endpoint regardless of body/headers.
    * For http_request: key = method + URL path (no query string).
    * For run_command: key = extracted curl URL if it's a curl command.
-   * Returns "warning" at 3 hits, "loop" at 5 hits.
+   * Returns "warning" at ENDPOINT_REP_WARNING_THRESHOLD hits, "loop" at ENDPOINT_REP_LOOP_THRESHOLD hits.
    */
   checkEndpointRepetition(
     toolName: string,
@@ -80,8 +82,8 @@ export class LoopDetector {
       this.lastEndpointKey = endpointKey;
     }
 
-    if (this.consecutiveEndpointHits >= 5) return "loop";
-    if (this.consecutiveEndpointHits >= 3) return "warning";
+    if (this.consecutiveEndpointHits >= ENDPOINT_REP_LOOP_THRESHOLD) return "loop";
+    if (this.consecutiveEndpointHits >= ENDPOINT_REP_WARNING_THRESHOLD) return "warning";
     return "ok";
   }
 }

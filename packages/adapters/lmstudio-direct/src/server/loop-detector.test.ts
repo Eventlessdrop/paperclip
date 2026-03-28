@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoopDetector, FINGERPRINT_LOOP_THRESHOLD, NO_PROGRESS_THRESHOLD } from "./loop-detector.js";
+import { LoopDetector, FINGERPRINT_LOOP_THRESHOLD, NO_PROGRESS_THRESHOLD, ENDPOINT_REP_LOOP_THRESHOLD, ENDPOINT_REP_WARNING_THRESHOLD } from "./loop-detector.js";
 
 describe("LoopDetector", () => {
   describe("checkFingerprint", () => {
@@ -171,5 +171,71 @@ describe("LoopDetector", () => {
     it("NO_PROGRESS_THRESHOLD is 5", () => {
       expect(NO_PROGRESS_THRESHOLD).toBe(5);
     });
+  });
+});
+
+describe("checkEndpointRepetition", () => {
+  it("returns ok on first call to an endpoint", () => {
+    const detector = new LoopDetector();
+    expect(detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "GET" })).toBe("ok");
+  });
+
+  it("returns ok on second consecutive call to same endpoint", () => {
+    const detector = new LoopDetector();
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "GET" });
+    expect(detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "GET" })).toBe("ok");
+  });
+
+  it("returns warning at 3rd consecutive hit", () => {
+    const detector = new LoopDetector();
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "POST" });
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "POST" });
+    expect(detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "POST" })).toBe("warning");
+  });
+
+  it("returns loop at 4th consecutive hit (lowered from 5)", () => {
+    const detector = new LoopDetector();
+    for (let i = 0; i < 3; i++) {
+      detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "POST" });
+    }
+    expect(detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "POST" })).toBe("loop");
+  });
+
+  it("resets counter when a different endpoint is called", () => {
+    const detector = new LoopDetector();
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "GET" });
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "GET" });
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/agents", method: "GET" });
+    // Back to issues -- counter restarted
+    expect(detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues", method: "GET" })).toBe("ok");
+  });
+
+  it("treats same URL with different bodies as same endpoint", () => {
+    const detector = new LoopDetector();
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues/123/checkout", method: "POST", body: '{"agentId":"a","expectedStatuses":["todo"]}' });
+    detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues/123/checkout", method: "POST", body: '{"agentId":"a","expectedStatuses":["in_progress"]}' });
+    expect(detector.checkEndpointRepetition("http_request", { url: "http://localhost:3100/api/issues/123/checkout", method: "POST", body: '{"agentId":"a","expectedStatuses":["todo","in_progress"]}' })).toBe("warning");
+  });
+
+  it("returns ok for non-http tool names", () => {
+    const detector = new LoopDetector();
+    expect(detector.checkEndpointRepetition("read_file", { path: "/foo" })).toBe("ok");
+  });
+
+  it("detects curl commands in run_command", () => {
+    const detector = new LoopDetector();
+    detector.checkEndpointRepetition("run_command", { command: 'curl -s http://localhost:3100/api/agents' });
+    detector.checkEndpointRepetition("run_command", { command: 'curl -s http://localhost:3100/api/agents' });
+    expect(detector.checkEndpointRepetition("run_command", { command: 'curl -s http://localhost:3100/api/agents' })).toBe("warning");
+  });
+});
+
+describe("endpoint repetition threshold constants", () => {
+  it("ENDPOINT_REP_LOOP_THRESHOLD is 4", () => {
+    expect(ENDPOINT_REP_LOOP_THRESHOLD).toBe(4);
+  });
+
+  it("ENDPOINT_REP_WARNING_THRESHOLD is 3", () => {
+    expect(ENDPOINT_REP_WARNING_THRESHOLD).toBe(3);
   });
 });
