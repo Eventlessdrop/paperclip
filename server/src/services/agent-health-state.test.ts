@@ -43,8 +43,8 @@ describe("BACKOFF_INTERVAL_MS and MAX_RETRIES constants", () => {
     expect(BACKOFF_INTERVAL_MS).toBe(5 * 60 * 1000);
   });
 
-  it("MAX_RETRIES is 2", () => {
-    expect(MAX_RETRIES).toBe(2);
+  it("MAX_RETRIES is 4", () => {
+    expect(MAX_RETRIES).toBe(4);
   });
 });
 
@@ -59,6 +59,13 @@ describe("recordRunOutcome - clean exits (no increment)", () => {
   it("returns early without DB call when errorCode is context_budget_abort", async () => {
     const db = makeDb();
     await recordRunOutcome(db as any, "agent-1", "company-1", "failed", "context_budget_abort");
+    expect(db.insert).not.toHaveBeenCalled();
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
+  it("returns early without DB call when errorCode is server_restart", async () => {
+    const db = makeDb();
+    await recordRunOutcome(db as any, "agent-1", "company-1", "failed", "server_restart");
     expect(db.insert).not.toHaveBeenCalled();
     expect(db.select).not.toHaveBeenCalled();
   });
@@ -104,12 +111,28 @@ describe("recordRunOutcome - failure backoff schedule", () => {
     expect(diff).toBeLessThanOrEqual(BACKOFF_INTERVAL_MS + 1000);
   });
 
-  it("third failure (consecutiveFailures=2 in DB): maxRetriesExceeded=1, backoffUntil=null", async () => {
+  it("third failure (consecutiveFailures=2 in DB): backoffUntil~5min, maxRetriesExceeded=0", async () => {
     const existingRow = { consecutiveFailures: 2, backoffUntil: new Date(Date.now() + 300000), maxRetriesExceeded: 0 };
     const db = makeDb(existingRow);
+    const before = Date.now();
     await recordRunOutcome(db as any, "agent-1", "company-1", "failed", "stuck_loop");
     const upsertArgs = db._onConflictDoUpdate.mock.calls[0][0];
     expect(upsertArgs.set.consecutiveFailures).toBe(3);
+    expect(upsertArgs.set.maxRetriesExceeded).toBe(0);
+    // backoffUntil should be approximately now + 5 min (not permanent gate)
+    const backoffUntil = upsertArgs.set.backoffUntil as Date;
+    expect(backoffUntil).toBeInstanceOf(Date);
+    const diff = backoffUntil.getTime() - before;
+    expect(diff).toBeGreaterThanOrEqual(BACKOFF_INTERVAL_MS - 100);
+    expect(diff).toBeLessThanOrEqual(BACKOFF_INTERVAL_MS + 1000);
+  });
+
+  it("fifth failure (consecutiveFailures=4 in DB): maxRetriesExceeded=1, backoffUntil=null", async () => {
+    const existingRow = { consecutiveFailures: 4, backoffUntil: new Date(Date.now() + 300000), maxRetriesExceeded: 0 };
+    const db = makeDb(existingRow);
+    await recordRunOutcome(db as any, "agent-1", "company-1", "failed", "stuck_loop");
+    const upsertArgs = db._onConflictDoUpdate.mock.calls[0][0];
+    expect(upsertArgs.set.consecutiveFailures).toBe(5);
     expect(upsertArgs.set.maxRetriesExceeded).toBe(1);
     expect(upsertArgs.set.backoffUntil).toBeNull();
   });
