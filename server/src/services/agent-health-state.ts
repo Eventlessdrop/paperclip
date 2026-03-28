@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, and, ne, inArray, lt, gt } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import { agentHealthState } from "@paperclipai/db";
 
@@ -6,8 +6,15 @@ import { agentHealthState } from "@paperclipai/db";
 export const MAX_RETRIES = 4;
 export const BACKOFF_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
+// Auto-clear threshold for stale transient backoff entries
+export const STALE_TRANSIENT_BACKOFF_MS = 12 * 60 * 60 * 1000; // 12 hours
+
 // Error codes that are clean exits -- do NOT increment failure counter
 const CLEAN_EXIT_CODES = new Set(["no_work", "context_budget_abort", "server_restart"]);
+
+// Transient error codes: LM Studio infrastructure issues that resolve on their own.
+// Distinct from agent logic bugs (stuck_loop, endpoint_repetition) which need investigation.
+const TRANSIENT_ERROR_CODES = new Set(["lmstudio_connection_error", "lmstudio_api_error"]);
 
 // Sentinel agentId for global LM Studio connection backoff (RERR-04)
 const GLOBAL_SENTINEL = "global";
@@ -146,6 +153,45 @@ export async function isMaxRetriesExceeded(db: Db, agentId: string): Promise<boo
     .then((rows) => rows[0] ?? null);
 
   return row?.maxRetriesExceeded === 1;
+}
+
+/**
+ * Auto-clear backoff state for agents whose last failure was a transient
+ * LM Studio error and whose backoff is older than STALE_TRANSIENT_BACKOFF_MS.
+ *
+ * This prevents agents from being permanently stuck after transient infrastructure
+ * issues (e.g., LM Studio restart, network blip) without requiring human intervention.
+ *
+ * Does NOT clear non-transient errors (stuck_loop, endpoint_repetition, etc.)
+ * because those indicate agent logic issues that need investigation.
+ *
+ * Does NOT clear the global sentinel row (agentId="global").
+ *
+ * Returns the number of rows cleared.
+ */
+export async function clearStaleTransientBackoff(db: Db): Promise<number> {
+  const cutoff = new Date(Date.now() - STALE_TRANSIENT_BACKOFF_MS);
+
+  const result = await db
+    .update(agentHealthState)
+    .set({
+      consecutiveFailures: 0,
+      backoffUntil: null,
+      maxRetriesExceeded: 0,
+      lastErrorCode: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        ne(agentHealthState.agentId, GLOBAL_SENTINEL),
+        inArray(agentHealthState.lastErrorCode, [...TRANSIENT_ERROR_CODES]),
+        lt(agentHealthState.updatedAt, cutoff),
+        gt(agentHealthState.consecutiveFailures, 0),
+      ),
+    )
+    .returning({ agentId: agentHealthState.agentId });
+
+  return result.length;
 }
 
 // Internal helper: upsert agent health state row

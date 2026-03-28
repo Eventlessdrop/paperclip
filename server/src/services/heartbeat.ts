@@ -64,6 +64,7 @@ import {
   recordRunOutcome,
   getBackoffGate,
   isMaxRetriesExceeded,
+  clearStaleTransientBackoff,
 } from "./agent-health-state.js";
 
 const MAX_LIVE_LOG_CHUNK_BYTES = 8 * 1024;
@@ -4194,6 +4195,18 @@ export function heartbeatService(db: Db) {
         )) {
           return { checked: 0, enqueued: 0, skipped: allAgents.length };
         }
+      }
+
+      // AUTO-CLEAR: Remove stale transient backoff entries (>12h old, LM Studio errors only)
+      // so agents can retry without human intervention after infrastructure recovery.
+      try {
+        const cleared = await clearStaleTransientBackoff(db);
+        if (cleared > 0) {
+          logger.info({ cleared }, "tickTimers: auto-cleared stale transient backoff entries");
+        }
+      } catch (err) {
+        // Fail open -- don't block the tick loop if cleanup fails
+        logger.warn({ err }, "tickTimers: clearStaleTransientBackoff failed, continuing");
       }
 
       for (const agent of allAgents) {
