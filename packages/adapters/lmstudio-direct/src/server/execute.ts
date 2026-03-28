@@ -25,7 +25,7 @@ import {
   loadMessages,
 } from "./session.js";
 import { checkContextBudget } from "./context-budget.js";
-import { LoopDetector, FINGERPRINT_LOOP_THRESHOLD, NO_PROGRESS_THRESHOLD } from "./loop-detector.js";
+import { LoopDetector, FINGERPRINT_LOOP_THRESHOLD, NO_PROGRESS_THRESHOLD, ENDPOINT_REP_LOOP_THRESHOLD } from "./loop-detector.js";
 
 // ---------------------------------------------------------------------------
 // Thinking block extraction
@@ -755,6 +755,55 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         };
       }
 
+      // --- LOOP-05: Endpoint repetition detection BEFORE execution ---
+      if (toolName === "http_request" || toolName === "run_command") {
+        const epResult = loopDetector.checkEndpointRepetition(toolName, toolArgs);
+        if (epResult === "warning") {
+          const syntheticResult =
+            `BLOCKED: You have called the same API endpoint 3 consecutive times. ` +
+            `If the request failed, read the error above and fix the URL or body. ` +
+            `If it succeeded, you already have the data -- do not re-fetch. ` +
+            `Change your approach before retrying.`;
+          await onLog("stderr", `[paperclip:lmstudio] BLOCKED endpoint repetition: same endpoint hit 3 times -- not executed\n`);
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: syntheticResult,
+          });
+          continue; // Skip to next tool call -- do NOT execute
+        }
+        if (epResult === "loop") {
+          await onLog("stderr", `[paperclip:lmstudio] Endpoint repetition loop: same endpoint hit 4 times -- terminating\n`);
+          const messagesFile = await saveMessages(sessionId!, messages);
+          emitEvent(onLog, {
+            type: "result",
+            subtype: "stuck_loop",
+            is_error: true,
+            result: "Endpoint repetition loop",
+            tool_name: toolName,
+            turns_completed: turn,
+            session_id: sessionId,
+          });
+          return {
+            exitCode: 1,
+            signal: null,
+            timedOut: false,
+            errorMessage: `Agent stuck in endpoint loop: same API endpoint called ${ENDPOINT_REP_LOOP_THRESHOLD} consecutive times with varying args`,
+            errorCode: "stuck_loop",
+            usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, cachedInputTokens: 0 },
+            sessionId,
+            sessionParams: { sessionId, cwd, messagesFile },
+            sessionDisplayId: sessionId,
+            provider: "lmstudio",
+            model: resolvedModel,
+            billingType: "unknown",
+            costUsd: 0,
+            resultJson: { result: "Endpoint repetition loop", model: resolvedModel, session_id: sessionId, turns: turn },
+            summary: "Agent stuck in endpoint loop",
+          };
+        }
+      }
+
       emitEvent(onLog, {
         type: "assistant",
         message: {
@@ -800,41 +849,6 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         });
       }
 
-      // --- Semantic endpoint loop detection (LOOP-05) ---
-      if (toolName === "http_request" || toolName === "run_command") {
-        const epResult = loopDetector.checkEndpointRepetition(toolName, toolArgs);
-        if (epResult === "warning") {
-          messages.push({
-            role: "system",
-            content:
-              `WARNING: You have called the same API endpoint 3 times in a row. ` +
-              `If previous attempts failed, the response above tells you why. READ the error carefully. ` +
-              `If previous attempts succeeded, you already have the data -- use it. ` +
-              `Do NOT call the same endpoint again with minor variations.`,
-          });
-          await onLog("stderr", `[paperclip:lmstudio] Endpoint repetition warning: same endpoint hit 3 times\n`);
-        } else if (epResult === "loop") {
-          await onLog("stderr", `[paperclip:lmstudio] Endpoint repetition loop: same endpoint hit 5 times -- terminating\n`);
-          const messagesFile = await saveMessages(sessionId!, messages);
-          return {
-            exitCode: 1,
-            signal: null,
-            timedOut: false,
-            errorMessage: "Agent stuck in endpoint loop: same API endpoint called 5 consecutive times with varying args",
-            errorCode: "stuck_loop",
-            usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, cachedInputTokens: 0 },
-            sessionId,
-            sessionParams: { sessionId, cwd, messagesFile },
-            sessionDisplayId: sessionId,
-            provider: "lmstudio",
-            model: resolvedModel,
-            billingType: "unknown",
-            costUsd: 0,
-            resultJson: { result: "Endpoint repetition loop", model: resolvedModel, session_id: sessionId, turns: turn },
-            summary: "Agent stuck in endpoint loop",
-          };
-        }
-      }
     }
 
     // --- Loop detection: no-progress check (LOOP-02, LOOP-03) ---
