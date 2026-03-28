@@ -72,7 +72,11 @@ function truncateToolResult(result: string): string {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
         const truncated = result.slice(0, TOOL_RESULT_MAX_CHARS);
-        return `Showing first ${TOOL_RESULT_MAX_CHARS} chars of response (${parsed.length} items total). Use the data below, do not re-fetch.\n${truncated}`;
+        const sampleKeys = parsed[0] && typeof parsed[0] === "object"
+          ? Object.keys(parsed[0]).slice(0, 6).join(", ")
+          : "";
+        const fieldsHint = sampleKeys ? ` Fields: ${sampleKeys}.` : "";
+        return `${parsed.length} items total (showing first ${TOOL_RESULT_MAX_CHARS} chars).${fieldsHint} Use the data below, do not re-fetch.\n${truncated}`;
       }
     } catch {
       // JSON parse failed on large response -- fall through to plain truncation
@@ -88,7 +92,11 @@ function truncateToolResult(result: string): string {
         const parsed = JSON.parse(body);
         if (Array.isArray(parsed)) {
           const truncated = result.slice(0, TOOL_RESULT_MAX_CHARS);
-          return `Showing first ${TOOL_RESULT_MAX_CHARS} chars of response (${parsed.length} items total). Use the data below, do not re-fetch.\n${truncated}`;
+          const sampleKeys = parsed[0] && typeof parsed[0] === "object"
+            ? Object.keys(parsed[0]).slice(0, 6).join(", ")
+            : "";
+          const fieldsHint = sampleKeys ? ` Fields: ${sampleKeys}.` : "";
+          return `${parsed.length} items total (showing first ${TOOL_RESULT_MAX_CHARS} chars).${fieldsHint} Use the data below, do not re-fetch.\n${truncated}`;
         }
       } catch {
         // Fall through
