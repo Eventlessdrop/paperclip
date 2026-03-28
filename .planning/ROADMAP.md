@@ -101,7 +101,7 @@ Plans:
 
 **Goal:** Drop overnight failure rate from 37% to under 10% by fixing crash recovery, loop detection gaps, and the CoS pipeline bottleneck
 **Depends on:** v2.1 complete (independent of Phase 13)
-**Plans:** 3 plans
+**Plans:** 2/3 plans executed
 
 **Root causes identified (from 5 parallel debug investigations):**
 
@@ -135,8 +135,8 @@ Plans:
 4. Zero permanent backoff from server_restart events
 
 Plans:
-- [ ] 14-01-PLAN.md -- Backoff policy fix (MAX_RETRIES 2->4, server_restart clean exit) + CoS config patch
-- [ ] 14-02-PLAN.md -- Endpoint repetition pre-execution blocking (move before executeTool, lower threshold to 4)
+- [x] 14-01-PLAN.md -- Backoff policy fix (MAX_RETRIES 2->4, server_restart clean exit) + CoS config patch
+- [x] 14-02-PLAN.md -- Endpoint repetition pre-execution blocking (move before executeTool, lower threshold to 4)
 - [ ] 14-03-PLAN.md -- Summary API (?view=summary) + structured truncation field hints
 
 ## Backlog
