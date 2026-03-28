@@ -3,11 +3,11 @@ import type { Db } from "@paperclipai/db";
 import { agentHealthState } from "@paperclipai/db";
 
 // Backoff schedule constants (exported for tests and heartbeat integration)
-export const MAX_RETRIES = 2;
+export const MAX_RETRIES = 4;
 export const BACKOFF_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 // Error codes that are clean exits -- do NOT increment failure counter
-const CLEAN_EXIT_CODES = new Set(["no_work", "context_budget_abort"]);
+const CLEAN_EXIT_CODES = new Set(["no_work", "context_budget_abort", "server_restart"]);
 
 // Sentinel agentId for global LM Studio connection backoff (RERR-04)
 const GLOBAL_SENTINEL = "global";
@@ -21,7 +21,7 @@ export type BackoffGate =
  *
  * On failure: increments consecutiveFailures and applies backoff schedule.
  * On success: resets all backoff state.
- * Clean exits (no_work, context_budget_abort): no-op.
+ * Clean exits (no_work, context_budget_abort, server_restart): no-op.
  * lmstudio_connection_error: also sets global sentinel row backoff.
  */
 export async function recordRunOutcome(
@@ -60,11 +60,11 @@ export async function recordRunOutcome(
   let maxRetriesExceeded = 0;
 
   if (newFailures > MAX_RETRIES) {
-    // 3rd+ failure: permanent gate until cleared manually
+    // 5th+ failure: permanent gate until cleared manually
     maxRetriesExceeded = 1;
     backoffUntil = null;
   } else if (newFailures > 1) {
-    // 2nd failure: apply backoff window
+    // 2nd-4th failure: apply backoff window
     backoffUntil = new Date(Date.now() + BACKOFF_INTERVAL_MS);
   }
   // 1st failure: immediate retry (backoffUntil stays null)
