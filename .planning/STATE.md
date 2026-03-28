@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Milestone complete
-stopped_at: Completed 14-03 summary API and truncation field hints
-last_updated: "2026-03-28T07:33:06.738Z"
+status: Ready to execute
+stopped_at: Completed 15-01 Social Community Lead instruction files and agent wiring
+last_updated: "2026-03-28T10:10:23.299Z"
 progress:
-  total_phases: 2
+  total_phases: 3
   completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 8
+  completed_plans: 6
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 14 — agent-reliability-ii
+**Current focus:** Phase 15 — moneydaruma-social-community-lead-activation
 
 ## Current Position
 
-Phase: 14
-Plan: Not started
+Phase: 15 (moneydaruma-social-community-lead-activation) — EXECUTING
+Plan: 2 of 3
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -43,6 +43,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 14 P01 | 5 | 2 tasks | 2 files |
 | Phase 14 P02 | 15 | 2 tasks | 3 files |
 | Phase 14-agent-reliability-ii P03 | 12 | 2 tasks | 2 files |
+| Phase 15-moneydaruma-social-community-lead-activation P01 | 6 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -60,6 +61,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 14]: Move checkEndpointRepetition before executeTool so zero API calls execute after detection; threshold lowered from 5 to 4
 - [Phase 14-03]: Summary view bypasses actorCanReadConfigurationsForCompany -- safe because slim projection never includes sensitive fields
 - [Phase 14-03]: Field hint slices to 6 keys from first array item -- enough LLM orientation without inflating truncation header
+- [Phase 15-01]: n8n API key sourced from macOS keychain 'n8n-local-api-key' with public-api JWT audience; activation uses POST /activate not PATCH
+- [Phase 15-01]: Audit issue (MON-8) in in_progress status required for non-CEO/CoS agents to pass heartbeat idle check; kept permanently in in_progress
 
 ### Roadmap Evolution
 
@@ -76,6 +79,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-03-28T07:26:15.990Z
-Stopped at: Completed 14-03 summary API and truncation field hints
+Last session: 2026-03-28T10:10:23.296Z
+Stopped at: Completed 15-01 Social Community Lead instruction files and agent wiring
 Resume file: None
