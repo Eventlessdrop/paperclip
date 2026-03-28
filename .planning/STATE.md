@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase complete — ready for verification
-stopped_at: Completed 15.1-02-PLAN.md
-last_updated: "2026-03-28T23:06:34.419Z"
+stopped_at: "Stopped at checkpoint: 15.1-01 Task 3 human-verify - need to confirm 4 standing issues visible in UI and HEARTBEAT.md Standing Domain Check sections"
+last_updated: "2026-03-28T23:06:41.583Z"
 progress:
   total_phases: 4
   completed_phases: 3
@@ -70,6 +70,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 15-02]: Rollback applied: agent re-paused + n8n workflow WzcPN4zM6IaoQEf1 deactivated; Plan 03 blocked until smoke test passes
 - [Phase 15.1]: Auto-clear only targets lmstudio_connection_error and lmstudio_api_error -- not stuck_loop or endpoint_repetition which indicate agent logic bugs
 - [Phase 15.1]: CEO backup delegation capped at 3 assignments per heartbeat to prevent flooding when CoS is stalled
+- [Phase 15.1]: Standing issues use in_progress status with [Standing] prefix: agents identify their fallback work and prioritize non-standing issues when available
 
 ### Roadmap Evolution
 
@@ -86,6 +87,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-03-28T23:06:26.494Z
-Stopped at: Completed 15.1-02-PLAN.md
+Last session: 2026-03-28T23:06:41.581Z
+Stopped at: Stopped at checkpoint: 15.1-01 Task 3 human-verify - need to confirm 4 standing issues visible in UI and HEARTBEAT.md Standing Domain Check sections
 Resume file: None

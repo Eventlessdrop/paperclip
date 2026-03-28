@@ -182,7 +182,7 @@ Plans:
 
 **Goal:** Eliminate the CoS single-point-of-failure that stalls the entire agent pipeline when CoS stops running
 **Depends on:** Phase 14 (backoff fixes)
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 **Problem:** CoS is the only agent that creates and delegates work. When CoS goes down (sticky backoff flag, failures, etc.), all other agents run but exit no_work -- burning 26/50 runs on empty heartbeats. The overnight run showed 90% success rate but 0 issues created and 0 meaningful work done.
 
@@ -203,8 +203,8 @@ Plans:
 3. Raising MAX_RETRIES dynamically un-gates agents (already fixed)
 
 Plans:
-- [ ] 15.1-01-PLAN.md -- Standing issues for 4 agents + HEARTBEAT.md self-directed work updates
-- [ ] 15.1-02-PLAN.md -- Auto-clear stale transient backoff + CEO backup delegation
+- [x] 15.1-01-PLAN.md -- Standing issues for 4 agents + HEARTBEAT.md self-directed work updates
+- [x] 15.1-02-PLAN.md -- Auto-clear stale transient backoff + CEO backup delegation
 
 ## Backlog
 
