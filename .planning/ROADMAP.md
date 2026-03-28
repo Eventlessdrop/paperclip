@@ -178,6 +178,33 @@ Plans:
 - [x] 15-02-PLAN.md -- Manual smoke test + human verification + re-pause (prevents schedule drift)
 - [ ] 15-03-PLAN.md -- Timer-path activation + 3-day soak monitoring
 
+### Phase 15.1: Pipeline Resilience -- Standing Issues and Dynamic Backoff Gate Fix (INSERTED)
+
+**Goal:** Eliminate the CoS single-point-of-failure that stalls the entire agent pipeline when CoS stops running
+**Depends on:** Phase 14 (backoff fixes)
+**Plans:** 0 plans
+
+**Problem:** CoS is the only agent that creates and delegates work. When CoS goes down (sticky backoff flag, failures, etc.), all other agents run but exit no_work -- burning 26/50 runs on empty heartbeats. The overnight run showed 90% success rate but 0 issues created and 0 meaningful work done.
+
+**Root causes identified:**
+1. **Sticky backoff flag** (FIXED in this session) -- getBackoffGate() used a boolean DB flag instead of dynamic MAX_RETRIES comparison. Raising MAX_RETRIES didn't un-gate agents.
+2. **No standing work for non-CEO agents** -- CMO, CW, CD, JQA all need assigned issues to pass the no_work pre-check. Without CoS delegating, they're idle.
+3. **No backup delegation** -- CEO can't take over work creation when CoS is down.
+
+**Planned work:**
+1. **Standing issues** -- Create permanent "check for work" issues for key agents (CMO, CW, JQA, CD) so they always have an active issue and can self-direct within their domain
+2. **HEARTBEAT.md updates** -- Add "self-directed work" phase to each agent's heartbeat for when no specific task is assigned
+3. **CEO backup delegation** -- CEO detects CoS stall (no issues created in 24h) and creates issues directly
+4. **Auto-clear stale backoff** -- If backoffUntil is >12h old, auto-clear on next tick
+
+**Success criteria:**
+1. Zero no_work exits for CMO, CW, JQA when they have standing issues
+2. Pipeline produces work even when CoS is down for 24h
+3. Raising MAX_RETRIES dynamically un-gates agents (already fixed)
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 15.1 to break down)
+
 ## Backlog
 
 (Empty)
