@@ -139,6 +139,43 @@ Plans:
 - [x] 14-02-PLAN.md -- Endpoint repetition pre-execution blocking (move before executeTool, lower threshold to 4)
 - [x] 14-03-PLAN.md -- Summary API (?view=summary) + structured truncation field hints
 
+### Phase 15: MoneyDaruma Social Community Lead Activation
+
+**Goal:** Activate the MoneyDaruma Social Community Lead agent to autonomously generate and schedule 5 Threads posts per day using the content engine pipeline (topic queue -> LM Studio -> n8n -> Publer)
+**Depends on:** Phase 14 (reliability fixes for stable overnight operation)
+**Plans:** 0 plans
+
+**What already exists (from content-engine-n8n session):**
+- 243 seeded topics (48 days / ~6 weeks of content at 5 posts/day)
+- 12 post types with structural patterns and examples
+- 526-line system prompt for Qwen3-32B voice/format
+- 50 example posts for few-shot learning
+- n8n webhook workflow for Publer scheduling (workflow WzcPN4zM6IaoQEf1)
+- Agent instruction files (HEARTBEAT.md, SOUL.md, TOOLS.md, AGENTS.md) at ~/Projects/MoneyDaruma/agents/social-community-lead/
+
+**What needs to happen in Paperclip:**
+1. Create/configure Social Community Lead agent in Paperclip for MoneyDaruma company (c41a54b8)
+2. Set adapterConfig (lmstudio_direct, suppressThinking=true, appropriate context/turns)
+3. Update agent instruction files per handoff spec (content-engine-n8n/handoff/paperclip-social-lead-spec.md)
+4. Create "Threads Daily" recurring issue for audit trail
+5. Configure heartbeat schedule (daily at 05:00 JST)
+6. Ensure lmstudio-direct adapter supports the content generation workflow (read external files, call LM Studio for generation, POST to n8n webhook)
+7. Shadow mode: first 2 weeks all posts as draft=true for Jason to review in Publer
+
+**Handoff spec:** `~/Projects/content-engine-n8n/handoff/paperclip-social-lead-spec.md`
+**MoneyDaruma company ID:** c41a54b8-88f8-49f4-88e3-22b7377a76ab
+
+**Success criteria:**
+1. Social Community Lead agent runs daily heartbeat at 05:00 JST
+2. Generates 5 Threads posts per heartbeat (matching content mix: 70% edu / 20% relatable / 10% personal)
+3. Posts scheduled via n8n webhook to Publer as drafts (shadow mode)
+4. Topic queue updated after each run (used topics marked)
+5. Audit trail visible on Paperclip issue
+6. Agent runs 3 consecutive days without failure
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 15 to break down)
+
 ## Backlog
 
 (Empty)
