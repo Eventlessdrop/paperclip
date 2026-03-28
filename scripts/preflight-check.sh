@@ -148,8 +148,26 @@ if command -v lms &>/dev/null; then
 
   if echo "$LMS_OUTPUT" | grep -q "131072"; then
     check_pass "LM Studio loaded with 128K context (131072)"
+  elif echo "$LMS_OUTPUT" | grep -q "qwen3-32b"; then
+    printf "  ${YELLOW}Context is not 128K. Auto-fixing: unload + reload with 131072...${RESET}\n"
+    lms unload qwen3-32b 2>&1 | while IFS= read -r line; do printf "    %s\n" "$line"; done
+    lms load qwen3-32b -c 131072 --gpu max 2>&1 | while IFS= read -r line; do printf "    %s\n" "$line"; done
+    # Verify
+    LMS_VERIFY=$(lms ps 2>&1 || true)
+    if echo "$LMS_VERIFY" | grep -q "131072"; then
+      check_pass "LM Studio reloaded with 128K context (131072)"
+    else
+      check_fail "Failed to reload LM Studio with 128K context"
+    fi
   else
-    check_warn "131072 not found in lms ps output -- verify context length manually"
+    printf "  ${YELLOW}No qwen3-32b loaded. Loading with 128K context...${RESET}\n"
+    lms load qwen3-32b -c 131072 --gpu max 2>&1 | while IFS= read -r line; do printf "    %s\n" "$line"; done
+    LMS_VERIFY=$(lms ps 2>&1 || true)
+    if echo "$LMS_VERIFY" | grep -q "131072"; then
+      check_pass "LM Studio loaded with 128K context (131072)"
+    else
+      check_fail "Failed to load LM Studio with 128K context"
+    fi
   fi
 else
   check_warn "lms command not found -- verify LM Studio is running with 128K context manually"
