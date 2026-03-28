@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 14-01 -- backoff fix and CoS config patch
-last_updated: "2026-03-28T07:18:30.841Z"
+stopped_at: Completed 14-02 endpoint repetition pre-execution blocking
+last_updated: "2026-03-28T07:18:48.522Z"
 progress:
   total_phases: 2
   completed_phases: 1
@@ -56,6 +56,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 14]: MAX_RETRIES=4: permanent gate fires on 5th failure (was 3rd), giving agents more headroom for transient LM Studio issues
 - [Phase 14]: server_restart added to CLEAN_EXIT_CODES: tsx watch restarts during dev are infrastructure events, not agent bugs
 - [Phase 14]: CoS suppressThinking=true and maxContextTokens=98304: eliminates invisible Qwen3 thinking token overhead and aborts context at 93K before LM Studio memory pressure
+- [Phase 14]: Move checkEndpointRepetition before executeTool so zero API calls execute after detection; threshold lowered from 5 to 4
 
 ### Roadmap Evolution
 
@@ -72,6 +73,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-03-28T07:18:11.052Z
-Stopped at: Completed 14-01 -- backoff fix and CoS config patch
+Last session: 2026-03-28T07:18:48.520Z
+Stopped at: Completed 14-02 endpoint repetition pre-execution blocking
 Resume file: None
