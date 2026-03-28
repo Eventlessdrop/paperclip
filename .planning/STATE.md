@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 15-01 Social Community Lead instruction files and agent wiring
-last_updated: "2026-03-28T10:10:23.299Z"
+stopped_at: "Stopped at checkpoint: 15-02 smoke test failed, agent re-paused, needs HEARTBEAT.md fix before re-run"
+last_updated: "2026-03-28T10:18:49.900Z"
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 15 (moneydaruma-social-community-lead-activation) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -44,6 +44,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 14 P02 | 15 | 2 tasks | 3 files |
 | Phase 14-agent-reliability-ii P03 | 12 | 2 tasks | 2 files |
 | Phase 15-moneydaruma-social-community-lead-activation P01 | 6 | 2 tasks | 3 files |
+| Phase 15-moneydaruma-social-community-lead-activation P02 | 7 | 1 tasks | 0 files |
 
 ## Accumulated Context
 
@@ -63,6 +64,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 14-03]: Field hint slices to 6 keys from first array item -- enough LLM orientation without inflating truncation header
 - [Phase 15-01]: n8n API key sourced from macOS keychain 'n8n-local-api-key' with public-api JWT audience; activation uses POST /activate not PATCH
 - [Phase 15-01]: Audit issue (MON-8) in in_progress status required for non-CEO/CoS agents to pass heartbeat idle check; kept permanently in in_progress
+- [Phase 15-02]: Smoke test failed: Qwen3-32B exits after step 1 context check (2 API calls) without proceeding to Daily Threads Generation; HEARTBEAT.md needs mandatory step 2 instruction
+- [Phase 15-02]: Rollback applied: agent re-paused + n8n workflow WzcPN4zM6IaoQEf1 deactivated; Plan 03 blocked until smoke test passes
 
 ### Roadmap Evolution
 
@@ -79,6 +82,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-03-28T10:10:23.296Z
-Stopped at: Completed 15-01 Social Community Lead instruction files and agent wiring
+Last session: 2026-03-28T10:18:49.898Z
+Stopped at: Stopped at checkpoint: 15-02 smoke test failed, agent re-paused, needs HEARTBEAT.md fix before re-run
 Resume file: None
