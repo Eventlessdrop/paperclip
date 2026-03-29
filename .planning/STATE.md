@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase complete — ready for verification
+status: Milestone complete
 stopped_at: "Stopped at checkpoint: 15.1-01 Task 3 human-verify - need to confirm 4 standing issues visible in UI and HEARTBEAT.md Standing Domain Check sections"
-last_updated: "2026-03-28T23:06:41.583Z"
+last_updated: "2026-03-29T13:03:29.607Z"
 progress:
   total_phases: 4
   completed_phases: 3
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 
 ## Current Position
 
-Phase: 15.1 (pipeline-resilience) — EXECUTING
-Plan: 2 of 2
+Phase: 15.1
+Plan: Not started
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics

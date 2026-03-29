@@ -148,3 +148,12 @@ Plan 02 (smoke test) can proceed immediately.
 ---
 *Phase: 15-moneydaruma-social-community-lead-activation*
 *Completed: 2026-03-28*
+
+## Self-Check: PASSED
+
+- FOUND: ~/Projects/MoneyDaruma/agents/social-community-lead/HEARTBEAT.md
+- FOUND: ~/Projects/MoneyDaruma/agents/social-community-lead/SOUL.md
+- FOUND: ~/Projects/MoneyDaruma/agents/social-community-lead/TOOLS.md
+- FOUND: .planning/phases/15-moneydaruma-social-community-lead-activation/15-01-SUMMARY.md
+- FOUND commit MoneyDaruma: 2e6e64e9 (instruction files)
+- FOUND commit Paperclip: a06a0abf (docs/metadata)
