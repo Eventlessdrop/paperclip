@@ -4209,7 +4209,20 @@ export function heartbeatService(db: Db) {
         logger.warn({ err }, "tickTimers: clearStaleTransientBackoff failed, continuing");
       }
 
-      for (const agent of allAgents) {
+      // Priority scheduling: CEO/CoS first so strategic work runs before workers
+      const isPriorityAgent = (a: typeof allAgents[number]) => {
+        const r = a.role?.toLowerCase() ?? "";
+        const n = a.name?.toLowerCase() ?? "";
+        return r === "ceo" || n.includes("ceo")
+          || n.includes("chief of staff") || n.includes("chief-of-staff");
+      };
+      const sortedAgents = [...allAgents].sort((a, b) => {
+        const aPri = isPriorityAgent(a) ? 0 : 1;
+        const bPri = isPriorityAgent(b) ? 0 : 1;
+        return aPri - bPri;
+      });
+
+      for (const agent of sortedAgents) {
         if (agent.status === "paused" || agent.status === "terminated" || agent.status === "pending_approval") continue;
         const policy = parseHeartbeatPolicy(agent);
         if (!policy.enabled || policy.intervalSec <= 0) continue;
