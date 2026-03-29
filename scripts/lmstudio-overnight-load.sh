@@ -4,7 +4,7 @@
 
 export PATH="/opt/homebrew/bin:$PATH"
 LMS="/Users/jasoneveraert/.lmstudio/bin/lms"
-MODEL="qwen3-32b-128k"
+MODEL="qwen3.5-27b"
 
 echo "$(date): Overnight model load starting"
 
