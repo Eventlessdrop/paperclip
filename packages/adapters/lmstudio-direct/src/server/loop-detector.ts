@@ -65,9 +65,13 @@ export class LoopDetector {
     if (toolName === "http_request") {
       const url = String(toolArgs.url ?? "");
       const method = String(toolArgs.method ?? "GET").toUpperCase();
-      // Strip env vars and query params to normalize
-      const cleanUrl = url.replace(/\$\{?[A-Za-z_]+\}?/g, "ENVVAR").split("?")[0];
-      endpointKey = method + ":" + cleanUrl;
+      // Strip env vars but KEEP query params (sorted) so different filters
+      // are treated as different endpoints. CoS legitimately queries
+      // /issues?status=X, /issues?assigneeAgentId=Y, etc.
+      const cleanUrl = url.replace(/\$\{?[A-Za-z_]+\}?/g, "ENVVAR");
+      const [path, qs] = cleanUrl.split("?");
+      const sortedQs = qs ? "?" + qs.split("&").sort().join("&") : "";
+      endpointKey = method + ":" + path + sortedQs;
     } else if (toolName === "run_command") {
       const cmd = String(toolArgs.command ?? "");
       const curlMatch = cmd.match(/curl\s+.*?(https?:\/\/\S+)/);
