@@ -8,7 +8,7 @@ export const ENDPOINT_REP_WARNING_THRESHOLD = 3;
 export class LoopDetector {
   private consecutiveFingerprints = 0;
   private lastFingerprint: string | null = null;
-  private turnsWithoutApiCall = 0;
+  private turnsWithoutToolCall = 0;
   private consecutiveEndpointHits = 0;
   private lastEndpointKey: string | null = null;
 
@@ -33,17 +33,21 @@ export class LoopDetector {
   }
 
   /**
-   * Check if the agent has gone N consecutive turns without making a Paperclip API call.
+   * Check if the agent has gone N consecutive turns without using any tool.
    * Call once per turn after all tool calls have executed.
-   * `hadApiCall` should be true if any tool call in this turn was an http_request to the Paperclip API URL.
+   * `hadToolCall` should be true if the agent used any tool this turn
+   * (read_file, write_file, run_command, http_request, etc.).
+   *
+   * Previously this only counted Paperclip API calls as progress, which
+   * killed agents doing legitimate file I/O, builds, and code editing.
    */
-  checkProgress(hadApiCall: boolean): "no_progress" | "ok" {
-    if (hadApiCall) {
-      this.turnsWithoutApiCall = 0;
+  checkProgress(hadToolCall: boolean): "no_progress" | "ok" {
+    if (hadToolCall) {
+      this.turnsWithoutToolCall = 0;
     } else {
-      this.turnsWithoutApiCall++;
+      this.turnsWithoutToolCall++;
     }
-    return this.turnsWithoutApiCall >= NO_PROGRESS_THRESHOLD ? "no_progress" : "ok";
+    return this.turnsWithoutToolCall >= NO_PROGRESS_THRESHOLD ? "no_progress" : "ok";
   }
 
   /**

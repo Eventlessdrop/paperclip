@@ -77,19 +77,19 @@ describe("LoopDetector", () => {
   });
 
   describe("checkProgress", () => {
-    it("returns ok on first call with no API call", () => {
+    it("returns ok on first call with no tool usage", () => {
       const detector = new LoopDetector();
       expect(detector.checkProgress(false)).toBe("ok");
     });
 
-    it("returns ok after 4 consecutive turns without API call", () => {
+    it("returns ok after 4 consecutive turns without tool usage", () => {
       const detector = new LoopDetector();
       for (let i = 0; i < 4; i++) {
         expect(detector.checkProgress(false)).toBe("ok");
       }
     });
 
-    it("returns no_progress after 5 consecutive turns without API call", () => {
+    it("returns no_progress after 5 consecutive turns without tool usage", () => {
       const detector = new LoopDetector();
       for (let i = 0; i < 4; i++) {
         detector.checkProgress(false);
@@ -97,20 +97,20 @@ describe("LoopDetector", () => {
       expect(detector.checkProgress(false)).toBe("no_progress");
     });
 
-    it("returns ok when hadApiCall is true", () => {
+    it("returns ok when hadToolCall is true", () => {
       const detector = new LoopDetector();
       expect(detector.checkProgress(true)).toBe("ok");
     });
 
-    it("resets counter when hadApiCall is true", () => {
+    it("resets counter when hadToolCall is true (any tool counts as progress)", () => {
       const detector = new LoopDetector();
-      // 4 turns without API call
+      // 4 turns without tool usage
       for (let i = 0; i < 4; i++) {
         detector.checkProgress(false);
       }
-      // API call resets counter
+      // Any tool call resets counter (read_file, write_file, run_command, etc.)
       detector.checkProgress(true);
-      // 4 more turns without API call -- should still be ok
+      // 4 more turns without tool usage -- should still be ok
       for (let i = 0; i < 4; i++) {
         expect(detector.checkProgress(false)).toBe("ok");
       }

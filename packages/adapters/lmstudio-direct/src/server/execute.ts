@@ -860,29 +860,21 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     }
 
     // --- Loop detection: no-progress check (LOOP-02, LOOP-03) ---
-    if (toolCalls?.length) {
-      const paperclipApiUrl = env.PAPERCLIP_API_URL ?? process.env.PAPERCLIP_API_URL ?? "http://localhost:3100";
-      const hadApiCall = toolCalls.some((tc) => {
-        const { args } = safeParseArgs(tc.function.arguments);
-        if (tc.function.name === "http_request") {
-          const url = String(args.url ?? "");
-          return url.includes(paperclipApiUrl) || url.includes("PAPERCLIP_API_URL");
-        }
-        if (tc.function.name === "run_command") {
-          const cmd = String(args.command ?? "");
-          return cmd.includes(paperclipApiUrl) || cmd.includes("PAPERCLIP_API_URL");
-        }
-        return false;
-      });
-      const progressResult = loopDetector.checkProgress(hadApiCall);
+    // Any tool usage counts as progress. The no-progress detector catches turns
+    // where the agent produces only text without using any tool. Previously this
+    // only counted Paperclip API calls, which killed agents doing legitimate
+    // file I/O, builds, and code editing.
+    {
+      const hadToolCall = (toolCalls?.length ?? 0) > 0;
+      const progressResult = loopDetector.checkProgress(hadToolCall);
       if (progressResult === "no_progress") {
-        await onLog("stderr", `[paperclip:lmstudio] No progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without a Paperclip API call\n`);
+        await onLog("stderr", `[paperclip:lmstudio] No progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without any tool usage\n`);
         const messagesFile = await saveMessages(sessionId!, messages);
         emitEvent(onLog, {
           type: "result",
           subtype: "no_progress",
           is_error: true,
-          result: `No progress: ${NO_PROGRESS_THRESHOLD} turns without Paperclip API call`,
+          result: `No progress: ${NO_PROGRESS_THRESHOLD} turns without any tool usage`,
           turns_completed: turn,
           session_id: sessionId,
         });
@@ -910,7 +902,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
             session_id: sessionId,
             turns: turn,
           },
-          summary: `No progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without Paperclip API call`,
+          summary: `No progress: ${NO_PROGRESS_THRESHOLD} consecutive turns without any tool usage`,
         };
       }
     }
