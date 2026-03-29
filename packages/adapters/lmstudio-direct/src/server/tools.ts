@@ -414,6 +414,11 @@ async function execHttpRequest(args: ToolArgs, runtimeEnv?: Record<string, strin
   }
   const body = args.body ? expandEnvVars(String(args.body), runtimeEnv) : undefined;
 
+  // Auto-set Content-Type for JSON bodies -- models rarely include it
+  if (body && !headers["Content-Type"] && !headers["content-type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+
   const response = await fetch(url, {
     method,
     headers,
