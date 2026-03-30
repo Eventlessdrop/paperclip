@@ -1,5 +1,6 @@
 export const type = "lmstudio_direct";
 export const label = "LM Studio (direct)";
+export const supportsLocalAgentJwt = true;
 
 export const models = [
   { id: "qwen/qwen3-coder-next", label: "Qwen3 Coder (next)" },
