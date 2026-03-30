@@ -50,15 +50,26 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "edit_file",
       description:
-        "Edit a file by replacing an exact string match. The old_string must appear exactly once in the file.",
+        "Edit a file by replacing text. Two modes:\n" +
+        "1. String match: provide old_string + new_string. old_string must appear exactly once.\n" +
+        "2. Line range: provide line_start + line_end + new_string to replace a range of lines (1-indexed, inclusive).\n" +
+        "Prefer string match. Use line range when old_string matching fails on multilingual text.",
       parameters: {
         type: "object",
         properties: {
           path: { type: "string", description: "Absolute or relative file path" },
-          old_string: { type: "string", description: "The exact string to find and replace" },
+          old_string: { type: "string", description: "The exact string to find and replace (mode 1)" },
           new_string: { type: "string", description: "The replacement string" },
+          line_start: {
+            type: "number",
+            description: "First line to replace, 1-indexed inclusive (mode 2)",
+          },
+          line_end: {
+            type: "number",
+            description: "Last line to replace, 1-indexed inclusive (mode 2)",
+          },
         },
-        required: ["path", "old_string", "new_string"],
+        required: ["path", "new_string"],
       },
     },
   },
@@ -245,21 +256,143 @@ async function execWriteFile(args: ToolArgs, cwd: string): Promise<string> {
   return `Wrote ${content.length} bytes to ${filePath}`;
 }
 
+// ---------------------------------------------------------------------------
+// CJK-Latin boundary space normalization for fuzzy edit matching
+// ---------------------------------------------------------------------------
+
+const CJK_RE = /[\u3000-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+const LATIN_RE = /[A-Za-z]/;
+
+/**
+ * Remove spaces at CJK-Latin script boundaries.
+ * LLMs frequently insert or omit spaces when mixing Japanese/Chinese with Latin text.
+ */
+export function normalizeCjkBoundarySpaces(s: string): string {
+  // CJK followed by space(s) then Latin
+  s = s.replace(/([\u3000-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF])\s+([A-Za-z])/g, "$1$2");
+  // Latin followed by space(s) then CJK
+  s = s.replace(/([A-Za-z])\s+([\u3000-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF])/g, "$1$2");
+  return s;
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Build a regex from the normalized old_string that allows optional whitespace
+ * at CJK-Latin boundaries, so it can match the original file content regardless
+ * of whether the file or the LLM added/omitted boundary spaces.
+ */
+function buildCjkFlexibleRegex(normStr: string): RegExp {
+  let pattern = "";
+  for (let i = 0; i < normStr.length; i++) {
+    const ch = normStr[i]!;
+    const nextCh = normStr[i + 1];
+    pattern += escapeRegExp(ch);
+    if (nextCh) {
+      const curIsCJK = CJK_RE.test(ch);
+      const curIsLatin = LATIN_RE.test(ch);
+      const nextIsCJK = CJK_RE.test(nextCh);
+      const nextIsLatin = LATIN_RE.test(nextCh);
+      if ((curIsCJK && nextIsLatin) || (curIsLatin && nextIsCJK)) {
+        pattern += "\\s*";
+      }
+    }
+  }
+  return new RegExp(pattern, "g");
+}
+
+// ---------------------------------------------------------------------------
+// edit_file execution
+// ---------------------------------------------------------------------------
+
 async function execEditFile(args: ToolArgs, cwd: string): Promise<string> {
   const filePath = resolvePath(String(args.path ?? ""), cwd);
-  const oldStr = String(args.old_string ?? "");
   const newStr = String(args.new_string ?? "");
   const content = await fs.readFile(filePath, "utf-8");
+
+  // Mode 2: line-range replacement
+  const lineStart = typeof args.line_start === "number" ? args.line_start : undefined;
+  const lineEnd = typeof args.line_end === "number" ? args.line_end : undefined;
+
+  if (lineStart !== undefined && lineEnd !== undefined) {
+    if (lineStart < 1 || lineEnd < lineStart) {
+      return `Error: invalid line range ${lineStart}-${lineEnd} (must be 1-indexed, start <= end)`;
+    }
+    const lines = content.split("\n");
+    if (lineEnd > lines.length) {
+      return `Error: line_end ${lineEnd} exceeds file length (${lines.length} lines)`;
+    }
+    const before = lines.slice(0, lineStart - 1);
+    const after = lines.slice(lineEnd);
+    const updated = [...before, newStr, ...after].join("\n");
+    await fs.writeFile(filePath, updated, "utf-8");
+    return `Edited ${filePath} (replaced lines ${lineStart}-${lineEnd})`;
+  }
+
+  // Mode 1: string match replacement
+  const oldStr = String(args.old_string ?? "");
+  if (!oldStr) {
+    return `Error: either old_string or line_start+line_end is required`;
+  }
+
+  // --- Attempt 1: exact match ---
   const count = content.split(oldStr).length - 1;
-  if (count === 0) {
-    return `Error: old_string not found in ${filePath}. RECOVERY: Call read_file on this path first to see the actual content, then use the exact text from the file as old_string. Do NOT retry with a guessed old_string.`;
+  if (count === 1) {
+    const updated = content.replace(oldStr, newStr);
+    await fs.writeFile(filePath, updated, "utf-8");
+    return `Edited ${filePath} (replaced 1 occurrence)`;
   }
   if (count > 1) {
     return `Error: old_string found ${count} times in ${filePath} (must be unique)`;
   }
-  const updated = content.replace(oldStr, newStr);
-  await fs.writeFile(filePath, updated, "utf-8");
-  return `Edited ${filePath} (replaced 1 occurrence)`;
+
+  // --- Attempt 2: CJK-Latin boundary space normalization ---
+  // LLMs commonly insert or omit spaces between CJK and Latin characters.
+  // Normalize both sides and retry.
+  const normContent = normalizeCjkBoundarySpaces(content);
+  const normOldStr = normalizeCjkBoundarySpaces(oldStr);
+
+  if (normContent !== content || normOldStr !== oldStr) {
+    // Normalization changed something -- worth trying
+    const normCount = normContent.split(normOldStr).length - 1;
+    if (normCount === 1) {
+      // Build a flexible regex that matches the original content
+      const regex = buildCjkFlexibleRegex(normOldStr);
+      const matches = [...content.matchAll(regex)];
+      if (matches.length === 1) {
+        const actualOldStr = matches[0]![0];
+        const updated = content.replace(actualOldStr, newStr);
+        await fs.writeFile(filePath, updated, "utf-8");
+        return `Edited ${filePath} (replaced 1 occurrence, matched with CJK-Latin boundary normalization)`;
+      }
+    }
+    if (normCount > 1) {
+      return `Error: old_string found ${normCount} times in ${filePath} after CJK-Latin normalization (must be unique)`;
+    }
+  }
+
+  // --- Attempt 3: Unicode NFC normalization ---
+  const nfcContent = content.normalize("NFC");
+  const nfcOldStr = oldStr.normalize("NFC");
+
+  if (nfcContent !== content || nfcOldStr !== oldStr) {
+    const nfcCount = nfcContent.split(nfcOldStr).length - 1;
+    if (nfcCount === 1) {
+      // Replace in NFC-normalized content, write that back
+      const updated = nfcContent.replace(nfcOldStr, newStr);
+      await fs.writeFile(filePath, updated, "utf-8");
+      return `Edited ${filePath} (replaced 1 occurrence, matched after Unicode NFC normalization)`;
+    }
+  }
+
+  return (
+    `Error: old_string not found in ${filePath}. ` +
+    `RECOVERY: Use line-range mode instead -- call read_file to find the exact line numbers, ` +
+    `then call edit_file with line_start, line_end, and new_string (no old_string needed). ` +
+    `Example: edit_file({path: "...", line_start: 799, line_end: 799, new_string: "replacement text"})`
+  );
 }
 
 function execRunCommand(args: ToolArgs, defaultCwd: string, extraEnv?: Record<string, string>): Promise<string> {
