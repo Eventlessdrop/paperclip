@@ -125,7 +125,16 @@ async function fetchWithRetry(
 
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     try {
-      const res = await fetch(url, init);
+      // Disable undici's default 300s bodyTimeout -- LM Studio inferences
+      // can take >5min for complex prompts. The caller's AbortController
+      // handles the real timeout.
+      const fetchOpts: Record<string, unknown> = {
+        ...init,
+        keepaliveTimeout: 0,
+        bodyTimeout: 0,
+        headersTimeout: 0,
+      };
+      const res = await fetch(url, fetchOpts as RequestInit);
 
       // Don't retry client errors (400, 401, 404)
       if (res.ok || (res.status >= 400 && res.status < 500)) {

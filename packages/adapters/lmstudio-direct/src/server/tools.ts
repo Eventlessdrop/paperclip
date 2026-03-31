@@ -20,11 +20,21 @@ export const toolDefinitions: ToolDefinition[] = [
     type: "function",
     function: {
       name: "read_file",
-      description: "Read the contents of a file. Returns the full text content.",
+      description:
+        "Read the contents of a file. Large files may be truncated.\n" +
+        "If truncated, use offset to read the next chunk (e.g. offset=8000).",
       parameters: {
         type: "object",
         properties: {
           path: { type: "string", description: "Absolute or relative file path" },
+          offset: {
+            type: "number",
+            description: "Start reading from this character offset (use when previous read was truncated)",
+          },
+          limit: {
+            type: "number",
+            description: "Max characters to read (default: entire file, but results over 8000 chars are truncated)",
+          },
         },
         required: ["path"],
       },
@@ -242,10 +252,30 @@ function truncate(text: string): string {
   return text.slice(0, MAX_OUTPUT_CHARS) + `\n...[truncated, ${text.length} total chars]`;
 }
 
+function truncateReadResult(text: string, totalFileLen: number, offset: number): string {
+  const result = truncate(text);
+  if (result.length < text.length || text.length < totalFileLen) {
+    const nextOffset = offset + Math.min(text.length, MAX_OUTPUT_CHARS);
+    const remaining = totalFileLen - nextOffset;
+    if (remaining > 0) {
+      return result + `\nFile has ${totalFileLen} chars total. Use read_file with offset=${nextOffset} to read the next chunk (${remaining} chars remaining).`;
+    }
+  }
+  return result;
+}
+
 async function execReadFile(args: ToolArgs, cwd: string): Promise<string> {
   const filePath = resolvePath(String(args.path ?? ""), cwd);
-  const content = await fs.readFile(filePath, "utf-8");
-  return truncate(content);
+  let content = await fs.readFile(filePath, "utf-8");
+  const totalLen = content.length;
+
+  const offset = typeof args.offset === "number" ? args.offset : 0;
+  const limit = typeof args.limit === "number" ? args.limit : undefined;
+
+  if (offset > 0) content = content.slice(offset);
+  if (limit !== undefined) content = content.slice(0, limit);
+
+  return truncateReadResult(content, totalLen, offset);
 }
 
 async function execWriteFile(args: ToolArgs, cwd: string): Promise<string> {
