@@ -7,6 +7,7 @@ import { openCodeLocalUIAdapter } from "./opencode-local";
 import { piLocalUIAdapter } from "./pi-local";
 import { lmStudioDirectUIAdapter } from "./lmstudio-direct";
 import { openClawGatewayUIAdapter } from "./openclaw-gateway";
+import { hermesLocalUIAdapter } from "./hermes-local";
 import { processUIAdapter } from "./process";
 import { httpUIAdapter } from "./http";
 
@@ -19,6 +20,7 @@ const uiAdapters: UIAdapterModule[] = [
   lmStudioDirectUIAdapter,
   cursorLocalUIAdapter,
   openClawGatewayUIAdapter,
+  hermesLocalUIAdapter,
   processUIAdapter,
   httpUIAdapter,
 ];

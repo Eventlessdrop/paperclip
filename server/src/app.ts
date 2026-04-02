@@ -250,6 +250,12 @@ export async function createApp(
     const uiDist = candidates.find((p) => fs.existsSync(path.join(p, "index.html")));
     if (uiDist) {
       const indexHtml = applyUiBranding(fs.readFileSync(path.join(uiDist, "index.html"), "utf-8"));
+      // Serve sw.js with no-store so the browser always checks for updates
+      app.get("/sw.js", (_req, res, next) => {
+        res.set("Cache-Control", "no-store");
+        res.set("Service-Worker-Allowed", "/");
+        next();
+      });
       app.use(express.static(uiDist));
       app.get(/.*/, (_req, res) => {
         res.status(200).set("Content-Type", "text/html").end(indexHtml);

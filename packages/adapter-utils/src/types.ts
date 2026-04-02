@@ -287,6 +287,13 @@ export interface ServerAdapterModule {
    * without knowing provider-specific credential paths or API shapes.
    */
   getQuotaWindows?: () => Promise<ProviderQuotaResult>;
+
+  /**
+   * Optional: detect the currently-active model from the adapter's local
+   * config files (e.g. ~/.hermes/config.yaml). Used by adapters that manage
+   * their own model selection outside of Paperclip's adapterConfig.
+   */
+  detectModel?: () => Promise<{ model: string; provider: string; source: string } | null>;
 }
 
 // ---------------------------------------------------------------------------

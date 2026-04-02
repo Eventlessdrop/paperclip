@@ -1,0 +1,77 @@
+{
+  "captured_at": "2026-04-01T13:41:46Z",
+  "adapter": "lmstudio_direct",
+  "model": "qwen3.5-27b",
+  "agents": {
+    "Content Writer": {
+      "id": "6778e2d2-824c-43e1-b503-a8b74b432fac",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "idle"
+    },
+    "Coaching Designer": {
+      "id": "d1e0736f-535b-4680-97d7-58a7bf0f6be3",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "idle"
+    },
+    "Chief of Staff": {
+      "id": "f022cc6f-1fd1-41e8-89a5-185a9b507615",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "idle"
+    },
+    "Founding Engineer": {
+      "id": "7fb8f0be-94eb-4fa2-a92c-bd97f333f69a",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "idle"
+    },
+    "Japanese QA": {
+      "id": "39405f69-96be-4bc2-b214-e4718f42238d",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "paused"
+    },
+    "CEO": {
+      "id": "b9ecf192-f621-4629-9778-286beeff532d",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "idle"
+    },
+    "CMO": {
+      "id": "ccaa8135-ae46-435f-bac3-3ba02191c3cf",
+      "total_runs": 0,
+      "successes": 0,
+      "failures": 0,
+      "success_rate": 0,
+      "error_codes": {},
+      "adapter": "hermes_local",
+      "status": "idle"
+    }
+  }
+}

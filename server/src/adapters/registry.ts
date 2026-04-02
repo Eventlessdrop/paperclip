@@ -74,6 +74,17 @@ import {
   agentConfigurationDoc as lmStudioAgentConfigurationDoc,
   models as lmStudioModels,
 } from "@paperclipai/adapter-lmstudio-direct";
+import { agentConfigurationDoc as hermesAgentConfigurationDoc, models as hermesModels } from "hermes-paperclip-adapter";
+
+// hermes-paperclip-adapter/server has named exports that tsx's static import can't resolve.
+// Use top-level await dynamic import as workaround.
+const hermesServer = await import("hermes-paperclip-adapter/server");
+const hermesExecute = hermesServer.execute;
+const hermesTestEnvironment = hermesServer.testEnvironment;
+const hermesSessionCodec = hermesServer.sessionCodec;
+const hermesListSkills = hermesServer.listSkills;
+const hermesSyncSkills = hermesServer.syncSkills;
+const detectModelFromHermes = hermesServer.detectModel;
 import { processAdapter } from "./process/index.js";
 import { httpAdapter } from "./http/index.js";
 
@@ -174,6 +185,33 @@ const lmStudioDirectAdapter: ServerAdapterModule = {
   agentConfigurationDoc: lmStudioAgentConfigurationDoc,
 };
 
+async function listHermesModels(): Promise<{ id: string; label: string }[]> {
+  try {
+    const res = await fetch("http://localhost:1234/v1/models");
+    if (!res.ok) return [];
+    const data = (await res.json()) as { data: Array<{ id: string }> };
+    return (data.data || [])
+      .filter((m) => !m.id.includes("embedding"))
+      .map((m) => ({ id: m.id, label: m.id }));
+  } catch {
+    return [];
+  }
+}
+
+const hermesLocalAdapter: ServerAdapterModule = {
+  type: "hermes_local",
+  execute: hermesExecute,
+  testEnvironment: hermesTestEnvironment,
+  sessionCodec: hermesSessionCodec,
+  listSkills: hermesListSkills,
+  syncSkills: hermesSyncSkills,
+  models: hermesModels,
+  listModels: listHermesModels,
+  supportsLocalAgentJwt: true,
+  agentConfigurationDoc: hermesAgentConfigurationDoc,
+  detectModel: () => detectModelFromHermes(),
+};
+
 const adaptersByType = new Map<string, ServerAdapterModule>(
   [
     claudeLocalAdapter,
@@ -184,6 +222,7 @@ const adaptersByType = new Map<string, ServerAdapterModule>(
     cursorLocalAdapter,
     geminiLocalAdapter,
     openclawGatewayAdapter,
+    hermesLocalAdapter,
     processAdapter,
     httpAdapter,
   ].map((a) => [a.type, a]),
