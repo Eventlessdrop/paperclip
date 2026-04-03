@@ -1,1 +1,0 @@
-ALTER TABLE "platform_settings" ADD COLUMN "integrations" jsonb DEFAULT '{}'::jsonb;
