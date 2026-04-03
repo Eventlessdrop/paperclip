@@ -255,7 +255,7 @@ Plans:
 **Goal:** Switch all MoneyDaruma (21) and Everaert Family (3) agents from lmstudio_direct/codex_local to hermes_local with per-agent isolated Hermes profiles, giving every agent self-improvement capabilities (memory, skills, session history) at zero API cost
 
 **Depends on:** Phase 15.1 complete (independent of Phase 16 upstream merge)
-**Plans:** 0 plans
+**Plans:** 1/3 plans executed
 
 **Background -- hermes_local adapter (built in prior session, committed 17b4bdfa):**
 

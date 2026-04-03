@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to plan
-stopped_at: Phase 17 context gathered
-last_updated: "2026-04-03T13:58:28.402Z"
+status: Ready to execute
+stopped_at: Completed 17-01-PLAN.md (Hermes profile scaffolding + SOUL.md authoring)
+last_updated: "2026-04-03T22:49:49.397Z"
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 12
-  completed_plans: 11
+  total_plans: 15
+  completed_plans: 12
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 16 — upstream-merge-ii
+**Current focus:** Phase 17 — hermes-adapter-migration
 
 ## Current Position
 
-Phase: 17
-Plan: Not started
+Phase: 17 (hermes-adapter-migration) — EXECUTING
+Plan: 2 of 3
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -48,6 +48,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 15.1-pipeline-resilience-standing-issues-and-dynamic-backoff-gate-fix P02 | 3 | 2 tasks | 4 files |
 | Phase 15.1-pipeline-resilience-standing-issues-and-dynamic-backoff-gate-fix P01 | 8 | 2 tasks | 4 files |
 | Phase 16 P01 | 35 | 1 tasks | 240 files |
+| Phase 17 P01 | 4 | 2 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 16]: Cede migration idx 46-48 to upstream; agent_health_state regenerates as 0049 in Plan 02
 - [Phase 16]: Replace dynamic hermes import workaround with upstream static import pattern (hermes 0.3.0 supports static imports)
 - [Phase 16]: deriveTaskKeyWithHeartbeatFallback replaces deriveTaskKey at learnings injection point (upstream preferred function name)
+- [Phase 17-01]: Scaffold 11 new profiles (not 14): plan count was arithmetic error; 4 existing mon-* profiles already had complete structure from prior session
+- [Phase 17-01]: Existing 4 SOUL.md files (mon-ceo, mon-cl, mon-cmo, mon-scl) left untouched: all had complete 6-section structure matching template per D-05
 
 ### Roadmap Evolution
 
@@ -93,6 +96,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-04-03T13:58:28.400Z
-Stopped at: Phase 17 context gathered
-Resume file: .planning/phases/17-hermes-adapter-migration-switch-all-moneydaruma-and-everaert-family-agents-to-hermes-local-with-per-agent-isolated-profiles/17-CONTEXT.md
+Last session: 2026-04-03T22:49:49.394Z
+Stopped at: Completed 17-01-PLAN.md (Hermes profile scaffolding + SOUL.md authoring)
+Resume file: None
