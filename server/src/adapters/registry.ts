@@ -41,6 +41,7 @@ import {
 } from "@paperclipai/adapter-opencode-local/server";
 import {
   agentConfigurationDoc as openCodeAgentConfigurationDoc,
+  models as openCodeModels,
 } from "@paperclipai/adapter-opencode-local";
 import {
   execute as openclawGatewayExecute,
@@ -74,17 +75,15 @@ import {
   agentConfigurationDoc as lmStudioAgentConfigurationDoc,
   models as lmStudioModels,
 } from "@paperclipai/adapter-lmstudio-direct";
+import {
+  execute as hermesExecute,
+  testEnvironment as hermesTestEnvironment,
+  sessionCodec as hermesSessionCodec,
+  listSkills as hermesListSkills,
+  syncSkills as hermesSyncSkills,
+  detectModel as detectModelFromHermes,
+} from "hermes-paperclip-adapter/server";
 import { agentConfigurationDoc as hermesAgentConfigurationDoc, models as hermesModels } from "hermes-paperclip-adapter";
-
-// hermes-paperclip-adapter/server has named exports that tsx's static import can't resolve.
-// Use top-level await dynamic import as workaround.
-const hermesServer = await import("hermes-paperclip-adapter/server");
-const hermesExecute = hermesServer.execute;
-const hermesTestEnvironment = hermesServer.testEnvironment;
-const hermesSessionCodec = hermesServer.sessionCodec;
-const hermesListSkills = hermesServer.listSkills;
-const hermesSyncSkills = hermesServer.syncSkills;
-const detectModelFromHermes = hermesServer.detectModel;
 import { processAdapter } from "./process/index.js";
 import { httpAdapter } from "./http/index.js";
 
@@ -155,7 +154,7 @@ const openCodeLocalAdapter: ServerAdapterModule = {
   listSkills: listOpenCodeSkills,
   syncSkills: syncOpenCodeSkills,
   sessionCodec: openCodeSessionCodec,
-  models: [],
+  models: openCodeModels,
   listModels: listOpenCodeModels,
   supportsLocalAgentJwt: true,
   agentConfigurationDoc: openCodeAgentConfigurationDoc,
@@ -249,6 +248,15 @@ export async function listAdapterModels(type: string): Promise<{ id: string; lab
 
 export function listServerAdapters(): ServerAdapterModule[] {
   return Array.from(adaptersByType.values());
+}
+
+export async function detectAdapterModel(
+  type: string,
+): Promise<{ model: string; provider: string; source: string } | null> {
+  const adapter = adaptersByType.get(type);
+  if (!adapter?.detectModel) return null;
+  const detected = await adapter.detectModel();
+  return detected ? { model: detected.model, provider: detected.provider, source: detected.source } : null;
 }
 
 export function findServerAdapter(type: string): ServerAdapterModule | null {
