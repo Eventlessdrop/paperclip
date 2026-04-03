@@ -3,10 +3,10 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Milestone complete
-stopped_at: "Stopped at checkpoint: 15.1-01 Task 3 human-verify - need to confirm 4 standing issues visible in UI and HEARTBEAT.md Standing Domain Check sections"
-last_updated: "2026-03-29T13:03:29.607Z"
+stopped_at: Phase 16 context gathered
+last_updated: "2026-04-03T07:31:38.550Z"
 progress:
-  total_phases: 4
+  total_phases: 6
   completed_phases: 3
   total_plans: 10
   completed_plans: 9
@@ -89,6 +89,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-03-28T23:06:41.581Z
-Stopped at: Stopped at checkpoint: 15.1-01 Task 3 human-verify - need to confirm 4 standing issues visible in UI and HEARTBEAT.md Standing Domain Check sections
-Resume file: None
+Last session: 2026-04-03T07:31:38.546Z
+Stopped at: Phase 16 context gathered
+Resume file: .planning/phases/16-upstream-merge-ii-127-commits-from-upstream-master-11-conflict-files-migration-cede-pattern/16-CONTEXT.md
