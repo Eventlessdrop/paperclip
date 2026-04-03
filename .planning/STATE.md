@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 17-01-PLAN.md (Hermes profile scaffolding + SOUL.md authoring)
-last_updated: "2026-04-03T22:49:49.397Z"
+stopped_at: Completed 17-02-PLAN.md (PATCH all 15 agents to hermes_local)
+last_updated: "2026-04-03T23:05:33.124Z"
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 15
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 17 (hermes-adapter-migration) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -49,6 +49,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 15.1-pipeline-resilience-standing-issues-and-dynamic-backoff-gate-fix P01 | 8 | 2 tasks | 4 files |
 | Phase 16 P01 | 35 | 1 tasks | 240 files |
 | Phase 17 P01 | 4 | 2 tasks | 22 files |
+| Phase 17-hermes-adapter-migration P02 | 35 | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -78,6 +79,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 16]: deriveTaskKeyWithHeartbeatFallback replaces deriveTaskKey at learnings injection point (upstream preferred function name)
 - [Phase 17-01]: Scaffold 11 new profiles (not 14): plan count was arithmetic error; 4 existing mon-* profiles already had complete structure from prior session
 - [Phase 17-01]: Existing 4 SOUL.md files (mon-ceo, mon-cl, mon-cmo, mon-scl) left untouched: all had complete 6-section structure matching template per D-05
+- [Phase 17-02]: instructionsBundleMode managed for hermes_local requires instructionsFilePath in PATCH payload -- mode is derived from path location, not stored directly
+- [Phase 17-02]: replaceAdapterConfig for managed agents: must include instructionsFilePath or bundle mode is stripped; two-PATCH approach safer (replace config, then add file path)
 
 ### Roadmap Evolution
 
@@ -96,6 +99,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-04-03T22:49:49.394Z
-Stopped at: Completed 17-01-PLAN.md (Hermes profile scaffolding + SOUL.md authoring)
+Last session: 2026-04-03T23:05:33.122Z
+Stopped at: Completed 17-02-PLAN.md (PATCH all 15 agents to hermes_local)
 Resume file: None
