@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 17-02-PLAN.md (PATCH all 15 agents to hermes_local)
-last_updated: "2026-04-03T23:05:33.124Z"
+stopped_at: 17-03-PLAN.md Task 1 complete -- stopped at checkpoint Task 2 (human-verify)
+last_updated: "2026-04-03T23:27:25.519Z"
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 15
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -81,6 +81,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 17-01]: Existing 4 SOUL.md files (mon-ceo, mon-cl, mon-cmo, mon-scl) left untouched: all had complete 6-section structure matching template per D-05
 - [Phase 17-02]: instructionsBundleMode managed for hermes_local requires instructionsFilePath in PATCH payload -- mode is derived from path location, not stored directly
 - [Phase 17-02]: replaceAdapterConfig for managed agents: must include instructionsFilePath or bundle mode is stripped; two-PATCH approach safer (replace config, then add file path)
+- [Phase 17-03]: SOUL.md Security section must not contain 'ignore previous instructions' -- Hermes prompt injection scanner blocks SOUL.md if this phrase appears; fixed in all 15 profiles with 'override your role' phrasing
+- [Phase 17-03]: mon-ceo .env had ren-ceo personal tokens (Telegram, Discord, Gateway) despite scaffolding from ren-ceo template -- cleaned to minimal 3-line version; all other mon-*/ev-* profiles should be audited if personal tokens are a concern
 
 ### Roadmap Evolution
 
@@ -99,6 +101,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-04-03T23:05:33.122Z
-Stopped at: Completed 17-02-PLAN.md (PATCH all 15 agents to hermes_local)
+Last session: 2026-04-03T23:27:17.480Z
+Stopped at: 17-03-PLAN.md Task 1 complete -- stopped at checkpoint Task 2 (human-verify)
 Resume file: None
