@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase complete — ready for verification
+status: Milestone complete
 stopped_at: Completed 17-03-PLAN.md (smoke test + UI verification) -- Phase 17 complete
-last_updated: "2026-04-03T23:43:05.172Z"
+last_updated: "2026-04-03T23:46:03.938Z"
 progress:
   total_phases: 6
   completed_phases: 5
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 
 ## Current Position
 
-Phase: 17 (hermes-adapter-migration) — EXECUTING
-Plan: 3 of 3
+Phase: 17
+Plan: Not started
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
