@@ -206,46 +206,49 @@ Plans:
 - [x] 15.1-01-PLAN.md -- Standing issues for 4 agents + HEARTBEAT.md self-directed work updates
 - [x] 15.1-02-PLAN.md -- Auto-clear stale transient backoff + CEO backup delegation
 
-### Phase 16: Upstream Merge II -- 127 commits from upstream/master
+### Phase 16: Upstream Merge II -- 173 commits from upstream/master, 13 conflict files
 
-**Goal:** Merge 127 commits from upstream/master into local/jason without breaking fork extensions
+**Goal:** Merge 173 upstream commits into local/jason without breaking fork extensions, resolving 13 conflicts including complex hermes adapter overlap where upstream independently built the same feature
 **Depends on:** Phase 15.1 complete
-**Plans:** 0 plans
+**Plans:** 2 plans
 
-**Strategy (from dry-run conflict analysis):**
+**Strategy (proven Phase 13 pattern + research updates):**
 1. Remove our 0046 migration artifacts (cede pattern from Phase 13)
-2. Merge upstream/master (their new migrations land cleanly)
-3. Resolve 11 conflicts -- most are keep-both (different code regions)
-4. Run `pnpm db:generate` to regenerate local schema extensions
+2. Merge upstream/master (their 0046/0047/0048 migrations land cleanly)
+3. Resolve 13 conflicts -- hermes adapter overlap is the most complex (both sides built it independently)
+4. Run `pnpm db:generate` to regenerate local schema as 0049
 5. Verify: `pnpm typecheck`, `pnpm db:generate`, `pnpm test:run`
 
-**Conflict analysis (from `git merge-tree` dry-run):**
+**Conflict analysis (from `git merge-tree` dry-run, research 2026-04-03):**
 | File | Type | Strategy |
 |------|------|----------|
-| packages/adapter-utils/src/types.ts | content | Keep both (our detectModel + upstream) |
-| packages/db/src/migrations/meta/0046_snapshot.json | add/add | Cede to upstream, regenerate |
-| packages/db/src/migrations/meta/_journal.json | content | Accept upstream, regenerate |
-| server/package.json | content | Keep both dep changes |
-| server/src/adapters/registry.ts | content | Keep both adapter registrations |
-| server/src/adapters/utils.ts | content | Keep both changes |
-| server/src/services/heartbeat.ts | content | Upstream: workspace/session fixes (+205/-63). Ours: scheduling/orchestration (+459/-16). Minimal overlap. |
-| ui/src/adapters/hermes-local/ (2 files) | add/add | Keep ours (upstream doesn't have hermes) |
-| ui/src/components/AgentConfigForm.tsx | content | Keep both adapter additions |
+| packages/adapter-utils/src/types.ts | content | Accept upstream (both have detectModel) |
+| packages/db/src/migrations/meta/0046_snapshot.json | add/add | Cede to upstream, regenerate as 0049 |
+| packages/db/src/migrations/meta/_journal.json | content | Accept upstream entries through idx 0048 |
+| server/package.json | content | Accept upstream, bump hermes to 0.3.0 |
+| server/src/adapters/registry.ts | content | COMPLEX -- upstream base + our lmstudio + listHermesModels |
+| server/src/adapters/utils.ts | content | Accept upstream restructure + our pid tracking |
+| server/src/index.ts | content | Both imports + our startup recovery + upstream shutdown |
+| server/src/services/heartbeat.ts | content | LARGEST -- upstream workspace + our scheduling |
+| ui/src/adapters/hermes-local/config-fields.tsx | add/add | Upstream instructions file + our model/HERMES_HOME fields |
+| ui/src/adapters/hermes-local/index.ts | add/add | Accept upstream (functionally identical) |
+| ui/src/components/AgentConfigForm.tsx | content | Accept upstream base + our lmstudio/openclaw additions |
+| cli/src/index.ts | content | Keep both imports |
 | vitest.config.ts | content | Keep both test project additions |
 
 **Notable upstream changes (since Phase 13 merge):**
 - Heartbeat session reuse + workspace runtime controls
+- Feedback service + telemetry
 - Docker image improvements
 - Document revisions feature (PAP-881)
 - Env var plain-to-secret data loss fix
 - Project slug collision fix
-- Worktree auto-detect default branch
-- Inbox ordering fix
-- Agent capabilities in org chart
-- Gemini local adapter type addition
+- Routine variables column
+- Hermes adapter (independently built -- overlaps with our integration)
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 16 to break down)
+- [ ] 16-01-PLAN.md -- Pre-merge cleanup, execute merge, resolve all 13 conflicts
+- [ ] 16-02-PLAN.md -- Post-merge recovery: dependencies, migration 0049, typecheck, tests, human verify
 
 ### Phase 17: Hermes Adapter Migration -- MoneyDaruma + Everaert Family
 
