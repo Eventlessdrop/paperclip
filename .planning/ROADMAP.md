@@ -206,6 +206,47 @@ Plans:
 - [x] 15.1-01-PLAN.md -- Standing issues for 4 agents + HEARTBEAT.md self-directed work updates
 - [x] 15.1-02-PLAN.md -- Auto-clear stale transient backoff + CEO backup delegation
 
+### Phase 16: Upstream Merge II -- 127 commits from upstream/master
+
+**Goal:** Merge 127 commits from upstream/master into local/jason without breaking fork extensions
+**Depends on:** Phase 15.1 complete
+**Plans:** 0 plans
+
+**Strategy (from dry-run conflict analysis):**
+1. Remove our 0046 migration artifacts (cede pattern from Phase 13)
+2. Merge upstream/master (their new migrations land cleanly)
+3. Resolve 11 conflicts -- most are keep-both (different code regions)
+4. Run `pnpm db:generate` to regenerate local schema extensions
+5. Verify: `pnpm typecheck`, `pnpm db:generate`, `pnpm test:run`
+
+**Conflict analysis (from `git merge-tree` dry-run):**
+| File | Type | Strategy |
+|------|------|----------|
+| packages/adapter-utils/src/types.ts | content | Keep both (our detectModel + upstream) |
+| packages/db/src/migrations/meta/0046_snapshot.json | add/add | Cede to upstream, regenerate |
+| packages/db/src/migrations/meta/_journal.json | content | Accept upstream, regenerate |
+| server/package.json | content | Keep both dep changes |
+| server/src/adapters/registry.ts | content | Keep both adapter registrations |
+| server/src/adapters/utils.ts | content | Keep both changes |
+| server/src/services/heartbeat.ts | content | Upstream: workspace/session fixes (+205/-63). Ours: scheduling/orchestration (+459/-16). Minimal overlap. |
+| ui/src/adapters/hermes-local/ (2 files) | add/add | Keep ours (upstream doesn't have hermes) |
+| ui/src/components/AgentConfigForm.tsx | content | Keep both adapter additions |
+| vitest.config.ts | content | Keep both test project additions |
+
+**Notable upstream changes (since Phase 13 merge):**
+- Heartbeat session reuse + workspace runtime controls
+- Docker image improvements
+- Document revisions feature (PAP-881)
+- Env var plain-to-secret data loss fix
+- Project slug collision fix
+- Worktree auto-detect default branch
+- Inbox ordering fix
+- Agent capabilities in org chart
+- Gemini local adapter type addition
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 16 to break down)
+
 ## Backlog
 
 (Empty)
