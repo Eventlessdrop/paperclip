@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Milestone complete
-stopped_at: Phase 16 context gathered
-last_updated: "2026-04-03T07:31:38.550Z"
+status: Ready to execute
+stopped_at: Completed 16-01-PLAN.md (upstream merge 173 commits, 13 conflicts resolved)
+last_updated: "2026-04-03T08:07:17.096Z"
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 10
-  completed_plans: 9
+  total_plans: 12
+  completed_plans: 10
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 15.1 — pipeline-resilience
+**Current focus:** Phase 16 — upstream-merge-ii
 
 ## Current Position
 
-Phase: 15.1
-Plan: Not started
+Phase: 16 (upstream-merge-ii) — EXECUTING
+Plan: 2 of 2
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -47,6 +47,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 15-moneydaruma-social-community-lead-activation P02 | 7 | 1 tasks | 0 files |
 | Phase 15.1-pipeline-resilience-standing-issues-and-dynamic-backoff-gate-fix P02 | 3 | 2 tasks | 4 files |
 | Phase 15.1-pipeline-resilience-standing-issues-and-dynamic-backoff-gate-fix P01 | 8 | 2 tasks | 4 files |
+| Phase 16 P01 | 35 | 1 tasks | 240 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,9 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 15.1]: Auto-clear only targets lmstudio_connection_error and lmstudio_api_error -- not stuck_loop or endpoint_repetition which indicate agent logic bugs
 - [Phase 15.1]: CEO backup delegation capped at 3 assignments per heartbeat to prevent flooding when CoS is stalled
 - [Phase 15.1]: Standing issues use in_progress status with [Standing] prefix: agents identify their fallback work and prioritize non-standing issues when available
+- [Phase 16]: Cede migration idx 46-48 to upstream; agent_health_state regenerates as 0049 in Plan 02
+- [Phase 16]: Replace dynamic hermes import workaround with upstream static import pattern (hermes 0.3.0 supports static imports)
+- [Phase 16]: deriveTaskKeyWithHeartbeatFallback replaces deriveTaskKey at learnings injection point (upstream preferred function name)
 
 ### Roadmap Evolution
 
@@ -89,6 +93,6 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last session: 2026-04-03T07:31:38.546Z
-Stopped at: Phase 16 context gathered
-Resume file: .planning/phases/16-upstream-merge-ii-127-commits-from-upstream-master-11-conflict-files-migration-cede-pattern/16-CONTEXT.md
+Last session: 2026-04-03T08:07:17.093Z
+Stopped at: Completed 16-01-PLAN.md (upstream merge 173 commits, 13 conflicts resolved)
+Resume file: None

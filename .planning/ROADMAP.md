@@ -210,7 +210,7 @@ Plans:
 
 **Goal:** Merge 173 upstream commits into local/jason without breaking fork extensions, resolving 13 conflicts including complex hermes adapter overlap where upstream independently built the same feature
 **Depends on:** Phase 15.1 complete
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 **Strategy (proven Phase 13 pattern + research updates):**
 1. Remove our 0046 migration artifacts (cede pattern from Phase 13)
@@ -247,7 +247,7 @@ Plans:
 - Hermes adapter (independently built -- overlaps with our integration)
 
 Plans:
-- [ ] 16-01-PLAN.md -- Pre-merge cleanup, execute merge, resolve all 13 conflicts
+- [x] 16-01-PLAN.md -- Pre-merge cleanup, execute merge, resolve all 13 conflicts
 - [ ] 16-02-PLAN.md -- Post-merge recovery: dependencies, migration 0049, typecheck, tests, human verify
 
 ### Phase 17: Hermes Adapter Migration -- MoneyDaruma + Everaert Family
