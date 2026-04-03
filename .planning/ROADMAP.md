@@ -255,7 +255,7 @@ Plans:
 **Goal:** Switch all MoneyDaruma (21) and Everaert Family (3) agents from lmstudio_direct/codex_local to hermes_local with per-agent isolated Hermes profiles, giving every agent self-improvement capabilities (memory, skills, session history) at zero API cost
 
 **Depends on:** Phase 15.1 complete (independent of Phase 16 upstream merge)
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 **Background -- hermes_local adapter (built in prior session, committed 17b4bdfa):**
 
@@ -364,7 +364,9 @@ Each profile directory contains: `.env`, `config.yaml`, `SOUL.md`, `memories/`, 
 - Obsidian: hermes-local-setup-guide.md, hermes-research-and-three-way-comparison.md
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 17 to break down)
+- [x] 17-01-PLAN.md -- Scaffold 11 new Hermes profiles + write SOUL.md for all 15 agents
+- [x] 17-02-PLAN.md -- PATCH all 15 agents to hermes_local via Paperclip API
+- [x] 17-03-PLAN.md -- Hermes CLI smoke test (MoneyDaruma CEO + Everaert Family CEO) + UI verification
 
 ## Backlog
 

@@ -50,8 +50,8 @@ completed: 2026-04-04
 
 - **Duration:** ~22 min
 - **Started:** 2026-04-04T08:06:00Z
-- **Completed:** 2026-04-04T08:28:00Z (Task 1)
-- **Tasks:** 1 of 2 complete (Task 2 is checkpoint:human-verify)
+- **Completed:** 2026-04-04T08:35:00Z
+- **Tasks:** 2 of 2 complete
 - **Files modified:** 16 (15 SOUL.md + 1 .env, all outside git repo in ~/.hermes/profiles/)
 
 ## Accomplishments
@@ -64,7 +64,10 @@ completed: 2026-04-04
 
 ## Task Commits
 
-No git commits for Task 1 (all changes are filesystem-level outside the repo at ~/.hermes/profiles/).
+1. **Task 1: Smoke test Hermes CLI** - No git commit (filesystem changes at ~/.hermes/profiles/)
+2. **Task 2: User verifies migration in Paperclip UI** - User approved (checkpoint:human-verify passed)
+
+**Plan metadata:** `511aa7a9` (docs: complete hermes CLI smoke test and UI verification -- phase 17 done)
 
 ## Files Created/Modified
 
@@ -107,28 +110,36 @@ Outside git repo (filesystem only):
 
 - Automated verification grep caught "Timeout" from stream reconnect warning message in ev-ceo smoke test output -- this is a false alarm. The reconnect succeeded (attempt 2 of 3) and the response "Everaert" was correct. HERMES_STREAM_READ_TIMEOUT=300 in .env is the mitigation.
 
-## Checkpoint Status
+## Checkpoint Result
 
-**Task 2 (checkpoint:human-verify) is pending user verification.**
+**Task 2 (checkpoint:human-verify) -- APPROVED by user.**
 
-The user needs to:
-1. Open http://localhost:3100 in browser
-2. Navigate to MoneyDaruma company -> verify agents show "Hermes Agent" adapter
-3. Navigate to Everaert Family company -> verify CEO and ExecutiveAssistant show "Hermes Agent"
-4. Type "approved" if migration looks correct
+User confirmed all 4 verification points in the Paperclip UI:
+1. MoneyDaruma agents show "Hermes Agent" adapter
+2. HERMES_HOME paths are correct in config tab
+3. Multiple MoneyDaruma agents spot-checked successfully
+4. Everaert Family CEO and ExecutiveAssistant show "Hermes Agent"
+
+## User Setup Required
+
+None -- no external service configuration required.
 
 ## Next Phase Readiness
 
-- All 15 Hermes profiles have working SOUL.md identity (confirmed by smoke tests)
-- All 15 agents are configured as hermes_local in Paperclip (done in plan 02)
-- Pending: User UI verification to confirm agents show correct adapter in Paperclip
+- Phase 17 complete: all 15 agents migrated to hermes_local with working profiles
+- All agents have SOUL.md identity that loads correctly (injection scanner issue fixed)
+- All agents route through LM Studio localhost:1234 (no OpenRouter leakage)
+- Agents are still paused (MoneyDaruma) or idle (Everaert Family) -- ready for activation when needed
+- Known risk: node_modules patch at hermes-paperclip-adapter execute.js:247 will be lost on pnpm install
 
 ---
 *Phase: 17-hermes-adapter-migration*
-*Completed: 2026-04-04 (partial -- checkpoint pending)*
+*Completed: 2026-04-04*
 
 ## Self-Check: PASSED
 
-- Smoke test results confirmed via direct CLI output
-- SOUL.md fixes verified by comparing session system_prompt content (ren-ceo working, mon-ceo was blocked, fixed and re-tested)
-- No git commits in this plan (all work is filesystem-level outside git repo at ~/.hermes/profiles/)
+- 17-03-SUMMARY.md exists
+- Checkpoint commit 4a430968 exists in git history
+- 0 SOUL.md files remain with injection-triggering phrase (all 15 fixed)
+- mon-ceo .env is clean (no personal tokens)
+- User approved UI verification checkpoint
