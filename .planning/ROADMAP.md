@@ -247,6 +247,31 @@ Plans:
 Plans:
 - [ ] TBD (run /gsd:plan-phase 16 to break down)
 
+### Phase 17: Hermes Adapter Migration -- MoneyDaruma + Everaert Family
+
+**Goal:** Switch all MoneyDaruma (21) and Everaert Family (3) agents from lmstudio_direct/codex_local to hermes_local with per-agent isolated Hermes profiles
+**Depends on:** Phase 15.1 complete (independent of Phase 16 upstream merge)
+**Plans:** 0 plans
+
+**Current state:**
+- RenAI: 7 agents already on hermes_local with profiles (working)
+- MoneyDaruma: 4 profiles exist (mon-ceo, mon-cl, mon-cmo, mon-scl) but agents still on lmstudio_direct/codex_local
+- Everaert Family: CEO on hermes_local but missing HERMES_HOME; 2 others on codex_local, no profiles
+- All agents use qwen3.5-27b model (via LM Studio localhost:1234)
+
+**Scope:**
+1. Create 20 new Hermes profiles (scaffold from ren-* template, sync config.yaml + .env)
+2. Write SOUL.md for each of 24 agents (role-appropriate personality)
+3. Update 24 agents in DB: adapter_type -> hermes_local, set HERMES_HOME
+4. Verify all agents can reach LM Studio through Hermes CLI
+
+**Agent inventory (24 total):**
+- Everaert Family (3): CEO, ExecutiveAssistant, FamilyAssistant
+- MoneyDaruma (21): CEO, CMO, CFO, Content Lead, Social Community Lead, Backend Engineer, Brand Creative Lead, Customer Service Lead, Designer, Editorial Lead, Founding Engineer, Frontend Engineer, Growth Lead, LinkedIn Manager, Newsletter Editor, Product Manager, QA Engineer, X Threads Manager + 3 more
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 17 to break down)
+
 ## Backlog
 
 (Empty)
