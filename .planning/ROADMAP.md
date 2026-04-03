@@ -249,25 +249,116 @@ Plans:
 
 ### Phase 17: Hermes Adapter Migration -- MoneyDaruma + Everaert Family
 
-**Goal:** Switch all MoneyDaruma (21) and Everaert Family (3) agents from lmstudio_direct/codex_local to hermes_local with per-agent isolated Hermes profiles
+**Goal:** Switch all MoneyDaruma (21) and Everaert Family (3) agents from lmstudio_direct/codex_local to hermes_local with per-agent isolated Hermes profiles, giving every agent self-improvement capabilities (memory, skills, session history) at zero API cost
+
 **Depends on:** Phase 15.1 complete (independent of Phase 16 upstream merge)
 **Plans:** 0 plans
 
-**Current state:**
-- RenAI: 7 agents already on hermes_local with profiles (working)
-- MoneyDaruma: 4 profiles exist (mon-ceo, mon-cl, mon-cmo, mon-scl) but agents still on lmstudio_direct/codex_local
-- Everaert Family: CEO on hermes_local but missing HERMES_HOME; 2 others on codex_local, no profiles
-- All agents use qwen3.5-27b model (via LM Studio localhost:1234)
+**Background -- hermes_local adapter (built in prior session, committed 17b4bdfa):**
+
+The hermes_local adapter was integrated into Paperclip in a prior session (documented in `.planning/quick/260402-emt-hermes-local-adapter-integration/`). The full execution path is:
+
+```
+Paperclip heartbeat (localhost:3100)
+  -> hermes_local adapter v0.3.0 (hermes-paperclip-adapter NPM package)
+    -> spawns: hermes chat -m qwen3.5-27b -Q -q "task..."
+    -> HERMES_HOME env var isolates each agent's profile
+    -> Hermes CLI loads profile: SOUL.md (personality), memories/, skills/, sessions/
+    -> Calls LM Studio (localhost:1234) via OpenAI-compatible API
+    -> Qwen3.5-27B (dense, 128K context) processes the request
+    -> Multi-turn tool loop (terminal, file, memory, web, vision -- 40+ tools)
+    -> Results flow back to Paperclip
+```
+
+Key design: Hermes Agent (the CLI framework) is decoupled from the model. Hermes-4.3-36B was tested but quality was lacking -- switched back to Qwen3.5-27B which runs through the same Hermes tool loop. This gives Qwen3's quality + Hermes's self-improvement (memory accumulation, skill auto-generation, FTS5 session search).
+
+**Paperclip code changes already in place (no new code needed):**
+- `server/src/adapters/registry.ts` -- hermesLocalAdapter registered with execute, testEnvironment, sessionCodec, listSkills, syncSkills, detectModel, listModels (queries LM Studio /v1/models)
+- `packages/adapter-utils/src/types.ts` -- detectModel field added to ServerAdapterModule
+- `ui/src/adapters/hermes-local/` -- UI adapter with model dropdown (from LM Studio), HERMES_HOME profile field, provider field, max turns
+- `ui/src/components/AgentConfigForm.tsx` -- hermes_local in isLocal check + ENABLED_ADAPTER_TYPES
+- `ui/src/components/agent-config-primitives.tsx` -- "Hermes Agent" label
+- `ui/public/sw.js` -- cache v3 (busted after hermes UI was added)
+
+**Bug fixes applied (carry forward for new agents):**
+1. hermes-paperclip-adapter v0.3.0 (not v0.1.1 which passes --provider auto triggering OpenRouter)
+2. `node_modules/hermes-paperclip-adapter/dist/server/execute.js:247` patched: `ctx.config ?? ctx.agent?.adapterConfig ?? {}` (will be lost on pnpm install -- needs permanent fix)
+3. `OPENAI_API_KEY=placeholder` in `~/.hermes/.env` prevents OpenRouter routing (Hermes auth.py checks env before config.yaml)
+4. `HERMES_STREAM_READ_TIMEOUT=300` in all profile .env files (default 60s too short for local Q8 prefill)
+5. Custom provider "Local (localhost:1234)" registered in config.yaml with `api_key: lm-studio`
+
+**Known issues to carry forward:**
+- node_modules patch (execute.js line 247) will be lost on `pnpm install` -- needs `pnpm patch` or upstream PR
+- "preparing terminal" appears per tool call within a single heartbeat -- may be re-initializing vs just logging (investigation pending in NEXT-SESSION-INVESTIGATION.md)
+- Ghost/zombie runs: Paperclip doesn't always detect when hermes child process dies
+
+**Profile isolation pattern (Claire Vo's "separate Mac Mini" in software):**
+Each Paperclip agent gets its own `HERMES_HOME` at `~/.hermes/profiles/{prefix}-{slug}/`. This means:
+- Isolated SOUL.md (agent personality for Hermes)
+- Isolated memories/ (each agent accumulates its own learnings)
+- Isolated skills/ (auto-generated skills unique to each agent's work patterns)
+- Isolated sessions/ (conversation history doesn't cross-contaminate)
+- Shared config.yaml + .env (all point to same LM Studio instance + same provider settings)
+
+**Profile template (scaffold from existing ren-* profiles):**
+Each profile directory contains: `.env`, `config.yaml`, `SOUL.md`, `memories/`, `sessions/`, `skills/`, `skins/`, `cron/`, `logs/`, `plans/`, `workspace/`
+- config.yaml: model default qwen3.5-27b, provider "Local (localhost:1234)", persistent_shell: true, terminal backend: local, memory enabled, max_turns 150
+- .env: OPENAI_API_KEY=placeholder, HERMES_STREAM_READ_TIMEOUT=300, HERMES_MAX_ITERATIONS=150
+
+**Current state of agents:**
+
+| Company | Agent | Current Adapter | Profile Exists | Profile Slug |
+|---------|-------|----------------|---------------|-------------|
+| **RenAI** (7) | All 7 | hermes_local | Yes | ren-{ceo,cos,cmo,cw,cd,fe,jqa} |
+| **Everaert Family** | CEO | hermes_local (broken -- no HERMES_HOME) | No | ev-ceo |
+| **Everaert Family** | ExecutiveAssistant | codex_local | No | ev-ea |
+| **Everaert Family** | FamilyAssistant | codex_local | No | ev-fa |
+| **MoneyDaruma** | CEO | lmstudio_direct | Yes (mon-ceo) | mon-ceo |
+| **MoneyDaruma** | CMO | lmstudio_direct | Yes (mon-cmo) | mon-cmo |
+| **MoneyDaruma** | Content Lead | lmstudio_direct | Yes (mon-cl) | mon-cl |
+| **MoneyDaruma** | Social Community Lead | lmstudio_direct | Yes (mon-scl) | mon-scl |
+| **MoneyDaruma** | CFO | lmstudio_direct | No | mon-cfo |
+| **MoneyDaruma** | Backend Engineer | lmstudio_direct | No | mon-be |
+| **MoneyDaruma** | Brand Creative Lead | codex_local (terminated) | No | mon-bcl |
+| **MoneyDaruma** | Customer Service Lead | lmstudio_direct | No | mon-csl |
+| **MoneyDaruma** | Designer | lmstudio_direct | No | mon-des |
+| **MoneyDaruma** | Editorial Lead | codex_local (terminated) | No | mon-el |
+| **MoneyDaruma** | Founding Engineer | lmstudio_direct | No | mon-fe |
+| **MoneyDaruma** | Frontend Engineer | lmstudio_direct | No | mon-fre |
+| **MoneyDaruma** | Growth Lead | codex_local (terminated) | No | mon-gl |
+| **MoneyDaruma** | LinkedIn Manager | codex_local (terminated) | No | mon-lm |
+| **MoneyDaruma** | Newsletter Editor | codex_local (terminated) | No | mon-ne |
+| **MoneyDaruma** | Product Manager | lmstudio_direct | No | mon-pm |
+| **MoneyDaruma** | QA Engineer | lmstudio_direct | No | mon-qa |
+| **MoneyDaruma** | X Threads Manager | codex_local (terminated) | No | mon-xtm |
+
+**Totals:** 24 agents to migrate, 4 profiles already exist, 20 new profiles needed, SOUL.md needed for all 20 new + review/update for 4 existing
 
 **Scope:**
-1. Create 20 new Hermes profiles (scaffold from ren-* template, sync config.yaml + .env)
-2. Write SOUL.md for each of 24 agents (role-appropriate personality)
-3. Update 24 agents in DB: adapter_type -> hermes_local, set HERMES_HOME
-4. Verify all agents can reach LM Studio through Hermes CLI
+1. Scaffold 20 new Hermes profiles from template (config.yaml, .env, directory structure)
+2. Write SOUL.md for each new agent (role-appropriate personality, company context, security, self-improvement instructions)
+3. Review and update 4 existing MoneyDaruma SOUL.md files for consistency
+4. Update all 24 agents in Paperclip DB: adapter_type -> hermes_local, model -> qwen3.5-27b, env.HERMES_HOME -> profile path
+5. Fix Everaert Family CEO (already hermes_local but missing HERMES_HOME)
+6. Verify: each agent can reach LM Studio through Hermes CLI (`hermes chat -m qwen3.5-27b -Q -q "hello"` with HERMES_HOME set)
 
-**Agent inventory (24 total):**
-- Everaert Family (3): CEO, ExecutiveAssistant, FamilyAssistant
-- MoneyDaruma (21): CEO, CMO, CFO, Content Lead, Social Community Lead, Backend Engineer, Brand Creative Lead, Customer Service Lead, Designer, Editorial Lead, Founding Engineer, Frontend Engineer, Growth Lead, LinkedIn Manager, Newsletter Editor, Product Manager, QA Engineer, X Threads Manager + 3 more
+**Success criteria:**
+1. All 24 agents show adapter_type=hermes_local in Paperclip DB
+2. All 24 agents have HERMES_HOME pointing to valid profile directory
+3. All profiles have SOUL.md, config.yaml, .env with correct settings
+4. At least one test heartbeat completes successfully per company via hermes_local
+5. No agents routing to OpenRouter (OPENAI_API_KEY=placeholder in all .env files)
+
+**LM Studio settings (shared across all agents):**
+- Model: qwen3.5-27b (dense, 128K context)
+- Temperature: 0.6, Top K: 20, Top P: 0.95
+- Max Concurrent Predictions: 1 (agents are serial via globalMaxConcurrentRuns=1)
+- Flash Attention: ON, K/V Cache: Q8_0, Context Length: 131072
+
+**Reference docs:**
+- `.planning/quick/260402-emt-hermes-local-adapter-integration/SUMMARY.md` -- full session summary
+- `.planning/quick/260402-emt-hermes-local-adapter-integration/NEXT-SESSION-INVESTIGATION.md` -- performance investigation queue
+- Obsidian: hermes-local-setup-guide.md, hermes-research-and-three-way-comparison.md
 
 Plans:
 - [ ] TBD (run /gsd:plan-phase 17 to break down)
