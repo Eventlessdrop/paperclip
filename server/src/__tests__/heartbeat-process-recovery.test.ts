@@ -33,7 +33,11 @@ vi.mock("@paperclipai/shared/telemetry", async () => {
   };
 });
 
-import { heartbeatService } from "../services/heartbeat.ts";
+import {
+  heartbeatService,
+  readTimeoutRetryCount,
+  shouldAutoRetryTimedOutRun,
+} from "../services/heartbeat.ts";
 const embeddedPostgresSupport = await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -42,6 +46,54 @@ if (!embeddedPostgresSupport.supported) {
     `Skipping embedded Postgres heartbeat recovery tests on this host: ${embeddedPostgresSupport.reason ?? "unsupported environment"}`,
   );
 }
+
+describe("timed out run retry heuristics", () => {
+  it("retries a long local run that produced meaningful output", () => {
+    expect(
+      shouldAutoRetryTimedOutRun({
+        adapterType: "hermes_local",
+        contextSnapshot: {},
+        startedAt: new Date("2026-04-05T00:00:00.000Z"),
+        now: new Date("2026-04-05T00:05:00.000Z"),
+        stdoutExcerpt: "x".repeat(600),
+        stderrExcerpt: "",
+        logBytes: 8_192,
+        nextSessionDisplayId: "sess-123",
+      }),
+    ).toBe(true);
+  });
+
+  it("does not retry a timed out run twice", () => {
+    expect(readTimeoutRetryCount({ timeoutRetryCount: 2 })).toBe(2);
+    expect(
+      shouldAutoRetryTimedOutRun({
+        adapterType: "hermes_local",
+        contextSnapshot: { timeoutRetryCount: 1 },
+        startedAt: new Date("2026-04-05T00:00:00.000Z"),
+        now: new Date("2026-04-05T00:05:00.000Z"),
+        stdoutExcerpt: "x".repeat(600),
+        stderrExcerpt: "",
+        logBytes: 8_192,
+        nextSessionDisplayId: "sess-123",
+      }),
+    ).toBe(false);
+  });
+
+  it("does not retry short or low-signal timeouts", () => {
+    expect(
+      shouldAutoRetryTimedOutRun({
+        adapterType: "hermes_local",
+        contextSnapshot: {},
+        startedAt: new Date("2026-04-05T00:00:00.000Z"),
+        now: new Date("2026-04-05T00:00:20.000Z"),
+        stdoutExcerpt: "",
+        stderrExcerpt: "",
+        logBytes: 0,
+        nextSessionDisplayId: null,
+      }),
+    ).toBe(false);
+  });
+});
 
 function spawnAliveProcess() {
   return spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
@@ -215,6 +267,38 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     const retryRun = runs.find((row) => row.id !== runId);
     expect(failedRun?.status).toBe("failed");
     expect(failedRun?.errorCode).toBe("process_lost");
+    expect(retryRun?.status).toBe("queued");
+    expect(retryRun?.retryOfRunId).toBe(runId);
+    expect(retryRun?.processLossRetryCount).toBe(1);
+
+    const issue = await db
+      .select()
+      .from(issues)
+      .where(eq(issues.id, issueId))
+      .then((rows) => rows[0] ?? null);
+    expect(issue?.executionRunId).toBe(retryRun?.id ?? null);
+    expect(issue?.checkoutRunId).toBe(runId);
+  });
+
+  it("queues exactly one retry when a local running run loses ownership without a recorded pid", async () => {
+    const { agentId, runId, issueId } = await seedRunFixture();
+    const heartbeat = heartbeatService(db);
+
+    const result = await heartbeat.reapOrphanedRuns({ includeRunning: true });
+    expect(result.reaped).toBe(1);
+    expect(result.runIds).toEqual([runId]);
+
+    const runs = await db
+      .select()
+      .from(heartbeatRuns)
+      .where(eq(heartbeatRuns.agentId, agentId));
+    expect(runs).toHaveLength(2);
+
+    const failedRun = runs.find((row) => row.id === runId);
+    const retryRun = runs.find((row) => row.id !== runId);
+    expect(failedRun?.status).toBe("failed");
+    expect(failedRun?.errorCode).toBe("process_lost");
+    expect(failedRun?.error).toContain("retrying once");
     expect(retryRun?.status).toBe("queued");
     expect(retryRun?.retryOfRunId).toBe(runId);
     expect(retryRun?.processLossRetryCount).toBe(1);

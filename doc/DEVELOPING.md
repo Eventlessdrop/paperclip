@@ -43,6 +43,8 @@ This starts:
 
 `pnpm dev` and `pnpm dev:once` are now idempotent for the current repo and instance: if the matching Paperclip dev runner is already alive, Paperclip reports the existing process instead of starting a duplicate.
 
+If port `3100` is already occupied, `pnpm dev` now exits instead of silently auto-bumping a second Paperclip server onto `3101`. Use `pnpm dev:stop` to stop the managed runner first, or set a different `PORT` explicitly when you intentionally want another server.
+
 Inspect or stop the current repo's managed dev runner:
 
 ```sh
@@ -146,6 +148,116 @@ For `codex_local`, Paperclip also manages a per-company Codex home under the ins
 - `~/.paperclip/instances/default/companies/<company-id>/codex-home`
 
 If the `codex` CLI is not installed or not on `PATH`, `codex_local` agent runs fail at execution time with a clear adapter error. Quota polling uses a short-lived `codex app-server` subprocess: when `codex` cannot be spawned, that provider reports `ok: false` in aggregated quota results and the API server keeps running (it must not exit on a missing binary).
+
+For Unix-like local adapters, Paperclip now appends common user-local bin directories to adapter subprocess PATHs even when the inherited server PATH is present but incomplete:
+
+- `~/.local/bin-wrappers`
+- `~/.local/bin`
+
+This hardens local CLI adapters such as `hermes_local` against server launches that inherit a reduced PATH from GUI shells, service managers, or other stripped environments.
+
+## Hermes Local Runtime
+
+`hermes_local` agents are configured in two places when you use per-agent Hermes profiles.
+
+Paperclip stores the agent record in its own database:
+
+- `adapterType=hermes_local`
+- `adapterConfig.model`
+- `env.HERMES_HOME`
+
+At runtime, Hermes then reads the profile-local config from:
+
+- `HERMES_HOME/config.yaml`
+
+That profile config controls the actual backend selection, including:
+
+- `model.default`
+- `model.provider`
+- `model.base_url`
+- `custom_providers`
+
+This means changing only the Paperclip agent record is not enough when migrating a local inference backend. If an agent profile still points at `http://localhost:1234/v1`, Hermes will continue using that endpoint even after Paperclip has been updated to a new model name.
+
+When moving Hermes agents to a new local backend, update both layers:
+
+1. Patch the Paperclip agent record so `adapterConfig.model` matches the new runtime model.
+2. Patch each referenced `HERMES_HOME/config.yaml` so `model.default`, `model.provider`, `model.base_url`, and the matching `custom_providers` entry point at the new endpoint.
+3. Restart the Paperclip dev server if you also changed Paperclip-side model discovery or adapter code.
+
+Applied local migration on 2026-04-04:
+
+- Old runtime target:
+  `qwen3.5-27b` via `http://localhost:1234/v1`
+- New runtime target:
+  `Qwen3.5-27B-8bit` via `http://127.0.0.1:8000/v1`
+- Paperclip-side change:
+  patch each `hermes_local` agent so `adapterConfig.model = Qwen3.5-27B-8bit`
+- Hermes profile-side change:
+  patch each profile `config.yaml` so the top-level `model` block uses `default: Qwen3.5-27B-8bit`, `provider: custom`, and `base_url: http://127.0.0.1:8000/v1`
+- Preserve:
+  `env.HERMES_HOME` in Paperclip and the `Local (127.0.0.1:8000)` custom provider entry in each profile
+
+That migration affected 22 live agents across RenAI, MoneyDaruma, and Everaert Family.
+
+For live debugging, inspect both:
+
+```sh
+curl http://127.0.0.1:3100/api/companies/<company-id>/agents
+sed -n '1,160p' ~/.hermes/profiles/<profile-slug>/config.yaml
+```
+
+## Local oMLX Winner
+
+Applied local bakeoff decision on 2026-04-05:
+
+- Default oMLX model:
+  `Qwen3.5-27B-8bit`
+- Runtime manager:
+  Homebrew `omlx` service
+- Per-model limits:
+  `max_context_window = 131000`
+  `max_tokens = 49152`
+- Default thinking mode:
+  `off`
+
+The winning model was chosen from an overnight Codex-judged comparison against:
+
+- `Qwen3.5-27B-8bit`
+- `Qwen3.5-27B-UD-Q8_K_XL-mlx`
+- `gemma-4-31b-it-MLX-8bit`
+- `Qwen3.5-27B-Claude-4.6-Opus-Distilled-8bit-MLX`
+
+Retained local model set after cleanup:
+
+- `Qwen3.5-27B-8bit`
+
+Why `Qwen3.5-27B-8bit` won:
+
+- best all-round coding and code-review quality
+- strongest Japan-specific legal/document review
+- no hard first-pass failures in the weighted bakeoff
+
+Why thinking stayed off:
+
+- even after reinstalling Homebrew `omlx` with grammar support, local reasoning mode still leaked scratchpad into final content for both Qwen and Gemma variants
+- in practice, `enable_thinking=false` produced better final-answer quality and better format discipline for this local runtime
+
+Canonical result doc:
+
+- `doc/plans/2026-04-05-omlx-overnight-bakeoff-results.md`
+
+Rerun procedure:
+
+- prompt pack: `evals/omlx-model-comparison-v1.json`
+- runner: `scripts/omlx-model-eval.ts`
+- if you later re-download the runner-up, the repeatable winner-vs-runner-up command is:
+
+```sh
+OMLX_API_KEY=1079 pnpm exec tsx scripts/omlx-model-eval.ts \
+  --models Qwen3.5-27B-8bit,Qwen3.5-27B-UD-Q8_K_XL-mlx \
+  --thinking off
+```
 
 ## Worktree-local Instances
 

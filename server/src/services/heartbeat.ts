@@ -18,10 +18,14 @@ import {
   platformSettings,
   projectWorkspaces,
 } from "@paperclipai/db";
-import { conflict, notFound } from "../errors.js";
+import { HttpError, conflict, notFound } from "../errors.js";
 import { logger } from "../middleware/logger.js";
 import { publishLiveEvent } from "./live-events.js";
-import { getRunLogStore, type RunLogHandle } from "./run-log-store.js";
+import {
+  deriveStoredOrLegacyRunLogHandles,
+  getRunLogStore,
+  type RunLogHandle,
+} from "./run-log-store.js";
 import { getServerAdapter, runningProcesses } from "../adapters/index.js";
 import type { AdapterExecutionResult, AdapterInvocationMeta, AdapterSessionCodec, UsageSummary } from "../adapters/index.js";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
@@ -76,7 +80,15 @@ const HEARTBEAT_MAX_CONCURRENT_RUNS_DEFAULT = 1;
 const HEARTBEAT_MAX_CONCURRENT_RUNS_MAX = 10;
 const DEFERRED_WAKE_CONTEXT_KEY = "_paperclipWakeContext";
 const DETACHED_PROCESS_ERROR_CODE = "process_detached";
+const MAX_TIMEOUT_AUTO_RETRIES = 1;
+const MIN_TIMEOUT_RETRY_RUNTIME_MS = 60_000;
+const MIN_TIMEOUT_RETRY_LOG_BYTES = 4 * 1024;
+const MIN_TIMEOUT_RETRY_EXCERPT_BYTES = 512;
 const startLocksByAgent = new Map<string, Promise<void>>();
+// Multiple routes/services instantiate heartbeatService(db). Active execution
+// ownership must be shared across those instances so the scheduler reaper does
+// not falsely classify a live run started elsewhere in-process as orphaned.
+const activeRunExecutions = new Set<string>();
 const REPO_ONLY_CWD_SENTINEL = "/__paperclip_repo_only__";
 const MANAGED_WORKSPACE_GIT_CLONE_TIMEOUT_MS = 10 * 60 * 1000;
 const execFile = promisify(execFileCallback);
@@ -868,6 +880,58 @@ function isTrackedLocalChildProcessAdapter(adapterType: string) {
   return SESSIONED_LOCAL_ADAPTERS.has(adapterType);
 }
 
+export function readTimeoutRetryCount(contextSnapshot: Record<string, unknown> | null | undefined) {
+  const count = Math.floor(asNumber(parseObject(contextSnapshot).timeoutRetryCount, 0));
+  return Number.isFinite(count) && count > 0 ? count : 0;
+}
+
+export function shouldAutoRetryTimedOutRun(input: {
+  adapterType: string;
+  contextSnapshot: Record<string, unknown> | null | undefined;
+  startedAt: Date | null | undefined;
+  now: Date;
+  stdoutExcerpt: string;
+  stderrExcerpt: string;
+  logBytes: number | null | undefined;
+  nextSessionDisplayId: string | null | undefined;
+}) {
+  if (!isTrackedLocalChildProcessAdapter(input.adapterType)) return false;
+  if (readTimeoutRetryCount(input.contextSnapshot) >= MAX_TIMEOUT_AUTO_RETRIES) return false;
+
+  const runtimeMs = input.startedAt ? Math.max(0, input.now.getTime() - input.startedAt.getTime()) : 0;
+  if (runtimeMs < MIN_TIMEOUT_RETRY_RUNTIME_MS) return false;
+
+  const excerptBytes = Buffer.byteLength(`${input.stdoutExcerpt}${input.stderrExcerpt}`, "utf8");
+  const hasMeaningfulOutput =
+    excerptBytes >= MIN_TIMEOUT_RETRY_EXCERPT_BYTES || (input.logBytes ?? 0) >= MIN_TIMEOUT_RETRY_LOG_BYTES;
+
+  return hasMeaningfulOutput || Boolean(input.nextSessionDisplayId);
+}
+
+function buildTimeoutRetryContextSnapshot(
+  run: typeof heartbeatRuns.$inferSelect,
+  nextSessionDisplayId: string | null,
+) {
+  const contextSnapshot: Record<string, unknown> = {
+    ...parseObject(run.contextSnapshot),
+    retryOfRunId: run.id,
+    wakeReason: "timeout_retry",
+    retryReason: "timeout",
+    timeoutRetryCount: readTimeoutRetryCount(run.contextSnapshot) + 1,
+  };
+
+  if (nextSessionDisplayId) {
+    contextSnapshot.resumeFromRunId = run.id;
+    contextSnapshot.resumeSessionDisplayId = nextSessionDisplayId;
+  }
+
+  return contextSnapshot;
+}
+
+function isHeartbeatRunResult(value: unknown): value is typeof heartbeatRuns.$inferSelect {
+  return typeof value === "object" && value !== null && "id" in value && "agentId" in value && "companyId" in value;
+}
+
 // A positive liveness check means some process currently owns the PID.
 // On Linux, PIDs can be recycled, so this is a best-effort signal rather
 // than proof that the original child is still alive.
@@ -991,7 +1055,6 @@ export function heartbeatService(db: Db) {
   const issuesSvc = issueService(db);
   const executionWorkspacesSvc = executionWorkspaceService(db);
   const workspaceOperationsSvc = workspaceOperationService(db);
-  const activeRunExecutions = new Set<string>();
   const budgetHooks = {
     cancelWorkForScope: cancelBudgetScopeWork,
   };
@@ -2118,7 +2181,10 @@ export function heartbeatService(db: Db) {
         continue;
       }
 
-      const shouldRetry = tracksLocalChild && !!run.processPid && (run.processLossRetryCount ?? 0) < 1;
+      const shouldRetry =
+        tracksLocalChild &&
+        run.status === "running" &&
+        (run.processLossRetryCount ?? 0) < 1;
       const baseMessage = run.processPid
         ? `Process lost -- child pid ${run.processPid} is no longer running`
         : "Process lost -- server may have restarted";
@@ -3098,6 +3164,25 @@ export function heartbeatService(db: Db) {
             : outcome === "timed_out"
               ? "timed_out"
               : "failed";
+      const nextSessionDisplayId = nextSessionState.displayId ?? nextSessionState.legacySessionId;
+      const shouldQueueTimeoutRetry =
+        outcome === "timed_out" &&
+        shouldAutoRetryTimedOutRun({
+          adapterType: agent.adapterType,
+          contextSnapshot: run.contextSnapshot,
+          startedAt: run.startedAt ?? null,
+          now: new Date(),
+          stdoutExcerpt,
+          stderrExcerpt,
+          logBytes: logSummary?.bytes,
+          nextSessionDisplayId,
+        });
+      const normalizedErrorMessage =
+        outcome === "succeeded"
+          ? null
+          : outcome === "timed_out"
+            ? `${adapterResult.errorMessage ?? "Timed out"}${shouldQueueTimeoutRetry ? "; retrying once" : ""}`
+            : (adapterResult.errorMessage ?? "Adapter failed");
 
       const usageJson =
         normalizedUsage || adapterResult.costUsd != null
@@ -3131,7 +3216,7 @@ export function heartbeatService(db: Db) {
           outcome === "succeeded"
             ? null
             : redactCurrentUserText(
-                adapterResult.errorMessage ?? (outcome === "timed_out" ? "Timed out" : "Adapter failed"),
+                normalizedErrorMessage ?? (outcome === "timed_out" ? "Timed out" : "Adapter failed"),
                 currentUserRedactionOptions,
               ),
         errorCode:
@@ -3156,7 +3241,7 @@ export function heartbeatService(db: Db) {
 
       await setWakeupStatus(run.wakeupRequestId, outcome === "succeeded" ? "completed" : status, {
         finishedAt: new Date(),
-        error: adapterResult.errorMessage ?? null,
+        error: normalizedErrorMessage,
       });
 
       const finalizedRun = await getRun(run.id);
@@ -3171,7 +3256,6 @@ export function heartbeatService(db: Db) {
             exitCode: adapterResult.exitCode,
           },
         });
-        await releaseIssueExecutionAndPromote(finalizedRun);
       }
 
       if (finalizedRun) {
@@ -3199,6 +3283,39 @@ export function heartbeatService(db: Db) {
         }
       }
       await finalizeAgentStatus(agent.id, outcome);
+
+      let timeoutRetryRun: typeof heartbeatRuns.$inferSelect | null = null;
+      if (finalizedRun && shouldQueueTimeoutRetry) {
+        const queuedRetry = await enqueueWakeup(agent.id, {
+          source: "automation",
+          triggerDetail: "system",
+          reason: "timeout_retry",
+          contextSnapshot: buildTimeoutRetryContextSnapshot(finalizedRun, nextSessionDisplayId),
+          requestedByActorType: "system",
+          requestedByActorId: null,
+        }).catch((error) => {
+          logger.warn({ err: error, runId: finalizedRun.id }, "failed to queue automatic retry for timed out run");
+          return null;
+        });
+
+        timeoutRetryRun = isHeartbeatRunResult(queuedRetry) ? queuedRetry : null;
+        if (timeoutRetryRun) {
+          await appendRunEvent(finalizedRun, await nextRunEventSeq(finalizedRun.id), {
+            eventType: "lifecycle",
+            stream: "system",
+            level: "warn",
+            message: `Timed out after making progress; queued retry ${timeoutRetryRun.id}`,
+            payload: {
+              retryRunId: timeoutRetryRun.id,
+              timeoutRetryCount: readTimeoutRetryCount(finalizedRun.contextSnapshot) + 1,
+            },
+          });
+        }
+      }
+
+      if (finalizedRun && !timeoutRetryRun) {
+        await releaseIssueExecutionAndPromote(finalizedRun);
+      }
     } catch (err) {
       const message = redactCurrentUserText(
         err instanceof Error ? err.message : "Unknown adapter failure",
@@ -3408,6 +3525,7 @@ export function heartbeatService(db: Db) {
         const sessionBefore =
           readNonEmptyString(promotedContextSnapshot.resumeSessionDisplayId) ??
           await resolveSessionBeforeForWakeup(deferredAgent, promotedTaskKey);
+        const retryOfRunId = readNonEmptyString(promotedContextSnapshot.retryOfRunId);
         const now = new Date();
         const newRun = await tx
           .insert(heartbeatRuns)
@@ -3420,6 +3538,7 @@ export function heartbeatService(db: Db) {
             wakeupRequestId: deferred.id,
             contextSnapshot: promotedContextSnapshot,
             sessionIdBefore: sessionBefore,
+            retryOfRunId,
           })
           .returning()
           .then((rows) => rows[0]);
@@ -3510,6 +3629,9 @@ export function heartbeatService(db: Db) {
     const sessionBefore =
       explicitResumeSession?.sessionDisplayId ??
       await resolveSessionBeforeForWakeup(agent, effectiveTaskKey);
+    const retryOfRunId =
+      readNonEmptyString(enrichedContextSnapshot.retryOfRunId) ??
+      readNonEmptyString(payload?.retryOfRunId);
 
     const writeSkippedRequest = async (skipReason: string) => {
       await db.insert(agentWakeupRequests).values({
@@ -3836,6 +3958,7 @@ export function heartbeatService(db: Db) {
             wakeupRequestId: wakeupRequest.id,
             contextSnapshot: enrichedContextSnapshot,
             sessionIdBefore: sessionBefore,
+            retryOfRunId,
           })
           .returning()
           .then((rows) => rows[0]);
@@ -3961,6 +4084,7 @@ export function heartbeatService(db: Db) {
         wakeupRequestId: wakeupRequest.id,
         contextSnapshot: enrichedContextSnapshot,
         sessionIdBefore: sessionBefore,
+        retryOfRunId,
       })
       .returning()
       .then((rows) => rows[0]);
@@ -4286,23 +4410,46 @@ export function heartbeatService(db: Db) {
     readLog: async (runId: string, opts?: { offset?: number; limitBytes?: number }) => {
       const run = await getRun(runId);
       if (!run) throw notFound("Heartbeat run not found");
-      if (!run.logStore || !run.logRef) throw notFound("Run log not found");
-
-      const result = await runLogStore.read(
-        {
-          store: run.logStore as "local_file",
-          logRef: run.logRef,
-        },
-        opts,
-      );
-
-      return {
-        runId,
-        store: run.logStore,
+      const handles = deriveStoredOrLegacyRunLogHandles({
+        companyId: run.companyId,
+        agentId: run.agentId,
+        runId: run.id,
+        logStore: run.logStore,
         logRef: run.logRef,
-        ...result,
-        content: redactCurrentUserText(result.content, await getCurrentUserRedactionOptions()),
-      };
+      });
+
+      let lastNotFound: HttpError | null = null;
+      for (const handle of handles) {
+        try {
+          const result = await runLogStore.read(handle, opts);
+          if (run.logStore !== handle.store || run.logRef !== handle.logRef) {
+            await db
+              .update(heartbeatRuns)
+              .set({
+                logStore: handle.store,
+                logRef: handle.logRef,
+                updatedAt: new Date(),
+              })
+              .where(eq(heartbeatRuns.id, run.id));
+          }
+
+          return {
+            runId,
+            store: handle.store,
+            logRef: handle.logRef,
+            ...result,
+            content: redactCurrentUserText(result.content, await getCurrentUserRedactionOptions()),
+          };
+        } catch (error) {
+          if (error instanceof HttpError && error.status === 404) {
+            lastNotFound = error;
+            continue;
+          }
+          throw error;
+        }
+      }
+
+      throw lastNotFound ?? notFound("Run log not found");
     },
 
     invoke: async (

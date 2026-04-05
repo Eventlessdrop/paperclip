@@ -10,8 +10,10 @@ import {
   formatRuntimeWorkspaceWarningLog,
   prioritizeProjectWorkspaceCandidatesForRun,
   parseSessionCompactionPolicy,
+  readTimeoutRetryCount,
   resolveRuntimeSessionParamsForWorkspace,
   stripWorkspaceRuntimeFromExecutionRunConfig,
+  shouldAutoRetryTimedOutRun,
   shouldResetTaskSessionForWake,
   type ResolvedWorkspaceForRun,
 } from "../services/heartbeat.ts";
@@ -153,6 +155,86 @@ describe("applyPersistedExecutionWorkspaceConfig", () => {
     expect(result.workspaceRuntime).toEqual({
       services: [{ name: "workspace-web" }],
     });
+  });
+});
+
+describe("readTimeoutRetryCount", () => {
+  it("returns zero when timeoutRetryCount is missing or invalid", () => {
+    expect(readTimeoutRetryCount(null)).toBe(0);
+    expect(readTimeoutRetryCount({})).toBe(0);
+    expect(readTimeoutRetryCount({ timeoutRetryCount: -1 })).toBe(0);
+    expect(readTimeoutRetryCount({ timeoutRetryCount: "abc" })).toBe(0);
+  });
+
+  it("returns the normalized positive retry count", () => {
+    expect(readTimeoutRetryCount({ timeoutRetryCount: 1 })).toBe(1);
+    expect(readTimeoutRetryCount({ timeoutRetryCount: 2.9 })).toBe(2);
+  });
+});
+
+describe("shouldAutoRetryTimedOutRun", () => {
+  const startedAt = new Date("2026-03-19T00:00:00.000Z");
+  const now = new Date("2026-03-19T00:02:00.000Z");
+
+  it("retries a sessioned local run that timed out after meaningful progress", () => {
+    expect(shouldAutoRetryTimedOutRun({
+      adapterType: "hermes_local",
+      contextSnapshot: {},
+      startedAt,
+      now,
+      stdoutExcerpt: "x".repeat(600),
+      stderrExcerpt: "",
+      logBytes: 2_048,
+      nextSessionDisplayId: null,
+    })).toBe(true);
+  });
+
+  it("retries when a resumable session exists even if excerpts are small", () => {
+    expect(shouldAutoRetryTimedOutRun({
+      adapterType: "codex_local",
+      contextSnapshot: {},
+      startedAt,
+      now,
+      stdoutExcerpt: "",
+      stderrExcerpt: "",
+      logBytes: 0,
+      nextSessionDisplayId: "session-123",
+    })).toBe(true);
+  });
+
+  it("does not retry non-sessioned adapters, short runs, or exhausted retries", () => {
+    expect(shouldAutoRetryTimedOutRun({
+      adapterType: "process",
+      contextSnapshot: {},
+      startedAt,
+      now,
+      stdoutExcerpt: "x".repeat(600),
+      stderrExcerpt: "",
+      logBytes: 0,
+      nextSessionDisplayId: null,
+    })).toBe(false);
+
+    expect(shouldAutoRetryTimedOutRun({
+      adapterType: "hermes_local",
+      contextSnapshot: {},
+      startedAt,
+      now: new Date("2026-03-19T00:00:30.000Z"),
+      stdoutExcerpt: "x".repeat(600),
+      stderrExcerpt: "",
+      logBytes: 0,
+      nextSessionDisplayId: null,
+    })).toBe(false);
+
+    expect(shouldAutoRetryTimedOutRun({
+      adapterType: "hermes_local",
+      contextSnapshot: { timeoutRetryCount: 1 },
+      startedAt,
+      now,
+      stdoutExcerpt: "x".repeat(600),
+      stderrExcerpt: "",
+      logBytes: 0,
+      nextSessionDisplayId: null,
+    })).toBe(false);
   });
 });
 

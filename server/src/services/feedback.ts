@@ -45,7 +45,7 @@ import {
   sanitizeFeedbackValue,
   sha256Digest,
 } from "./feedback-redaction.js";
-import { getRunLogStore } from "./run-log-store.js";
+import { deriveStoredOrLegacyRunLogHandles, getRunLogStore } from "./run-log-store.js";
 
 const FEEDBACK_SCHEMA_VERSION = "paperclip-feedback-envelope-v2";
 const FEEDBACK_BUNDLE_VERSION = "paperclip-feedback-bundle-v2";
@@ -312,23 +312,47 @@ async function findMatchingFile(
 }
 
 async function readFullRunLog(run: {
+  id?: string | null;
+  companyId?: string | null;
+  agentId?: string | null;
   logStore: string | null;
   logRef: string | null;
 }) {
-  if (run.logStore !== "local_file" || !run.logRef) return null;
   const store = getRunLogStore();
+  const handles =
+    run.companyId && run.agentId && run.id
+      ? deriveStoredOrLegacyRunLogHandles({
+          companyId: run.companyId,
+          agentId: run.agentId,
+          runId: run.id,
+          logStore: run.logStore,
+          logRef: run.logRef,
+        })
+      : run.logStore === "local_file" && run.logRef
+        ? [{ store: "local_file" as const, logRef: run.logRef }]
+        : [];
+  if (handles.length === 0) return null;
+
   let offset = 0;
   let combined = "";
 
-  while (true) {
-    const result = await store.read({ store: "local_file", logRef: run.logRef }, {
-      offset,
-      limitBytes: 512_000,
-    }).catch(() => null);
-    if (!result) return combined || null;
-    combined += result.content;
-    if (result.nextOffset == null) break;
-    offset = result.nextOffset;
+  for (const handle of handles) {
+    offset = 0;
+    combined = "";
+    while (true) {
+      const result = await store.read(handle, {
+        offset,
+        limitBytes: 512_000,
+      }).catch(() => null);
+      if (!result) {
+        combined = "";
+        break;
+      }
+      combined += result.content;
+      if (result.nextOffset == null) break;
+      offset = result.nextOffset;
+    }
+    if (combined) break;
   }
 
   return combined || null;

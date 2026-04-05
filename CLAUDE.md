@@ -71,12 +71,13 @@ paperclip/
 
 ## Companies (localhost:3100)
 
-Jason runs three companies as a learning gradient toward full AI autonomy:
+Jason runs four companies as a learning gradient toward full AI autonomy:
 
 | Company | Prefix | Agents | Adapter | Automation | Project Repo |
 |---------|--------|--------|---------|------------|-------------|
 | **Chocolate Finance Japan** | CHO | 7 (paused) | claude_local | Human-assisted | None (ops only) |
-| **MoneyDaruma** | MON | 12 (idle) | lmstudio_direct | Human-in-the-loop | ~/Projects/MoneyDaruma/ |
+| **MoneyDaruma** | MON | 12 (idle) | hermes_local | Human-in-the-loop | ~/Projects/MoneyDaruma/ |
+| **Everaert Family** | EV | 3 (idle) | hermes_local | Personal AI team | None (family ops) |
 | **RenAI** | REN | 6 (4 idle, 2 error) | lmstudio_direct | Fully autonomous | ~/Projects/renai/ |
 
 **ChocFin:** Learning ground. Agents do operational work (ticket triage, status reports, knowledge lookups) backed by N8N workflows. Jason stays in the loop for all decisions.
@@ -85,7 +86,21 @@ Jason runs three companies as a learning gradient toward full AI autonomy:
 
 **RenAI:** Test a 100% AI-run company. CEO agent plans goals, delegates issues, workers execute and ship. Zero human gates. LINE-based social skills coach for Japanese young adults.
 
-Gradient: CHO (learn) -> MON (scale with approval) -> REN (full autonomy). Platform improvements benefit all three.
+Gradient: CHO (learn) -> MON (scale with approval) -> REN (full autonomy). Platform improvements benefit all four.
+
+## Local Inference Stack
+
+| Component | Details |
+|-----------|---------|
+| **Inference server** | [omlx](https://github.com/jundot/omlx) -- installed via homebrew |
+| **Server address** | `127.0.0.1:8000/v1` |
+| **Model (hermes agents)** | `qwen3.5-27b-8bit` |
+| **Hermes framework** | [hermes-agent](https://github.com/NousResearch/hermes-agent) by NousResearch |
+| **Hermes adapter** | `hermes-paperclip-adapter@0.3.0` (patched via `patches/hermes-paperclip-adapter@0.3.0.patch`) |
+
+[omlx](https://github.com/jundot/omlx) replaced LM Studio as the inference server. Hermes agents (MON + EV) run through the [hermes-agent](https://github.com/NousResearch/hermes-agent) CLI which calls [omlx](https://github.com/jundot/omlx) at `127.0.0.1:8000/v1`. RenAI agents still use `lmstudio_direct` adapter (on lmstudio_direct pointing to a separate local server if running). CHO uses `claude_local` (Claude Code CLI).
+
+Per-agent Hermes profiles live at `~/.hermes/profiles/{slug}/` with isolated SOUL.md, config.yaml (pointing to [omlx](https://github.com/jundot/omlx)), and .env. The adapter config in Paperclip DB carries `HERMES_HOME` pointing to the agent's profile directory.
 
 ## Local Extensions (local/jason branch)
 
@@ -119,14 +134,14 @@ Detailed docs in `doc/`:
 
 **Paperclip -- AI Agent Orchestration Platform (local/jason fork)**
 
-A personal fork of Paperclip extended for a three-company learning gradient toward full AI autonomy. 25 agents across ChocFin (human-assisted ops), MoneyDaruma (human-in-the-loop, paused), and RenAI (fully autonomous) all run on local LLM inference (Qwen3 32B dense, 128K context) at zero API cost. The platform manages companies, agents, heartbeats, issues, goals, learnings, and workspace execution -- orchestrating AI workers the way a company orchestrates employees.
+A personal fork of Paperclip extended for a four-company learning gradient toward full AI autonomy. 28 agents across ChocFin (human-assisted ops), MoneyDaruma (human-in-the-loop), Everaert Family (personal AI team), and RenAI (fully autonomous) run on local LLM inference (qwen3.5-27b-8bit via omlx) at zero API cost. The platform manages companies, agents, heartbeats, issues, goals, learnings, and workspace execution -- orchestrating AI workers the way a company orchestrates employees.
 
 **Core Value:** Agents reliably execute work autonomously -- picking up issues, completing tasks, learning from mistakes, and reporting results -- without crashing, looping, or requiring human intervention.
 
 ### Constraints
 
-- **Local LLM**: Qwen3 32B dense with 128K context -- no cloud API fallback
-- **Single machine**: M5 Max 128GB running Paperclip + LM Studio + n8n
+- **Local LLM**: qwen3.5-27b-8bit on omlx (127.0.0.1:8000/v1) -- no cloud API fallback
+- **Single machine**: M5 Max 128GB running Paperclip + omlx + n8n
 - **Fork compatibility**: Changes should not break upstream merge
 - **Agent instruction files**: Live in ~/Projects/renai/agents/, not in Paperclip repo
 - **Serial execution**: globalMaxConcurrentRuns=1, agents take turns

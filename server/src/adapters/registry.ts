@@ -1,4 +1,8 @@
-import type { ServerAdapterModule } from "./types.js";
+import { constants as fsConstants } from "node:fs";
+import { access, readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import type { AdapterExecutionContext, ServerAdapterModule } from "./types.js";
 import {
   execute as claudeExecute,
   listClaudeSkills,
@@ -184,22 +188,187 @@ const lmStudioDirectAdapter: ServerAdapterModule = {
   agentConfigurationDoc: lmStudioAgentConfigurationDoc,
 };
 
-async function listHermesModels(): Promise<{ id: string; label: string }[]> {
+type HermesConfigSnapshot = {
+  model: string;
+  baseUrl: string;
+  apiKey: string;
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  return value as Record<string, unknown>;
+}
+
+function readNonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+export function applyResolvedHermesRuntimeConfig(
+  ctx: AdapterExecutionContext,
+): AdapterExecutionContext {
+  const runtimeConfig = asRecord(ctx.config);
+  if (Object.keys(runtimeConfig).length === 0) return ctx;
+
+  const adapterConfig = asRecord(ctx.agent.adapterConfig);
+  const mergedEnv = {
+    ...asRecord(adapterConfig.env),
+    ...asRecord(runtimeConfig.env),
+  };
+  const mergedAdapterConfig: Record<string, unknown> = {
+    ...adapterConfig,
+    ...runtimeConfig,
+  };
+
+  if (Object.keys(mergedEnv).length > 0) {
+    mergedAdapterConfig.env = mergedEnv;
+  } else {
+    delete mergedAdapterConfig.env;
+  }
+
+  return {
+    ...ctx,
+    agent: {
+      ...ctx.agent,
+      adapterConfig: mergedAdapterConfig,
+    },
+  };
+}
+
+async function isExecutableFile(candidate: string): Promise<boolean> {
   try {
-    const res = await fetch("http://localhost:1234/v1/models");
-    if (!res.ok) return [];
+    await access(candidate, process.platform === "win32" ? fsConstants.F_OK : fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function resolveHermesCommandFromKnownLocations(
+  homeDir: string = homedir(),
+): Promise<string | null> {
+  if (!homeDir) return null;
+
+  const candidates = [
+    join(homeDir, ".local", "bin", "hermes"),
+    join(homeDir, ".local", "bin-wrappers", "hermes"),
+  ];
+
+  for (const candidate of candidates) {
+    if (await isExecutableFile(candidate)) return candidate;
+  }
+
+  return null;
+}
+
+export async function injectResolvedHermesCommand(
+  ctx: AdapterExecutionContext,
+  homeDir: string = homedir(),
+): Promise<AdapterExecutionContext> {
+  const adapterConfig = asRecord(ctx.agent.adapterConfig);
+  if (readNonEmptyString(adapterConfig.hermesCommand)) {
+    return ctx;
+  }
+
+  const hermesCommand = await resolveHermesCommandFromKnownLocations(homeDir);
+  if (!hermesCommand) {
+    return ctx;
+  }
+
+  const nextAdapterConfig = { ...adapterConfig, hermesCommand };
+  return {
+    ...ctx,
+    agent: {
+      ...ctx.agent,
+      adapterConfig: nextAdapterConfig,
+    },
+    config: {
+      ...ctx.config,
+      hermesCommand,
+    },
+  };
+}
+
+export async function prepareHermesExecutionContext(
+  ctx: AdapterExecutionContext,
+  homeDir: string = homedir(),
+): Promise<AdapterExecutionContext> {
+  return injectResolvedHermesCommand(applyResolvedHermesRuntimeConfig(ctx), homeDir);
+}
+
+async function readHermesModelConfig(): Promise<HermesConfigSnapshot | null> {
+  const filePath = join(homedir(), ".hermes", "config.yaml");
+  let content = "";
+  try {
+    content = await readFile(filePath, "utf-8");
+  } catch {
+    return null;
+  }
+
+  const lines = content.split("\n");
+  let model = "";
+  let baseUrl = "";
+  let apiKey = "";
+  let inModelSection = false;
+
+  for (const line of lines) {
+    const trimmed = line.trimEnd();
+    const indent = line.length - line.trimStart().length;
+
+    if (/^model:\s*$/.test(trimmed) && indent === 0) {
+      inModelSection = true;
+      continue;
+    }
+
+    if (inModelSection && indent === 0 && trimmed && !trimmed.startsWith("#")) {
+      inModelSection = false;
+    }
+
+    if (!inModelSection) continue;
+
+    const match = trimmed.match(/^\s*(\w+)\s*:\s*(.+)$/);
+    if (!match) continue;
+
+    const key = match[1];
+    const value = match[2].trim().replace(/#.*$/, "").trim().replace(/^['"]|['"]$/g, "");
+
+    if (key === "default") model = value;
+    if (key === "base_url") baseUrl = value;
+    if (key === "api_key") apiKey = value;
+  }
+
+  if (!model && !baseUrl && !apiKey) return null;
+  return { model, baseUrl, apiKey };
+}
+
+async function listHermesModels(): Promise<{ id: string; label: string }[]> {
+  const config = await readHermesModelConfig().catch(() => null);
+  const detected = await detectModelFromHermes().catch(() => null);
+  const configuredModel = (config?.model || detected?.model || "").trim();
+  const configuredBaseUrl = (config?.baseUrl || detected?.baseUrl || "").trim();
+  const configuredApiKey = config?.apiKey?.trim() || "";
+  const modelsUrl = `${(configuredBaseUrl || "http://localhost:1234/v1").replace(/\/+$/, "")}/models`;
+
+  try {
+    const res = await fetch(modelsUrl, {
+      headers: configuredApiKey ? { Authorization: `Bearer ${configuredApiKey}` } : undefined,
+    });
+    if (!res.ok) {
+      return configuredModel ? [{ id: configuredModel, label: configuredModel }] : [];
+    }
     const data = (await res.json()) as { data: Array<{ id: string }> };
-    return (data.data || [])
+    const models = (data.data || [])
       .filter((m) => !m.id.includes("embedding"))
       .map((m) => ({ id: m.id, label: m.id }));
+    if (models.length > 0) return models;
+    return configuredModel ? [{ id: configuredModel, label: configuredModel }] : [];
   } catch {
-    return [];
+    return configuredModel ? [{ id: configuredModel, label: configuredModel }] : [];
   }
 }
 
 const hermesLocalAdapter: ServerAdapterModule = {
   type: "hermes_local",
-  execute: hermesExecute,
+  execute: async (ctx) => hermesExecute(await prepareHermesExecutionContext(ctx)),
   testEnvironment: hermesTestEnvironment,
   sessionCodec: hermesSessionCodec,
   listSkills: hermesListSkills,

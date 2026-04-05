@@ -41,6 +41,36 @@ function safeSegments(...segments: string[]) {
   return segments.map((segment) => segment.replace(/[^a-zA-Z0-9._-]/g, "_"));
 }
 
+export function deriveLocalFileRunLogRef(input: { companyId: string; agentId: string; runId: string }) {
+  const [companyId, agentId] = safeSegments(input.companyId, input.agentId);
+  const runId = safeSegments(input.runId)[0]!;
+  return path.join(companyId, agentId, `${runId}.ndjson`);
+}
+
+export function deriveStoredOrLegacyRunLogHandles(input: {
+  companyId: string;
+  agentId: string;
+  runId: string;
+  logStore?: string | null;
+  logRef?: string | null;
+}): RunLogHandle[] {
+  const handles: RunLogHandle[] = [];
+
+  if (input.logStore === "local_file" && input.logRef) {
+    handles.push({ store: "local_file", logRef: input.logRef });
+  }
+
+  const fallbackHandle: RunLogHandle = {
+    store: "local_file",
+    logRef: deriveLocalFileRunLogRef(input),
+  };
+  if (!handles.some((handle) => handle.store === fallbackHandle.store && handle.logRef === fallbackHandle.logRef)) {
+    handles.push(fallbackHandle);
+  }
+
+  return handles;
+}
+
 function resolveWithin(basePath: string, relativePath: string) {
   const resolved = path.resolve(basePath, relativePath);
   const base = path.resolve(basePath) + path.sep;
@@ -94,10 +124,8 @@ function createLocalFileRunLogStore(basePath: string): RunLogStore {
 
   return {
     async begin(input) {
-      const [companyId, agentId] = safeSegments(input.companyId, input.agentId);
-      const runId = safeSegments(input.runId)[0]!;
-      const relDir = path.join(companyId, agentId);
-      const relPath = path.join(relDir, `${runId}.ndjson`);
+      const relPath = deriveLocalFileRunLogRef(input);
+      const relDir = path.dirname(relPath);
       await ensureDir(relDir);
 
       const absPath = resolveWithin(basePath, relPath);
@@ -153,4 +181,3 @@ export function getRunLogStore() {
   cachedStore = createLocalFileRunLogStore(basePath);
   return cachedStore;
 }
-

@@ -248,11 +248,62 @@ export function buildPaperclipEnv(agent: { id: string; companyId: string }): Rec
   return vars;
 }
 
-export function defaultPathForPlatform() {
+function pathDelimiterForPlatform() {
+  return process.platform === "win32" ? ";" : ":";
+}
+
+function normalizePathEntryForComparison(entry: string) {
+  return process.platform === "win32" ? entry.toLowerCase() : entry;
+}
+
+function preferredUserPathEntries(env: NodeJS.ProcessEnv = process.env): string[] {
+  if (process.platform === "win32") return [];
+  const home = env.HOME?.trim() || process.env.HOME?.trim() || "";
+  if (!home) return [];
+  return [
+    path.join(home, ".local", "bin-wrappers"),
+    path.join(home, ".local", "bin"),
+  ];
+}
+
+function defaultPathEntriesForPlatform(env: NodeJS.ProcessEnv = process.env): string[] {
   if (process.platform === "win32") {
-    return "C:\\Windows\\System32;C:\\Windows;C:\\Windows\\System32\\Wbem";
+    return [
+      "C:\\Windows\\System32",
+      "C:\\Windows",
+      "C:\\Windows\\System32\\Wbem",
+    ];
   }
-  return "/usr/local/bin:/opt/homebrew/bin:/usr/local/sbin:/usr/bin:/bin:/usr/sbin:/sbin";
+  return [
+    ...preferredUserPathEntries(env),
+    "/usr/local/bin",
+    "/opt/homebrew/bin",
+    "/usr/local/sbin",
+    "/usr/bin",
+    "/bin",
+    "/usr/sbin",
+    "/sbin",
+  ];
+}
+
+function mergePathEntries(currentPath: string, fallbackEntries: string[]): string {
+  const delimiter = pathDelimiterForPlatform();
+  const existingEntries = currentPath.split(delimiter).filter(Boolean);
+  const seen = new Set(existingEntries.map((entry) => normalizePathEntryForComparison(entry)));
+  const merged = [...existingEntries];
+
+  for (const entry of fallbackEntries) {
+    const normalized = normalizePathEntryForComparison(entry);
+    if (seen.has(normalized)) continue;
+    merged.push(entry);
+    seen.add(normalized);
+  }
+
+  return merged.join(delimiter);
+}
+
+export function defaultPathForPlatform(env: NodeJS.ProcessEnv = process.env) {
+  return defaultPathEntriesForPlatform(env).join(pathDelimiterForPlatform());
 }
 
 function windowsPathExts(env: NodeJS.ProcessEnv): string[] {
@@ -332,9 +383,14 @@ async function resolveSpawnTarget(
 }
 
 export function ensurePathInEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  if (typeof env.PATH === "string" && env.PATH.length > 0) return env;
-  if (typeof env.Path === "string" && env.Path.length > 0) return env;
-  return { ...env, PATH: defaultPathForPlatform() };
+  const hasPATH = typeof env.PATH === "string" && env.PATH.length > 0;
+  const hasPath = typeof env.Path === "string" && env.Path.length > 0;
+  const currentPath = hasPATH ? env.PATH! : hasPath ? env.Path! : "";
+  const mergedPath = mergePathEntries(currentPath, defaultPathEntriesForPlatform(env));
+  const targetKey: "PATH" | "Path" = hasPATH || !hasPath ? "PATH" : "Path";
+
+  if ((hasPATH || hasPath) && currentPath === mergedPath) return env;
+  return { ...env, [targetKey]: mergedPath };
 }
 
 function formatDirectoryAccessError(cwd: string, err: unknown): Error & { code?: string } {

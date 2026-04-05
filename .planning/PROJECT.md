@@ -177,6 +177,8 @@ Agents reliably execute work autonomously -- picking up issues, completing tasks
 | 10-category QA rubric over 4-dimension scoring | Produces actionable line-level rejection feedback | ✓ Good |
 | maxTurnsPerRun=50 with NO_PROGRESS_THRESHOLD=5 | Headroom for 8-12 turn workflows + safety ceiling | ✓ Good |
 | Safe adapterConfig PATCH (GET-merge-PATCH) | PATCH with partial object silently drops all other fields | ✓ Good (critical safety) |
+| Hermes runtime is two-tier: Paperclip DB + HERMES_HOME profile config | Updating `adapterConfig.model` alone does not change runtime backend when each agent profile has its own `config.yaml` | ✓ Important (2026-04-04) |
+| Local oMLX default selected by overnight bakeoff | `Qwen3.5-27B-8bit` beat Gemma and two alternate Qwen variants on weighted coding, legal, ops, and content quality with no hard first-pass failures | ✓ Important (2026-04-05) |
 | Phase N COMPLETE markers as anti-loop anchors | LLM-readable format prevents agents from repeating completed phases | ✓ Good |
 | Content Writer self-review before QA submission | 5 inline rules catch common LLM-isms before QA round-trip | ✓ Good |
 | Zero-tolerance Chinese char detection | Qwen3 is Chinese-developed, may inject simplified Chinese into Japanese | ✓ Good (language purity) |

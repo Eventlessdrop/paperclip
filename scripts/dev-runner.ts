@@ -9,6 +9,7 @@ import { createDevServiceIdentity, repoRoot } from "./dev-service-profile.ts";
 import {
   findAdoptableLocalService,
   removeLocalServiceRegistryRecord,
+  readLocalServicePortOwner,
   touchLocalServiceRegistryRecord,
   writeLocalServiceRegistryRecord,
 } from "../server/src/services/local-service-supervisor.ts";
@@ -120,6 +121,15 @@ const existingRunner = await findAdoptableLocalService({
 if (existingRunner) {
   console.log(
     `[paperclip] ${devService.serviceName} already running (pid ${existingRunner.pid}${typeof existingRunner.metadata?.childPid === "number" ? `, child ${existingRunner.metadata.childPid}` : ""})`,
+  );
+  process.exit(0);
+}
+
+const occupiedPortOwnerPid = await readLocalServicePortOwner(serverPort);
+if (occupiedPortOwnerPid && occupiedPortOwnerPid !== process.pid) {
+  console.log(
+    `[paperclip] refusing to start duplicate dev server: port ${serverPort} is already occupied (pid ${occupiedPortOwnerPid}). ` +
+      `Use "pnpm dev:stop" to stop the managed runner or choose another PORT explicitly.`,
   );
   process.exit(0);
 }

@@ -478,6 +478,15 @@ export function agentRoutes(db: Db) {
       next.model = DEFAULT_GEMINI_LOCAL_MODEL;
       return ensureGatewayDeviceKey(adapterType, next);
     }
+    if (adapterType === "hermes_local") {
+      if (parseNumberLike(next.timeoutSec) == null) {
+        next.timeoutSec = 0;
+      }
+      if (parseNumberLike(next.graceSec) == null) {
+        next.graceSec = 15;
+      }
+      return ensureGatewayDeviceKey(adapterType, next);
+    }
     // OpenCode requires explicit model selection — no default
     if (adapterType === "cursor" && !asNonEmptyString(next.model)) {
       next.model = DEFAULT_CURSOR_LOCAL_MODEL;
