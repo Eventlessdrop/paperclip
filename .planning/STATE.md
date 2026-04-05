@@ -100,8 +100,15 @@ None.
 
 None -- all v2.1 blockers resolved.
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260405-pva | Fix three upstream test failures after merge | 2026-04-05 | d55bb425 | [260405-pva-fix-three-upstream-test-failures-after-m](./quick/260405-pva-fix-three-upstream-test-failures-after-m/) |
+
 ## Session Continuity
 
+Last activity: 2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge
 Last session: 2026-04-05T09:56:55.646Z
 Stopped at: Completed quick-260405-pva: three upstream test failures fixed, test suite green
 Resume file: None
