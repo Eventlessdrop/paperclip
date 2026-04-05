@@ -101,6 +101,14 @@ None - all test infrastructure is fully functional.
 - Test suite is green (197/197 files, 1064/1065 tests, 1 skip)
 - Safe to continue development on `local/jason` branch
 
+## Self-Check: PASSED
+
+- FOUND: `ui/vitest.config.ts`
+- FOUND: `ui/src/test-setup.ts`
+- FOUND: `server/src/__tests__/heartbeat-timeout-recovery.test.ts`
+- FOUND commit `27e26845`
+- FOUND commit `f2af6a99`
+
 ---
 *Phase: quick*
 *Completed: 2026-04-05*
