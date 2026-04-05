@@ -131,17 +131,7 @@ function collectEdges(nodes: LayoutNode[]): Array<{ parent: LayoutNode; child: L
 
 // ── Status dot colors (raw hex for SVG) ─────────────────────────────────
 
-const adapterLabels: Record<string, string> = {
-  claude_local: "Claude",
-  codex_local: "Codex",
-  gemini_local: "Gemini",
-  opencode_local: "OpenCode",
-  cursor: "Cursor",
-  hermes_local: "Hermes",
-  openclaw_gateway: "OpenClaw Gateway",
-  process: "Process",
-  http: "HTTP",
-};
+import { getAdapterLabel } from "../adapters/adapter-display-registry";
 
 const statusDotColor: Record<string, string> = {
   running: "#22d3ee",
@@ -465,8 +455,8 @@ export function OrgChart() {
                     {agent?.title ?? roleLabel(node.role)}
                   </span>
                   {agent && (
-                    <span className="text-[10px] text-muted-foreground/60 font-mono leading-tight mt-0.5">
-                      {adapterLabels[agent.adapterType] ?? agent.adapterType}
+                    <span className="text-[10px] text-muted-foreground/60 font-mono leading-tight mt-1">
+                      {getAdapterLabel(agent.adapterType)}
                       {heartbeatAgo && <> · {heartbeatAgo}</>}
                     </span>
                   )}
