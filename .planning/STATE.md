@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 18 executing -- 18-01 complete
-stopped_at: Completed 18-02-PLAN.md
-last_updated: "2026-04-07T13:12:07.163Z"
+stopped_at: "Completed 18-03: n8n workflow modifications -- 20 nodes active, both flows tested"
+last_updated: "2026-04-07T13:24:05.850Z"
 last_activity: "2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge"
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 19
-  completed_plans: 16
+  completed_plans: 17
 ---
 
 # Project State
@@ -54,6 +54,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 17 P03 | 30 | 2 tasks | 16 files |
 | Phase 18 P01 | 35 | 2 tasks | 3 files |
 | Phase 18-moneydaruma-threads-content-pipeline-v2 P02 | 8 | 1 tasks | 0 files |
+| Phase 18-moneydaruma-threads-content-pipeline-v2 P03 | 35 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -93,6 +94,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 18-01]: Notion direct text-match rate low (1 of 28) -- Jason's Notion captions differ in wording from CSV "Post text"; Notion-only entries added instead
 - [Phase 18-02]: Use actual voice analysis stats (8.2 avg words, 49.7% emoji) instead of CONTEXT.md estimates -- corrects 5.4-word estimate that was off by 50%
 - [Phase 18-02]: Include anti-recommendations for question hooks (552 avg views) and numbered list hooks (591 avg views) to actively steer omlx away from low-performers
+- [Phase 18-moneydaruma-threads-content-pipeline-v2]: n8n workflow rename requires updating both node name field AND connections map key -- they are separate
+- [Phase 18-moneydaruma-threads-content-pipeline-v2]: n8n PUT /api/v1/workflows/:id only accepts name, nodes, connections, settings -- strip all other fields
 
 ### Roadmap Evolution
 
@@ -118,6 +121,6 @@ None -- all v2.1 blockers resolved.
 ## Session Continuity
 
 Last activity: 2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge
-Last session: 2026-04-07T13:12:07.160Z
-Stopped at: Completed 18-02-PLAN.md
+Last session: 2026-04-07T13:24:05.848Z
+Stopped at: Completed 18-03: n8n workflow modifications -- 20 nodes active, both flows tested
 Resume file: None
