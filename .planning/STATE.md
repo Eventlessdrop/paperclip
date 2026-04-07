@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 18 executing -- 18-01 complete
-stopped_at: "Completed 18-03: n8n workflow modifications -- 20 nodes active, both flows tested"
-last_updated: "2026-04-07T13:24:05.850Z"
+stopped_at: Completed 18-04-PLAN.md
+last_updated: "2026-04-07T13:34:09.924Z"
 last_activity: "2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge"
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 19
-  completed_plans: 17
+  completed_plans: 18
 ---
 
 # Project State
@@ -55,6 +55,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 18 P01 | 35 | 2 tasks | 3 files |
 | Phase 18-moneydaruma-threads-content-pipeline-v2 P02 | 8 | 1 tasks | 0 files |
 | Phase 18-moneydaruma-threads-content-pipeline-v2 P03 | 35 | 2 tasks | 2 files |
+| Phase 18-moneydaruma-threads-content-pipeline-v2 P04 | 7 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 18-02]: Include anti-recommendations for question hooks (552 avg views) and numbered list hooks (591 avg views) to actively steer omlx away from low-performers
 - [Phase 18-moneydaruma-threads-content-pipeline-v2]: n8n workflow rename requires updating both node name field AND connections map key -- they are separate
 - [Phase 18-moneydaruma-threads-content-pipeline-v2]: n8n PUT /api/v1/workflows/:id only accepts name, nodes, connections, settings -- strip all other fields
+- [Phase 18-moneydaruma-threads-content-pipeline-v2]: adapterConfig PATCH used Python urllib (not jq) because promptTemplate has literal control chars that jq rejects
+- [Phase 18-moneydaruma-threads-content-pipeline-v2]: Personal posts scheduled Mon/Wed/Fri via date +%u check in HEARTBEAT.md -- simpler than counter, self-corrects on restart
 
 ### Roadmap Evolution
 
@@ -121,6 +124,6 @@ None -- all v2.1 blockers resolved.
 ## Session Continuity
 
 Last activity: 2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge
-Last session: 2026-04-07T13:24:05.848Z
-Stopped at: Completed 18-03: n8n workflow modifications -- 20 nodes active, both flows tested
+Last session: 2026-04-07T13:34:09.922Z
+Stopped at: Completed 18-04-PLAN.md
 Resume file: None
