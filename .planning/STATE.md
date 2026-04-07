@@ -3,13 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 18 executing -- 18-01 complete
-stopped_at: "Completed 18-01-PLAN.md (reference material processing + example library rebuild)"
-last_updated: "2026-04-07T13:07:14Z"
+stopped_at: Completed 18-02-PLAN.md
+last_updated: "2026-04-07T13:12:07.163Z"
+last_activity: "2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge"
 progress:
-  total_phases: 6
+  total_phases: 7
   completed_phases: 5
   total_plans: 19
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State
@@ -52,6 +53,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 17-hermes-adapter-migration P02 | 35 | 2 tasks | 8 files |
 | Phase 17 P03 | 30 | 2 tasks | 16 files |
 | Phase 18 P01 | 35 | 2 tasks | 3 files |
+| Phase 18-moneydaruma-threads-content-pipeline-v2 P02 | 8 | 1 tasks | 0 files |
 
 ## Accumulated Context
 
@@ -89,6 +91,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 18-01]: Binary_choice classifier uses multi-line regex since Jason's format puts "Person A:" on its own line
 - [Phase 18-01]: voice_guide at 6K chars (above 4K target) -- all content load-bearing for LLM generation quality
 - [Phase 18-01]: Notion direct text-match rate low (1 of 28) -- Jason's Notion captions differ in wording from CSV "Post text"; Notion-only entries added instead
+- [Phase 18-02]: Use actual voice analysis stats (8.2 avg words, 49.7% emoji) instead of CONTEXT.md estimates -- corrects 5.4-word estimate that was off by 50%
+- [Phase 18-02]: Include anti-recommendations for question hooks (552 avg views) and numbered list hooks (591 avg views) to actively steer omlx away from low-performers
 
 ### Roadmap Evolution
 
@@ -114,6 +118,6 @@ None -- all v2.1 blockers resolved.
 ## Session Continuity
 
 Last activity: 2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge
-Last session: 2026-04-05T09:56:55.646Z
-Stopped at: Completed quick-260405-pva: three upstream test failures fixed, test suite green
+Last session: 2026-04-07T13:12:07.160Z
+Stopped at: Completed 18-02-PLAN.md
 Resume file: None
