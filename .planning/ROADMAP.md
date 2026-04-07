@@ -64,6 +64,13 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 | 10. Scheduling Observability | v2.1 | 2/2 | Complete | 2026-03-26 |
 | 11. Overnight Runtime Validation | v2.1 | 2/2 | Complete | 2026-03-27 |
 | 12. Agent Reliability Hardening | v2.1 | 2/2 | Complete | 2026-03-27 |
+| 13. Upstream Merge | -- | 2/2 | Complete | 2026-03-28 |
+| 14. Agent Reliability II | -- | 3/3 | Complete | 2026-03-30 |
+| 15. MoneyDaruma SCL Activation | -- | 2/2 | Complete | 2026-04-01 |
+| 15.1. Pipeline Resilience | -- | 2/2 | Complete | 2026-04-02 |
+| 16. Upstream Merge II | -- | 1/1 | Complete | 2026-04-04 |
+| 17. Hermes Adapter Migration | -- | 3/3 | Complete | 2026-04-05 |
+| **18. Threads Content Pipeline v2** | -- | 0/? | **Planning** | -- |
 
 ### Phase 13: Upstream Merge
 
@@ -367,6 +374,36 @@ Plans:
 - [x] 17-01-PLAN.md -- Scaffold 11 new Hermes profiles + write SOUL.md for all 15 agents
 - [x] 17-02-PLAN.md -- PATCH all 15 agents to hermes_local via Paperclip API
 - [x] 17-03-PLAN.md -- Hermes CLI smoke test (MoneyDaruma CEO + Everaert Family CEO) + UI verification
+
+### Phase 18: MoneyDaruma Threads Content Pipeline v2
+
+**Goal:** Rebuild the Threads content generation pipeline with Jason's real voice, proper reference material processing, unified input (daily queue + ad-hoc Paperclip issues), and a QA gate for Chinese character detection and ¥ formatting
+**Depends on:** Phase 17 complete (hermes_local adapter migration)
+
+**Scope:**
+1. Deep reference material processing: analyze Jason's 155 real posts (voice patterns, hook formulas, thread structure), process 361 competitor posts with full thread continuations, distill Nana's framework (playbook + hook strategies + scheduling matrix), ingest Notion content
+2. Rebuild example_library: replace Nana's ADHD research examples with Jason's top posts and relevant finance competitor threads
+3. Rewrite system prompt: voice-locked to Jason's actual writing style, per-post-type guidance, explicit ¥ and Japanese character rules
+4. Unified n8n workflow input: Flow 1 (hermes agent sends topic_ids from queue) and Flow 2 (Paperclip CMO agent sends single idea from issue, result commented back on issue) through the same pipeline
+5. QA validation gate: auto-fix Y= to ¥, detect simplified Chinese characters, strip formulaic disclaimers, enforce 4-post thread structure
+6. Trending topic ingestion path: add competitor threads to topic_queue for adaptation
+
+**Key data sources:**
+- Jason's Threads analytics CSV (155 posts, 290K top views)
+- Competitor analysis CSV (361 posts, 40 accounts, with full thread continuations 投稿文1-5)
+- Partner scheduling template CSV (weekly cadence, post type rotation)
+- Notion: Nana Threads analysis, social posts board
+- Existing Postgres: topic_queue (243), example_library (49), reference_content (playbook/hooks/schedule/prompt)
+
+**Success criteria:**
+1. Generated posts match Jason's voice (short sentences, ¥ formatting, comparison hooks, no Chinese chars)
+2. Both Flow 1 and Flow 2 produce drafts on Publer through the same webhook
+3. Flow 2 comments results back on the triggering Paperclip issue
+4. QA gate catches and auto-fixes Y= formatting, blocks Chinese character leakage
+5. example_library contains Jason's top 20+ posts and 10+ finance competitor threads with full structure
+6. System prompt incorporates distilled playbook rules per post_type
+
+Plans: (not yet planned)
 
 ## Backlog
 
