@@ -70,7 +70,7 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 | 15.1. Pipeline Resilience | -- | 2/2 | Complete | 2026-04-02 |
 | 16. Upstream Merge II | -- | 1/1 | Complete | 2026-04-04 |
 | 17. Hermes Adapter Migration | -- | 3/3 | Complete | 2026-04-05 |
-| **18. Threads Content Pipeline v2** | -- | 0/? | **Planning** | -- |
+| 18. Threads Content Pipeline v2 | -- | 4/4 | Complete | 2026-04-07 |
 
 ### Phase 13: Upstream Merge
 
