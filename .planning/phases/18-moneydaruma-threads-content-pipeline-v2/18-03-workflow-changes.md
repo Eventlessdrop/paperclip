@@ -33,3 +33,29 @@ Backup: /tmp/workflow_backup_pre_phase18.json
 - Has Issue ID? false -> Respond to Webhook
 - Comment on Paperclip Issue -> Respond to Webhook
 
+
+## Integration Test Results (Task 2)
+
+**Test 1: Flow 1 (single topic t001)**
+- Result: generated=1, failed=0
+- post_log: has_p4=true, has_p5=false, yen_error=false
+- Post1 preview: "If you buy a house in Japan, DO NOT follow the US 28% rule..."
+- Post4 preview: "...Stay Wealthy. #PersonalFinanceJapan #MoneyInJapan"
+- Publer error: backdating (time slot in past) -- expected for test runs
+
+**Test 2: Flow 2 (ad-hoc idea)**
+- Idea: "The konbini tax trap -- why buying lunch at 7-Eleven costs more than you think"
+- Result: generated=1, failed=0
+- post_log: has_p4=true, has_p5=false, yen_error=false
+- Post1 preview: "If you buy lunch at konbini daily, DO NOT ignore the tax trap..."
+- Has Issue ID? routing: null -> Respond to Webhook (correct)
+
+**QA Check Results**
+- Y= errors in new posts: 0 PASS
+- post5 in new posts: 0 PASS
+- post4 in educational posts: 2 PASS
+- Chinese char detection: Postgres regex has false positive on emoji byte sequences (known limitation). JavaScript regex in n8n Parse + Validate correctly handles Unicode codepoints.
+
+**Deviations Applied**
+1. [Rule 1 - Bug] Fixed stale 'Expand Topic IDs' connection key after node rename
+2. [Rule 1 - Bug] Fixed stale $('Expand Topic IDs') references in Assign Time Slot and Build Generation Prompt
