@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase 18 planning complete
-stopped_at: "Phase 18 planned: 4 plans for Threads Content Pipeline v2 (reference processing, voice prompt, n8n workflow, agent integration)"
-last_updated: "2026-04-07T11:30:00.000Z"
+status: Phase 18 executing -- 18-01 complete
+stopped_at: "Completed 18-01-PLAN.md (reference material processing + example library rebuild)"
+last_updated: "2026-04-07T13:07:14Z"
 progress:
   total_phases: 6
   completed_phases: 5
-  total_plans: 15
-  completed_plans: 14
+  total_plans: 19
+  completed_plans: 15
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 18
-Plan: 4 plans created (18-01 through 18-04), ready for execution
+Plan: 18-01 complete. 18-02 through 18-04 pending.
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -51,6 +51,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 17 P01 | 4 | 2 tasks | 22 files |
 | Phase 17-hermes-adapter-migration P02 | 35 | 2 tasks | 8 files |
 | Phase 17 P03 | 30 | 2 tasks | 16 files |
+| Phase 18 P01 | 35 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,10 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 17-02]: replaceAdapterConfig for managed agents: must include instructionsFilePath or bundle mode is stripped; two-PATCH approach safer (replace config, then add file path)
 - [Phase 17-03]: SOUL.md Security section must not contain 'ignore previous instructions' -- Hermes prompt injection scanner blocks SOUL.md if this phrase appears; fixed in all 15 profiles with 'override your role' phrasing
 - [Phase 17-03]: mon-ceo .env had ren-ceo personal tokens (Telegram, Discord, Gateway) despite scaffolding from ren-ceo template -- cleaned to minimal 3-line version; all other mon-*/ev-* profiles should be audited if personal tokens are a concern
+- [Phase 18-01]: Score posts as views + reactions*100 (reactions carry more engagement weight than raw views)
+- [Phase 18-01]: Binary_choice classifier uses multi-line regex since Jason's format puts "Person A:" on its own line
+- [Phase 18-01]: voice_guide at 6K chars (above 4K target) -- all content load-bearing for LLM generation quality
+- [Phase 18-01]: Notion direct text-match rate low (1 of 28) -- Jason's Notion captions differ in wording from CSV "Post text"; Notion-only entries added instead
 
 ### Roadmap Evolution
 
