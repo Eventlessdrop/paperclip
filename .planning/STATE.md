@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase 18 executing -- 18-01 complete
-stopped_at: Completed 18-04-PLAN.md
-last_updated: "2026-04-07T13:34:09.924Z"
-last_activity: "2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge"
+status: Phase 19 executing -- 19-02 complete
+stopped_at: Completed 19-02-PLAN.md
+last_updated: "2026-04-08T06:09:27Z"
+last_activity: "2026-04-08 - Completed 19-02: schema migration 003 (flow_source), n8n backup script, low-queue Paperclip alert"
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 19
-  completed_plans: 18
+  total_plans: 20
+  completed_plans: 19
 ---
 
 # Project State
@@ -20,12 +20,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-27)
 
 **Core value:** Agents reliably execute work autonomously without crashing, looping, or requiring human intervention.
-**Current focus:** Phase 18 -- MoneyDaruma Threads Content Pipeline v2
+**Current focus:** Phase 19 -- Threads Pipeline Hardening
 
 ## Current Position
 
-Phase: 18
-Plan: 18-01 complete. 18-02 through 18-04 pending.
+Phase: 19
+Plan: 19-02 complete. 19-03 (fact-check validation in n8n) pending.
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -99,6 +99,9 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 18-moneydaruma-threads-content-pipeline-v2]: n8n PUT /api/v1/workflows/:id only accepts name, nodes, connections, settings -- strip all other fields
 - [Phase 18-moneydaruma-threads-content-pipeline-v2]: adapterConfig PATCH used Python urllib (not jq) because promptTemplate has literal control chars that jq rejects
 - [Phase 18-moneydaruma-threads-content-pipeline-v2]: Personal posts scheduled Mon/Wed/Fri via date +%u check in HEARTBEAT.md -- simpler than counter, self-corrects on restart
+- [Phase 19-02]: flow_source DEFAULT 'queue' with explicit backfill UPDATE -- clarifies intent even though DEFAULT alone handles new rows
+- [Phase 19-02]: Low-queue alert dedup via /tmp sentinel file (date-keyed) -- avoids DB dependency in HEARTBEAT.md bash, matches hermes agent environment constraints
+- [Phase 19-02]: backup-n8n-workflow.sh reads API key from macOS keychain (security find-generic-password) -- consistent with existing backup-content-db.sh pattern
 
 ### Roadmap Evolution
 
@@ -123,7 +126,7 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last activity: 2026-04-05 - Completed quick task 260405-pva: Fix three upstream test failures after merge
-Last session: 2026-04-07T13:34:09.922Z
-Stopped at: Completed 18-04-PLAN.md
+Last activity: 2026-04-08 - Completed 19-02: schema migration 003 (flow_source), n8n backup script, low-queue Paperclip alert
+Last session: 2026-04-08T06:09:27Z
+Stopped at: Completed 19-02-PLAN.md
 Resume file: None
