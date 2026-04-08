@@ -441,8 +441,8 @@ Plans:
 6. n8n workflow JSON backed up to git before modifications
 
 Plans: 2 plans
-- [ ] 19-01-PLAN.md -- n8n workflow: fact-check validation, auto-classification, omlx health check, flow_source tracking
-- [ ] 19-02-PLAN.md -- Operational tooling: migration 003, n8n backup script, low-queue Paperclip alert
+- [x] 19-01-PLAN.md -- n8n workflow: fact-check validation, auto-classification, omlx health check, flow_source tracking
+- [x] 19-02-PLAN.md -- Operational tooling: migration 003, n8n backup script, low-queue Paperclip alert
 
 ## Backlog
 
