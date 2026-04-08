@@ -71,6 +71,8 @@ Full details: [milestones/v2.1-ROADMAP.md](milestones/v2.1-ROADMAP.md)
 | 16. Upstream Merge II | -- | 1/1 | Complete | 2026-04-04 |
 | 17. Hermes Adapter Migration | -- | 3/3 | Complete | 2026-04-05 |
 | 18. Threads Content Pipeline v2 | -- | 4/4 | Complete | 2026-04-07 |
+| 19. Pipeline Hardening | -- | 2/2 | Complete | 2026-04-08 |
+| **20. Meta Threads API** | -- | 0/? | **Next** | -- |
 
 ### Phase 13: Upstream Merge
 
@@ -443,6 +445,49 @@ Plans:
 Plans: 2 plans
 - [x] 19-01-PLAN.md -- n8n workflow: fact-check validation, auto-classification, omlx health check, flow_source tracking
 - [x] 19-02-PLAN.md -- Operational tooling: migration 003, n8n backup script, low-queue Paperclip alert
+
+### Phase 20: Meta Threads API Integration -- Threading, Analytics, Human Review
+
+**Goal:** Replace Publer for posting with Meta Threads API (native threading via reply_to_id), add engagement analytics pull (views/likes/replies/reposts), and implement a Paperclip human review gate for content approval before publishing
+**Depends on:** Phase 19 complete
+
+**Scope:**
+1. Store Meta Threads API credentials in macOS Keychain (done -- app-id, app-secret, access-token stored)
+2. Exchange test token for long-lived token (60 days) + set up auto-refresh cron (every 50 days)
+3. Build n8n "Threads Direct Publisher" workflow -- posts 4-post threads natively via Meta API with reply_to_id chaining
+4. Build n8n "Threads Analytics Pull" workflow -- daily/weekly pull of views, likes, replies, reposts, quotes per post
+5. Implement Paperclip human review gate -- daily review issue with full thread preview, approve/reject per post
+6. Schema migration 004: add threads_id, threads_permalink, views, likes, replies, reposts, quotes, metrics_pulled_at to post_log
+7. Update SCL agent HEARTBEAT.md to create review issues instead of posting directly
+8. Wire Generator workflow to route through review gate instead of Publer scheduler
+
+**Meta Threads API credentials (in macOS Keychain):**
+- `threads-meta-app-id`: Meta developer app ID
+- `threads-app-id`: Threads-specific app ID
+- `threads-app-secret`: Threads app secret
+- `threads-access-token`: User access token (test, needs exchange for long-lived)
+
+**Threads API permissions available:**
+- threads_content_publish, threads_manage_insights, threads_read_replies
+- threads_manage_replies, threads_manage_mentions, threads_keyword_search
+- threads_profile_discovery, threads_delete, threads_share_to_instagram
+
+**Human review flow:**
+1. n8n generates 5 threads -> post_log with review_status='pending'
+2. Creates Paperclip issue: "Threads for [date] -- 5 posts ready"
+3. Jason reviews in Paperclip UI, comments approve/reject per post
+4. SCL agent detects approval -> calls Threads Direct Publisher
+5. Rejected posts marked in post_log, review issue closed
+
+**Success criteria:**
+1. 4-post threads post natively on Threads (visible as threaded replies)
+2. Analytics pull populates views/likes/replies/reposts in post_log within 24h of posting
+3. Per-post-type performance report generated weekly
+4. Human review gate prevents any post from publishing without Jason's approval
+5. Long-lived token auto-refreshes before expiration
+6. Publer remains available as optional calendar view
+
+Plans: (not yet planned)
 
 ## Backlog
 
