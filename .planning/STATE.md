@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 20-01-PLAN.md
-last_updated: "2026-04-08T11:17:39.045Z"
+stopped_at: "Checkpoint: 20-02 Task 2 human-verify (4-post thread verification)"
+last_updated: "2026-04-08T11:31:30.088Z"
 last_activity: 2026-04-08
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 25
-  completed_plans: 21
+  completed_plans: 22
 ---
 
 # Project State
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 20 (meta-threads-api-integration) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -57,6 +57,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 18-moneydaruma-threads-content-pipeline-v2 P03 | 35 | 2 tasks | 2 files |
 | Phase 18-moneydaruma-threads-content-pipeline-v2 P04 | 7 | 2 tasks | 1 files |
 | Phase 20-meta-threads-api-integration P01 | 3m | 2 tasks | 3 files |
+| Phase 20-meta-threads-api-integration P02 | 35 minutes | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -106,6 +107,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 20-01]: Token was already long-lived -- refreshed via th_refresh_token instead of exchanging; exchange endpoint rejects long-lived tokens
 - [Phase 20-01]: threads_delete permission requires Meta App Review -- delete step skipped; test post lives but not a blocker for downstream plans
 - [Phase 20-01]: launchd runs day 1 and 21 of each month as ~50-day cadence approximation for 60-day token expiry
+- [Phase 20-02]: helpers.httpRequest (not $helpers) in n8n Code sandbox; $('NodeName') to read upstream node output; SplitInBatches done output is {success:true}, use $('NodeName').all()
 
 ### Roadmap Evolution
 
@@ -131,6 +133,6 @@ None -- all v2.1 blockers resolved.
 ## Session Continuity
 
 Last activity: 2026-04-08
-Last session: 2026-04-08T11:17:39.040Z
-Stopped at: Completed 20-01-PLAN.md
+Last session: 2026-04-08T11:31:30.085Z
+Stopped at: Checkpoint: 20-02 Task 2 human-verify (4-post thread verification)
 Resume file: None
