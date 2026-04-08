@@ -1,8 +1,9 @@
 # Phase 20: Meta Threads API Integration - Context
 
 **Gathered:** 2026-04-08
+**Updated:** 2026-04-08 (discuss-phase: 4 gray areas resolved)
 **Status:** Ready for planning
-**Source:** PRD Express Path (plan file + user session)
+**Source:** PRD Express Path + discuss-phase session
 
 <domain>
 ## Phase Boundary
@@ -39,16 +40,32 @@ Replace Publer for Threads posting with the Meta Threads API. Enables native thr
 
 ### Human Review Gate
 - n8n generates content -> post_log with review_status='pending'
-- Creates Paperclip issue with full thread preview
-- Jason approves/rejects per post via issue comments
-- SCL agent detects approval -> triggers Threads Direct Publisher
+- Creates ONE Paperclip issue per daily batch: "Threads for [date] -- 5 posts ready"
+- Issue body: full thread preview for all 5 posts (post1-post4 for each), numbered 1-5
+- Format: `### 1. [educational] Topic Name` then `**Post 1:** text...` for each post
+- Jason comments to act: "approve all" or "approve 1,3,5 reject 2,4"
+- SCL agent parses the comment, triggers Threads Direct Publisher for approved posts
+- Rejected posts marked review_status='rejected' in post_log
 - Replaces "post directly to Publer as draft" flow
+
+### Posting Timing
+- Approved posts queue for the NEXT available scheduled time slot (08:00, 12:00, 15:00, 18:00, 21:00 JST)
+- Slot assignment respects content_mix appropriateness (educational at 08:00/12:00, relatable at 18:00, personal at 21:00)
+- Posts do NOT go out immediately on approval -- they wait for their scheduled slot
+- If all today's slots have passed, queue for tomorrow's first available slot
 
 ### Analytics
 - Daily pull via cron or n8n scheduled workflow
 - Metrics: views, likes, replies, reposts, quotes
 - 24h lag on insights data (Meta's documented delay)
 - UPDATE post_log with metrics, track metrics_pulled_at
+- Weekly performance report as a Paperclip issue: per-post-type metrics table, top performers, content mix recommendations
+
+### Token Verification (Plan 01 first step)
+- Before exchanging for long-lived token, TEST the token against the API first
+- Verify: `GET /me` returns username, `POST /me/threads` creates a container
+- If test token works for own account without App Review, proceed
+- If App Review needed, complete the testing checklist first (~30 min)
 
 ### Publer Role
 - Becomes optional calendar view only
@@ -58,8 +75,8 @@ Replace Publer for Threads posting with the Meta Threads API. Enables native thr
 ### Claude's Discretion
 - Exact n8n node structure for the publisher workflow
 - Whether analytics pull is an n8n workflow or a standalone script
-- Review issue formatting details
-- How the SCL agent parses approve/reject comments
+- How the SCL agent parses approve/reject comments (regex for "approve" + numbers)
+- Whether to add a "posting queue" table or use post_log status field for scheduling
 
 </decisions>
 
