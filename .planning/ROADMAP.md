@@ -409,6 +409,41 @@ Plans:
 - [x] 18-03-PLAN.md -- n8n workflow modifications: 8 modified + 4 new nodes, unified input routing, QA gate
 - [x] 18-04-PLAN.md -- HEARTBEAT.md fixes, agent config PATCH, full integration test with human verification
 
+### Phase 19: Threads Pipeline Hardening -- Fact-Check, Auto-Classification, Operational Reliability
+
+**Goal:** Wire the fact-checking system into the n8n pipeline, add auto-classification for Flow 2, create permanent CSV import tooling, and close all operational reliability gaps identified in the Phase 18 architect review
+**Depends on:** Phase 18 complete
+
+**Scope:**
+1. Wire fact_reference validation into n8n Parse+Validate node (table exists with 20 facts, needs integration)
+2. Add Flow 2 auto-classification to Build Adhoc Topic node (CMO agent just sends idea, no taxonomy knowledge needed)
+3. Create permanent CSV import scripts with --dry-run (import-jason-posts.py, import-competitor-threads.py)
+4. Record schema migrations (001, 002 exist but not tracked in schema_migrations table)
+5. Convert low-queue alert to Paperclip issue comment (not just echo in HEARTBEAT.md)
+6. Back up n8n workflow JSON to git after each modification
+7. Add omlx pre-flight health check to n8n workflow
+8. Add flow_source column to post_log for tracking which flow produces better content
+
+**Prerequisites from Phase 18:**
+- fact_reference table: 20 Japan finance facts (NISA limits, iDeCo caps, tax rates, etc.)
+- needs_review column: exists on post_log
+- review_reasons column: exists on post_log
+- Migrations directory: ~/Projects/MoneyDaruma/migrations/ (001, 002 created)
+- run-migrations.sh: created
+- Architect review: `.planning/phases/18-moneydaruma-threads-content-pipeline-v2/18-RESEARCH.md` (full system audit)
+
+**Success criteria:**
+1. Posts with ¥ amounts near NISA/iDeCo/tax thresholds get flagged needs_review=true with "[REVIEW]" in Publer title
+2. Flow 2 accepts {"idea":"..."} without content_mix/post_type and auto-classifies correctly
+3. CSV import scripts exist at ~/Projects/MoneyDaruma/scripts/ with --dry-run support
+4. schema_migrations table tracks all applied migrations
+5. Low-queue warning posts a comment on MON-8 issue
+6. n8n workflow JSON backed up to git before modifications
+
+Plans: 2 plans
+- [ ] 19-01-PLAN.md -- n8n workflow: fact-check validation, auto-classification, omlx health check, flow_source tracking
+- [ ] 19-02-PLAN.md -- Operational tooling: migration 003, n8n backup script, low-queue Paperclip alert
+
 ## Backlog
 
 (Empty)
