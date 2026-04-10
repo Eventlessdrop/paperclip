@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to execute
-stopped_at: Completed 20-03-PLAN.md
-last_updated: "2026-04-10T07:23:36.855Z"
+status: Phase complete — ready for verification
+stopped_at: "Completed 20-04-PLAN.md (checkpoint: awaiting E2E human verify)"
+last_updated: "2026-04-10T07:36:54.718Z"
 last_activity: 2026-04-10
 progress:
   total_phases: 9
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 25
-  completed_plans: 23
+  completed_plans: 24
 ---
 
 # Project State
@@ -59,6 +59,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 20-meta-threads-api-integration P01 | 3m | 2 tasks | 3 files |
 | Phase 20-meta-threads-api-integration P02 | 35 minutes | 1 tasks | 2 files |
 | Phase 20-meta-threads-api-integration P03 | 15 minutes | 2 tasks | 4 files |
+| Phase 20-meta-threads-api-integration P04 | 2 min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -113,6 +114,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 20-02]: Token kept on @everereraert test account until Plan 20-03 human review gate is live; do NOT switch to @moneydaruma production
 - [Phase 20-03]: n8n PUT /api/v1/workflows/:id only accepts executionOrder in settings -- other settings fields cause 400 Bad Request
 - [Phase 20-03]: Loop: Process Topics output[0] is the 'done' output connecting to Build Review Issue -- connection map rename is sufficient, no index changes needed
+- [Phase 20-04]: Analytics workflow ID tJtGwO4nuDieceo7 -- refresh-threads-token.sh now loops over N8N_WORKFLOW_IDS array covering both Direct Publisher and Analytics Pull
 
 ### Roadmap Evolution
 
@@ -139,6 +141,6 @@ None -- all v2.1 blockers resolved.
 ## Session Continuity
 
 Last activity: 2026-04-10
-Last session: 2026-04-10T07:31:00.000Z
-Stopped at: Completed 260410-mt2 quick task
+Last session: 2026-04-10T07:36:54.712Z
+Stopped at: Completed 20-04-PLAN.md (checkpoint: awaiting E2E human verify)
 Resume file: None

@@ -491,7 +491,7 @@ Plans: 4 plans
 - [x] 20-01-PLAN.md -- Token exchange, API verification, migration 004, refresh script
 - [x] 20-02-PLAN.md -- n8n Threads Direct Publisher workflow (reply_to_id threading)
 - [x] 20-03-PLAN.md -- Human review gate + Generator rewire
-- [ ] 20-04-PLAN.md -- Analytics pull workflow + full E2E integration test
+- [x] 20-04-PLAN.md -- Analytics pull workflow + full E2E integration test
 
 ## Backlog
 
