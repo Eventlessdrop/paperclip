@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 20-02-PLAN.md
-last_updated: "2026-04-10T07:17:30.943Z"
-last_activity: 2026-04-08
+stopped_at: Completed 20-03-PLAN.md
+last_updated: "2026-04-10T07:23:36.855Z"
+last_activity: 2026-04-10
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 25
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Project State
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-03-27)
 ## Current Position
 
 Phase: 20 (meta-threads-api-integration) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requirements satisfied.
 
 ## Performance Metrics
@@ -58,6 +58,7 @@ Milestone v2.1 complete. All 5 phases (8-12) shipped, 10 plans executed, 13 requ
 | Phase 18-moneydaruma-threads-content-pipeline-v2 P04 | 7 | 2 tasks | 1 files |
 | Phase 20-meta-threads-api-integration P01 | 3m | 2 tasks | 3 files |
 | Phase 20-meta-threads-api-integration P02 | 35 minutes | 1 tasks | 2 files |
+| Phase 20-meta-threads-api-integration P03 | 15 minutes | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 20-02]: helpers.httpRequest (not $helpers) in n8n Code sandbox; $('NodeName') to read upstream node output; SplitInBatches done output is {success:true}, use $('NodeName').all()
 - [Phase 20-02]: 10s create-to-publish wait required for Threads API threading; 1s was too short, posts appeared unlinked; 5s between posts for rate limit
 - [Phase 20-02]: Token kept on @everereraert test account until Plan 20-03 human review gate is live; do NOT switch to @moneydaruma production
+- [Phase 20-03]: n8n PUT /api/v1/workflows/:id only accepts executionOrder in settings -- other settings fields cause 400 Bad Request
+- [Phase 20-03]: Loop: Process Topics output[0] is the 'done' output connecting to Build Review Issue -- connection map rename is sufficient, no index changes needed
 
 ### Roadmap Evolution
 
@@ -134,7 +137,7 @@ None -- all v2.1 blockers resolved.
 
 ## Session Continuity
 
-Last activity: 2026-04-08
-Last session: 2026-04-10T07:17:30.938Z
-Stopped at: Completed 20-02-PLAN.md
+Last activity: 2026-04-10
+Last session: 2026-04-10T07:23:36.852Z
+Stopped at: Completed 20-03-PLAN.md
 Resume file: None
