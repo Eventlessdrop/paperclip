@@ -134,10 +134,11 @@ None -- all v2.1 blockers resolved.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 260405-pva | Fix three upstream test failures after merge | 2026-04-05 | d55bb425 | [260405-pva-fix-three-upstream-test-failures-after-m](./quick/260405-pva-fix-three-upstream-test-failures-after-m/) |
+| 260410-mt2 | Decouple SCL publishing to n8n Threads Scheduled Publisher | 2026-04-10 | c70600cc (MoneyDaruma) | [260410-mt2-fix-20-03-publishing-n8n-scheduled-publi](./quick/260410-mt2-fix-20-03-publishing-n8n-scheduled-publi/) |
 
 ## Session Continuity
 
 Last activity: 2026-04-10
-Last session: 2026-04-10T07:23:36.852Z
-Stopped at: Completed 20-03-PLAN.md
+Last session: 2026-04-10T07:31:00.000Z
+Stopped at: Completed 260410-mt2 quick task
 Resume file: None
