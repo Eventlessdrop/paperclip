@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: "Checkpoint: 20-02 Task 2 human-verify (4-post thread verification)"
-last_updated: "2026-04-08T11:31:30.088Z"
+stopped_at: Completed 20-02-PLAN.md
+last_updated: "2026-04-10T07:17:30.943Z"
 last_activity: 2026-04-08
 progress:
   total_phases: 9
@@ -108,6 +108,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 20-01]: threads_delete permission requires Meta App Review -- delete step skipped; test post lives but not a blocker for downstream plans
 - [Phase 20-01]: launchd runs day 1 and 21 of each month as ~50-day cadence approximation for 60-day token expiry
 - [Phase 20-02]: helpers.httpRequest (not $helpers) in n8n Code sandbox; $('NodeName') to read upstream node output; SplitInBatches done output is {success:true}, use $('NodeName').all()
+- [Phase 20-02]: 10s create-to-publish wait required for Threads API threading; 1s was too short, posts appeared unlinked; 5s between posts for rate limit
+- [Phase 20-02]: Token kept on @everereraert test account until Plan 20-03 human review gate is live; do NOT switch to @moneydaruma production
 
 ### Roadmap Evolution
 
@@ -133,6 +135,6 @@ None -- all v2.1 blockers resolved.
 ## Session Continuity
 
 Last activity: 2026-04-08
-Last session: 2026-04-08T11:31:30.085Z
-Stopped at: Checkpoint: 20-02 Task 2 human-verify (4-post thread verification)
+Last session: 2026-04-10T07:17:30.938Z
+Stopped at: Completed 20-02-PLAN.md
 Resume file: None

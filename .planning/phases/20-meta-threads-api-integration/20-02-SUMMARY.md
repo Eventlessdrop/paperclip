@@ -21,9 +21,12 @@ decisions:
   - "Build Response reads from $('Publish Thread or Single').all() -- SplitInBatches done output is {success:true}, not the per-item results"
   - "PostgreSQL UPDATE with ORDER BY LIMIT 1 requires subquery -- direct UPDATE does not support ORDER BY in Postgres"
   - "Workflow ID YUMdYykXx3zG4mIR -- use for future updates and token refresh sync"
+  - "10-second wait between create container and publish -- Meta API needs processing time; 1s was too short for threading to work"
+  - "5-second wait between posts in a thread -- rate limit courtesy with buffer"
+  - "Token kept on @everereraert test account until Plan 20-03 human review gate is live -- do NOT switch to @moneydaruma production"
 metrics:
-  duration: "35 minutes"
-  tasks_completed: 1
+  duration: "40 minutes"
+  tasks_completed: 2
   tasks_total: 2
   files_created: 1
   files_modified: 1
@@ -39,10 +42,7 @@ metrics:
 | Task | Name | Commit | Files |
 |------|------|--------|-------|
 | 1 | Create Threads Direct Publisher n8n workflow | a90f51b3 (MoneyDaruma) | scripts/refresh-threads-token.sh, backups/n8n/threads-direct-publisher-*.json |
-
-## Checkpoint Reached
-
-**Task 2: checkpoint:human-verify** -- Awaiting visual verification of thread post structure on Threads.
+| 2 | Human verification: 4-post thread reply chain | -- (visual) | n/a (verified on @everereraert Threads profile) |
 
 ## What Was Built
 
@@ -84,10 +84,16 @@ Active n8n workflow at `http://localhost:5678/webhook/threads-publish` with 8 no
 
 **Threading pattern:** For `is_thread: true`, posts are published as reply chain:
 1. Create container for Post 1 (no reply_to_id)
-2. Publish Post 1 -> get published_id_1
-3. Create container for Post 2 (reply_to_id = published_id_1)
-4. Publish Post 2 -> get published_id_2
-5. Repeat for Posts 3 and 4
+2. Wait 10 seconds (Meta API needs processing time)
+3. Publish Post 1 -> get published_id_1
+4. Wait 5 seconds between posts
+5. Create container for Post 2 (reply_to_id = published_id_1)
+6. Wait 10 seconds, Publish Post 2 -> get published_id_2
+7. Repeat for Posts 3 and 4
+
+**Critical timing:** The 10-second wait between create and publish is required. At 1s, Meta's API returns a published ID but the threading (reply_to_id) does not link correctly. Meta docs recommend up to 30s for media processing; 10s is reliable for TEXT-only posts.
+
+**Token status:** Currently set to @everereraert test account. Do NOT switch to @moneydaruma production until Plan 20-03 human review gate is live.
 
 **Token refresh sync:** `refresh-threads-token.sh` now has a Step 6 that:
 1. GETs workflow YUMdYykXx3zG4mIR from n8n
@@ -97,12 +103,16 @@ Active n8n workflow at `http://localhost:5678/webhook/threads-publish` with 8 no
 
 ### Verified Behavior
 
-Standalone post test passed:
+**Standalone post test:** passed (automated)
 ```json
 {"published":1,"failed":0,"total":1,"results":[{"topic_id":"test-standalone-001","threads_id":"17947543650133593","permalink":"https://www.threads.com/@moneydaruma/post/DW3nfRdk0sA"}]}
 ```
 
-4-post thread test awaiting human verification (checkpoint).
+**4-post thread test:** passed (human-verified on @everereraert)
+- 4 posts appeared as a connected reply chain on Threads
+- Each post correctly linked to the previous one via reply_to_id
+- Threading confirmed working with 10-second create-to-publish wait
+- Posts visible as thread (not 4 separate unconnected posts)
 
 ## Deviations from Plan
 
@@ -143,15 +153,24 @@ Standalone post test passed:
 - **Files modified:** Build Response node code (inline fix)
 - **Commit:** a90f51b3
 
+**6. [Rule 1 - Bug] 1-second create-to-publish wait too short for threading**
+- **Found during:** Task 2 (human verification)
+- **Issue:** With 1s sleep between create container and publish, Meta's API returned a published ID but the reply_to_id chaining did not produce a visible thread. Posts appeared as separate posts instead of a reply chain.
+- **Fix:** Increased create-to-publish wait from 1s to 10s. Increased between-posts wait from 2s to 5s. Meta docs recommend up to 30s for container processing.
+- **Files modified:** Publish Thread or Single node code (inline fix in n8n workflow)
+- **Commit:** n/a (workflow updated live in n8n)
+
 ## Known Stubs
 
-None -- workflow is fully functional for standalone posts. 4-post threading awaiting human verification checkpoint before declaring complete.
+None -- workflow is fully functional for both standalone posts and 4-post threads. Human verification confirmed threading works correctly.
 
 ## Self-Check: PASSED
 
 - [x] Workflow YUMdYykXx3zG4mIR exists and is active in n8n
 - [x] Webhook at http://localhost:5678/webhook/threads-publish responds
 - [x] Standalone post test: published=1, threads_id present, permalink present
+- [x] 4-post thread test: human-verified as connected reply chain on @everereraert
 - [x] Backup at ~/Projects/MoneyDaruma/backups/n8n/threads-direct-publisher-20260408-203007.json
 - [x] refresh-threads-token.sh updated with Step 6 (n8n sync)
 - [x] Commit a90f51b3 in MoneyDaruma repo
+- [x] Timing fix applied: 10s create-to-publish, 5s between-posts
