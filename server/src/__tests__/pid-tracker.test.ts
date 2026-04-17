@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import { spawn } from "node:child_process";
 
 // Mock home-paths to use a temp directory
 const tmpDir = path.join(os.tmpdir(), `paperclip-pid-test-${Date.now()}`);
@@ -66,7 +67,7 @@ describe("pid-tracker", () => {
     expect(JSON.parse(raw)).toEqual({});
   });
 
-  it("tracks multiple PIDs concurrently", async () => {
+  it("tracks multiple PIDs concurrently without losing entries", async () => {
     await Promise.all([
       trackPid("run-a", 111),
       trackPid("run-b", 222),
@@ -75,7 +76,50 @@ describe("pid-tracker", () => {
 
     const raw = await fs.readFile(path.join(tmpDir, "running-pids.json"), "utf-8");
     const data = JSON.parse(raw);
-    // At least the last write should be present (concurrent writes may race)
-    expect(Object.keys(data).length).toBeGreaterThanOrEqual(1);
+    expect(Object.keys(data).length).toBe(3);
+    expect(data["run-a"].pid).toBe(111);
+    expect(data["run-b"].pid).toBe(222);
+    expect(data["run-c"].pid).toBe(333);
+  });
+
+  it("reaps a detached process group even after the leader exits", async () => {
+    if (process.platform === "win32") {
+      return;
+    }
+
+    const childPidPath = path.join(tmpDir, "detached-child.pid");
+    const leader = spawn(
+      process.execPath,
+      [
+        "-e",
+        `
+          const fs = require("node:fs");
+          const { spawn } = require("node:child_process");
+          const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
+            stdio: "ignore",
+          });
+          fs.writeFileSync(${JSON.stringify(childPidPath)}, String(child.pid));
+          setTimeout(() => process.exit(0), 50);
+        `,
+      ],
+      {
+        detached: true,
+        stdio: "ignore",
+      },
+    );
+
+    expect(leader.pid).toBeTypeOf("number");
+    await trackPid("run-detached", leader.pid!, { processGroupId: leader.pid! });
+
+    await new Promise((resolve) => leader.on("exit", resolve));
+    const childPid = Number.parseInt(await fs.readFile(childPidPath, "utf8"), 10);
+    expect(Number.isInteger(childPid)).toBe(true);
+
+    process.kill(childPid, 0);
+    const result = await reapOrphanedProcesses();
+    expect(result.killed).toContain(leader.pid);
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(() => process.kill(childPid, 0)).toThrow();
   });
 });
