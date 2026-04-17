@@ -10,7 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
-import { isTrackedProcessAlive as isTrackedProcessAliveBase } from "@paperclipai/adapter-utils/server";
+import { isTrackedProcessAlive as isTrackedProcessAliveBase } from "@paperclipai/adapter-utils/server-utils";
 import { resolvePaperclipInstanceRoot } from "../home-paths.js";
 import { logger } from "../middleware/logger.js";
 
