@@ -119,13 +119,12 @@ export async function untrackPid(runId: string): Promise<void> {
   });
 }
 
+// Low-level signal-zero check. DO NOT add a > 0 guard here: this helper is
+// deliberately called with negative values (isProcessAlive(-pgid)) to probe
+// process groups. Callers MUST validate pid/pgid > 0 before converting to a
+// group probe via unary minus.
 function isProcessAlive(pid: number): boolean {
-  // Why the pid > 0 guard: process.kill(0, sig) signals the calling process,
-  // process.kill(-N, sig) broadcasts to the process group. Neither is what we
-  // mean by "is this tracked PID alive". Only positive PIDs are valid here.
-  if (!Number.isFinite(pid) || pid <= 0) return false;
   try {
-    // Signal 0 checks if the process exists without sending a real signal
     process.kill(pid, 0);
     return true;
   } catch {
@@ -142,7 +141,10 @@ function isTrackedProcessAlive(entry: PidEntry): boolean {
   ) {
     return true;
   }
-  return isProcessAlive(entry.pid);
+  // Defense in depth: readPidFile already filters out pid <= 0, but guard
+  // here too so a bypass (direct caller) cannot reach process.kill(0, ...)
+  // (signal self) or process.kill(-N, ...) (broadcast).
+  return entry.pid > 0 && isProcessAlive(entry.pid);
 }
 
 function sendSignalToTrackedProcess(entry: PidEntry, signal: NodeJS.Signals): boolean {
