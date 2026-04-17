@@ -351,6 +351,13 @@
       "when": 1775203864986,
       "tag": "0049_motionless_radioactive_man",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1775468893607,
+      "tag": "0050_silky_forge",
+      "breakpoints": true
     }
   ]
 }

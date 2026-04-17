@@ -1,4 +1,5 @@
 import { pgTable, uuid, text, integer, timestamp, boolean, uniqueIndex } from "drizzle-orm/pg-core";
+import type { ArtifactWorkflowMode } from "@paperclipai/shared";
 
 export const companies = pgTable(
   "companies",
@@ -13,6 +14,10 @@ export const companies = pgTable(
     issueCounter: integer("issue_counter").notNull().default(0),
     budgetMonthlyCents: integer("budget_monthly_cents").notNull().default(0),
     spentMonthlyCents: integer("spent_monthly_cents").notNull().default(0),
+    artifactWorkflowMode: text("artifact_workflow_mode")
+      .$type<ArtifactWorkflowMode>()
+      .notNull()
+      .default("disabled"),
     requireBoardApprovalForNewAgents: boolean("require_board_approval_for_new_agents")
       .notNull()
       .default(true),
