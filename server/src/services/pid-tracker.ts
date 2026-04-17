@@ -4,16 +4,18 @@
  * is lost when the server crashes; this file survives.
  *
  * File location: <instanceRoot>/running-pids.json
- * Format: { [runId]: { pid, startedAt } }
+ * Format: { [runId]: { pid, processGroupId?, startedAt } }
  */
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { setTimeout as delay } from "node:timers/promises";
 import { resolvePaperclipInstanceRoot } from "../home-paths.js";
 import { logger } from "../middleware/logger.js";
 
 interface PidEntry {
   pid: number;
+  processGroupId?: number | null;
   startedAt: string;
 }
 
@@ -37,30 +39,65 @@ async function readPidFile(): Promise<PidFile> {
   }
 }
 
+// Atomic write: stage to a unique tmp file, then rename. Prevents partial writes
+// from corrupting the pidfile if the process is SIGKILLed mid-write.
 async function writePidFile(data: PidFile): Promise<void> {
   const filePath = getPidFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf-8");
+  const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}-${Math.random()
+    .toString(16)
+    .slice(2)}`;
+  await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), "utf-8");
+  await fs.rename(tmpPath, filePath);
 }
 
-export async function trackPid(runId: string, pid: number): Promise<void> {
-  try {
-    const data = await readPidFile();
-    data[runId] = { pid, startedAt: new Date().toISOString() };
-    await writePidFile(data);
-  } catch (err) {
-    logger.warn({ err, runId, pid }, "failed to write PID tracking entry");
-  }
+// Serializes all pidfile read-modify-write cycles across trackPid/untrackPid.
+// Why: the pidfile is a single JSON document; concurrent RMW loses entries.
+let writeQueue: Promise<void> = Promise.resolve();
+
+function withPidFileLock<T>(task: () => Promise<T>): Promise<T> {
+  const next = writeQueue.then(task, task);
+  // Swallow the queue's view of rejections so one failure does not poison the chain.
+  writeQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
+
+export async function trackPid(
+  runId: string,
+  pid: number,
+  opts?: { processGroupId?: number | null },
+): Promise<void> {
+  return withPidFileLock(async () => {
+    try {
+      const data = await readPidFile();
+      data[runId] = {
+        pid,
+        processGroupId: opts?.processGroupId ?? null,
+        startedAt: new Date().toISOString(),
+      };
+      await writePidFile(data);
+    } catch (err) {
+      logger.warn(
+        { err, runId, pid, processGroupId: opts?.processGroupId ?? null },
+        "failed to write PID tracking entry",
+      );
+    }
+  });
 }
 
 export async function untrackPid(runId: string): Promise<void> {
-  try {
-    const data = await readPidFile();
-    delete data[runId];
-    await writePidFile(data);
-  } catch (err) {
-    logger.warn({ err, runId }, "failed to remove PID tracking entry");
-  }
+  return withPidFileLock(async () => {
+    try {
+      const data = await readPidFile();
+      delete data[runId];
+      await writePidFile(data);
+    } catch (err) {
+      logger.warn({ err, runId }, "failed to remove PID tracking entry");
+    }
+  });
 }
 
 function isProcessAlive(pid: number): boolean {
@@ -71,6 +108,55 @@ function isProcessAlive(pid: number): boolean {
   } catch {
     return false;
   }
+}
+
+function isTrackedProcessAlive(entry: PidEntry): boolean {
+  if (
+    process.platform !== "win32" &&
+    typeof entry.processGroupId === "number" &&
+    entry.processGroupId > 0 &&
+    isProcessAlive(-entry.processGroupId)
+  ) {
+    return true;
+  }
+  return isProcessAlive(entry.pid);
+}
+
+function sendSignalToTrackedProcess(entry: PidEntry, signal: NodeJS.Signals): boolean {
+  if (
+    process.platform !== "win32" &&
+    typeof entry.processGroupId === "number" &&
+    entry.processGroupId > 0
+  ) {
+    try {
+      process.kill(-entry.processGroupId, signal);
+      return true;
+    } catch {
+      // Fall back to the direct PID if the group no longer exists.
+    }
+  }
+
+  try {
+    process.kill(entry.pid, signal);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function terminateTrackedProcess(entry: PidEntry, opts?: { forceAfterMs?: number }) {
+  if (!sendSignalToTrackedProcess(entry, "SIGTERM")) return false;
+
+  const deadline = Date.now() + (opts?.forceAfterMs ?? 2_000);
+  while (Date.now() < deadline) {
+    if (!isTrackedProcessAlive(entry)) {
+      return true;
+    }
+    await delay(100);
+  }
+
+  if (!isTrackedProcessAlive(entry)) return true;
+  return sendSignalToTrackedProcess(entry, "SIGKILL");
 }
 
 /**
@@ -87,16 +173,24 @@ export async function reapOrphanedProcesses(): Promise<{ killed: number[]; stale
   const stale: string[] = [];
 
   for (const [runId, entry] of entries) {
-    if (isProcessAlive(entry.pid)) {
+    if (isTrackedProcessAlive(entry)) {
       try {
-        process.kill(entry.pid, "SIGTERM");
+        await terminateTrackedProcess(entry);
         killed.push(entry.pid);
         logger.warn(
-          { runId, pid: entry.pid, startedAt: entry.startedAt },
-          "killed orphaned child process from previous server instance",
+          {
+            runId,
+            pid: entry.pid,
+            processGroupId: entry.processGroupId ?? null,
+            startedAt: entry.startedAt,
+          },
+          "killed orphaned tracked process from previous server instance",
         );
       } catch (err) {
-        logger.warn({ err, runId, pid: entry.pid }, "failed to kill orphaned process");
+        logger.warn(
+          { err, runId, pid: entry.pid, processGroupId: entry.processGroupId ?? null },
+          "failed to kill orphaned tracked process",
+        );
       }
     } else {
       stale.push(runId);
