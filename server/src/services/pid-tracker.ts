@@ -30,10 +30,29 @@ function getPidFilePath(): string {
   return pidFilePath;
 }
 
+// Validates the pidfile on read. Rejects entries with invalid shape or pid <= 0
+// to defend against two failure modes:
+//   - a half-written pidfile on crash (JSON.parse throws, return {})
+//   - a tampered or corrupted entry with `pid: -1, processGroupId: -1`, which
+//     on POSIX could trigger `process.kill(-1, sig)` broadcast-to-everyone.
 async function readPidFile(): Promise<PidFile> {
   try {
     const raw = await fs.readFile(getPidFilePath(), "utf-8");
-    return JSON.parse(raw) as PidFile;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: PidFile = {};
+    for (const [runId, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!value || typeof value !== "object") continue;
+      const entry = value as Record<string, unknown>;
+      const pid = typeof entry.pid === "number" ? entry.pid : Number.NaN;
+      if (!Number.isFinite(pid) || pid <= 0) continue;
+      const pgidRaw = entry.processGroupId;
+      const processGroupId =
+        typeof pgidRaw === "number" && Number.isFinite(pgidRaw) && pgidRaw > 0 ? pgidRaw : null;
+      const startedAt = typeof entry.startedAt === "string" ? entry.startedAt : new Date(0).toISOString();
+      out[runId] = { pid, processGroupId, startedAt };
+    }
+    return out;
   } catch {
     return {};
   }
@@ -101,6 +120,10 @@ export async function untrackPid(runId: string): Promise<void> {
 }
 
 function isProcessAlive(pid: number): boolean {
+  // Why the pid > 0 guard: process.kill(0, sig) signals the calling process,
+  // process.kill(-N, sig) broadcasts to the process group. Neither is what we
+  // mean by "is this tracked PID alive". Only positive PIDs are valid here.
+  if (!Number.isFinite(pid) || pid <= 0) return false;
   try {
     // Signal 0 checks if the process exists without sending a real signal
     process.kill(pid, 0);
