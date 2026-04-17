@@ -60,10 +60,16 @@ function maybeLoadJwtConfigFromEnvFile() {
 }
 
 function jwtConfig() {
+  // Preserve our env-file fallback (Jason local extension: contrib/jwt-env-fallback).
+  // Add upstream's BETTER_AUTH_SECRET fallback as a last resort.
   let secret = readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_SECRET");
   if (!secret) {
     maybeLoadJwtConfigFromEnvFile();
     secret = readTrimmedEnvValue("PAPERCLIP_AGENT_JWT_SECRET");
+  }
+  if (!secret) {
+    const betterAuthSecret = process.env.BETTER_AUTH_SECRET?.trim();
+    if (betterAuthSecret) secret = betterAuthSecret;
   }
   if (!secret) return null;
 

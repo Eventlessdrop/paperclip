@@ -10,9 +10,37 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
-import { isTrackedProcessAlive as isTrackedProcessAliveBase } from "@paperclipai/adapter-utils/server-utils";
 import { resolvePaperclipInstanceRoot } from "../home-paths.js";
 import { logger } from "../middleware/logger.js";
+
+// Local process-aliveness helpers. Not deduped to @paperclipai/adapter-utils
+// because hermes-paperclip-adapter pins an older published version of that
+// package (2026.325.0) without isTrackedProcessAlive exported; pnpm's
+// workspace:* override for the published version does not cleanly resolve.
+// See `.full-review/09-merge-resolution-report.md`.
+function isAliveWithSignal(target: number): boolean {
+  try {
+    process.kill(target, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isTrackedProcessAliveBase(input: {
+  pid: number | null;
+  processGroupId?: number | null;
+}): boolean {
+  if (
+    process.platform !== "win32" &&
+    typeof input.processGroupId === "number" &&
+    input.processGroupId > 0 &&
+    isAliveWithSignal(-input.processGroupId)
+  ) {
+    return true;
+  }
+  return typeof input.pid === "number" && input.pid > 0 ? isAliveWithSignal(input.pid) : false;
+}
 
 interface PidEntry {
   pid: number;

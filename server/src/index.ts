@@ -33,6 +33,7 @@ import { setupLiveEventsWebSocketServer } from "./realtime/live-events-ws.js";
 import {
   feedbackService,
   heartbeatService,
+  instanceSettingsService,
   reconcilePersistedRuntimeServicesOnStartup,
   routineService,
 } from "./services/index.js";
@@ -479,13 +480,6 @@ export async function startServer(): Promise<StartedServer> {
       resolveBetterAuthSession,
       resolveBetterAuthSessionFromHeaders,
     } = await import("./auth/better-auth.js");
-    const betterAuthSecret =
-      process.env.BETTER_AUTH_SECRET?.trim() ?? process.env.PAPERCLIP_AGENT_JWT_SECRET?.trim();
-    if (!betterAuthSecret) {
-      throw new Error(
-        "authenticated mode requires BETTER_AUTH_SECRET (or PAPERCLIP_AGENT_JWT_SECRET) to be set",
-      );
-    }
     const derivedTrustedOrigins = deriveAuthTrustedOrigins(config);
     const envTrustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
       .split(",")
@@ -546,6 +540,12 @@ export async function startServer(): Promise<StartedServer> {
     resolveSession,
   });
   const server = createServer(app as unknown as Parameters<typeof createServer>[0]);
+
+  // Increase keep-alive timeouts to safely outlive default idle timeouts
+  // of common reverse proxies and load balancers (like AWS ALB, Nginx, or Traefik).
+  // This prevents intermittent 502/ECONNRESET errors caused by Node's 5s default.
+  server.keepAliveTimeout = 185000;
+  server.headersTimeout = 186000;
   
   if (listenPort !== config.port) {
     logger.warn(`Requested port is busy; using next free port (requestedPort=${config.port}, selectedPort=${listenPort})`);
@@ -558,7 +558,9 @@ export async function startServer(): Promise<StartedServer> {
       : runtimeListenHost;
   process.env.PAPERCLIP_LISTEN_HOST = runtimeListenHost;
   process.env.PAPERCLIP_LISTEN_PORT = String(listenPort);
-  process.env.PAPERCLIP_API_URL = `http://${runtimeApiHost}:${listenPort}`;
+  if (!process.env.PAPERCLIP_API_URL) {
+    process.env.PAPERCLIP_API_URL = `http://${runtimeApiHost}:${listenPort}`;
+  }
   
   setupLiveEventsWebSocketServer(server, db as any, {
     deploymentMode: config.deploymentMode,
@@ -582,15 +584,17 @@ export async function startServer(): Promise<StartedServer> {
     const heartbeat = heartbeatService(db as any);
     const routines = routineService(db as any);
   
-    // Kill any child processes orphaned by a previous server instance.
-    // PIDs are persisted to disk by the pid-tracker module, so we can
-    // safely identify and terminate them even after a crash/restart.
+    // Kill any OS-level child processes orphaned by a previous server instance.
+    // Our pid-tracker module persists PIDs to disk so we can terminate them
+    // even after a crash/restart (local/jason extension).
     void reapOrphanedProcesses().catch((err) => {
       logger.error({ err }, "startup reap of orphaned OS processes failed");
     });
 
-    // --- Startup orphan reap (RECV-01, RECV-02, RECV-03) ---
+    // --- Startup orphan reap + recovery sequence ---
     // Must complete BEFORE setInterval to prevent first tick from racing orphan cleanup.
+    // Sequence: reap orphaned heartbeat runs (ours, with `includeRunning`) ->
+    // resume queued runs (upstream) -> reconcile stranded assigned issues (upstream).
     try {
       const reapResult = await heartbeat.reapOrphanedRuns({ includeRunning: true });
       if (reapResult && reapResult.reaped > 0) {
@@ -599,7 +603,7 @@ export async function startServer(): Promise<StartedServer> {
           "startup: reaped orphaned runs",
         );
 
-        // Tag reaped runs with "server_restart" error code (D-12)
+        // Tag reaped runs with "server_restart" error code (D-12, local/jason extension)
         // reapOrphanedRuns uses "process_lost" -- override to "server_restart" for startup context
         if (reapResult.runIds.length > 0) {
           await db
@@ -608,7 +612,7 @@ export async function startServer(): Promise<StartedServer> {
             .where(inArray(heartbeatRuns.id, reapResult.runIds));
         }
 
-        // Clear checkoutRunId on issues still pointing to reaped runs (D-13)
+        // Clear checkoutRunId on issues still pointing to reaped runs (D-13, local/jason extension)
         if (reapResult.runIds.length > 0) {
           const cleared = await db
             .update(issues)
@@ -623,8 +627,21 @@ export async function startServer(): Promise<StartedServer> {
           }
         }
       }
+
+      // Resume queued runs persisted before last shutdown (upstream feature)
+      await heartbeat.resumeQueuedRuns();
+
+      // Reconcile issues stranded in assigned state (upstream feature)
+      const reconciled = await heartbeat.reconcileStrandedAssignedIssues();
+      if (
+        reconciled.dispatchRequeued > 0 ||
+        reconciled.continuationRequeued > 0 ||
+        reconciled.escalated > 0
+      ) {
+        logger.warn({ ...reconciled }, "startup stranded-issue reconciliation changed assigned issue state");
+      }
     } catch (err) {
-      logger.error({ err }, "startup reap of orphaned heartbeat runs failed");
+      logger.error({ err }, "startup heartbeat recovery failed");
     }
 
     setInterval(() => {
@@ -656,6 +673,16 @@ export async function startServer(): Promise<StartedServer> {
       void heartbeat
         .reapOrphanedRuns({ staleThresholdMs: 5 * 60 * 1000, includeRunning: true, excludeQueued: true })
         .then(() => heartbeat.resumeQueuedRuns())
+        .then(async () => {
+          const reconciled = await heartbeat.reconcileStrandedAssignedIssues();
+          if (
+            reconciled.dispatchRequeued > 0 ||
+            reconciled.continuationRequeued > 0 ||
+            reconciled.escalated > 0
+          ) {
+            logger.warn({ ...reconciled }, "periodic stranded-issue reconciliation changed assigned issue state");
+          }
+        })
         .catch((err) => {
           logger.error({ err }, "periodic heartbeat recovery failed");
         });
@@ -672,20 +699,25 @@ export async function startServer(): Promise<StartedServer> {
 
   if (config.databaseBackupEnabled) {
     const backupIntervalMs = config.databaseBackupIntervalMinutes * 60 * 1000;
+    const settingsSvc = instanceSettingsService(db);
     let backupInFlight = false;
-  
+
     const runScheduledBackup = async () => {
       if (backupInFlight) {
         logger.warn("Skipping scheduled database backup because a previous backup is still running");
         return;
       }
-  
+
       backupInFlight = true;
       try {
+        // Read retention from Instance Settings (DB) so changes take effect without restart
+        const generalSettings = await settingsSvc.getGeneral();
+        const retention = generalSettings.backupRetention;
+
         const result = await runDatabaseBackup({
           connectionString: activeDatabaseConnectionString,
           backupDir: config.databaseBackupDir,
-          retentionDays: config.databaseBackupRetentionDays,
+          retention,
           filenamePrefix: "paperclip",
         });
         logger.info(
@@ -694,7 +726,7 @@ export async function startServer(): Promise<StartedServer> {
             sizeBytes: result.sizeBytes,
             prunedCount: result.prunedCount,
             backupDir: config.databaseBackupDir,
-            retentionDays: config.databaseBackupRetentionDays,
+            retention,
           },
           `Automatic database backup complete: ${formatDatabaseBackupResult(result)}`,
         );
@@ -704,11 +736,11 @@ export async function startServer(): Promise<StartedServer> {
         backupInFlight = false;
       }
     };
-  
+
     logger.info(
       {
         intervalMinutes: config.databaseBackupIntervalMinutes,
-        retentionDays: config.databaseBackupRetentionDays,
+        retentionSource: "instance-settings-db",
         backupDir: config.databaseBackupDir,
       },
       "Automatic database backups enabled",
@@ -746,9 +778,10 @@ export async function startServer(): Promise<StartedServer> {
             logger.warn({ err, url }, "Failed to open browser on startup");
           });
       }
-      printStartupBanner({
-        host: config.host,
-        deploymentMode: config.deploymentMode,
+        printStartupBanner({
+          bind: config.bind,
+          host: config.host,
+          deploymentMode: config.deploymentMode,
         deploymentExposure: config.deploymentExposure,
         authReady,
         requestedPort: config.port,
@@ -816,7 +849,7 @@ export async function startServer(): Promise<StartedServer> {
     server,
     host: config.host,
     listenPort,
-    apiUrl: process.env.PAPERCLIP_API_URL ?? `http://${runtimeApiHost}:${listenPort}`,
+    apiUrl: process.env.PAPERCLIP_API_URL!,
     databaseUrl: activeDatabaseConnectionString,
   };
 }

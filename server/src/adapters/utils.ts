@@ -14,7 +14,7 @@ type BuildInvocationEnvForLogsOptions = {
   resolvedCommandEnvKey?: string;
 };
 
-export const runningProcesses: Map<string, { child: ChildProcess; graceSec: number }> =
+export const runningProcesses: Map<string, { child: ChildProcess; graceSec: number; processGroupId: number | null }> =
   serverUtils.runningProcesses;
 export const MAX_CAPTURE_BYTES = serverUtils.MAX_CAPTURE_BYTES;
 export const MAX_EXCERPT_BYTES = serverUtils.MAX_EXCERPT_BYTES;
@@ -92,8 +92,11 @@ export async function runChildProcess(
   const result = await _runChildProcess(runId, command, args, {
     ...opts,
     onLogError: (err, id, msg) => logger.warn({ err, runId: id }, msg),
-    onChildSpawned: (pid) => {
-      void trackPid(runId, pid);
+    // Track the spawned PID (plus its process group on POSIX) in the pidfile
+    // so reapOrphanedProcesses can clean up after a crash-restart. onSpawn is
+    // the canonical upstream hook that replaces the removed onChildSpawned.
+    onSpawn: async ({ pid, processGroupId }) => {
+      await trackPid(runId, pid, { processGroupId });
     },
   });
   void untrackPid(runId);
