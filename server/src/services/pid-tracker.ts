@@ -10,6 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
+import { isTrackedProcessAlive as isTrackedProcessAliveBase } from "@paperclipai/adapter-utils/server";
 import { resolvePaperclipInstanceRoot } from "../home-paths.js";
 import { logger } from "../middleware/logger.js";
 
@@ -119,32 +120,14 @@ export async function untrackPid(runId: string): Promise<void> {
   });
 }
 
-// Low-level signal-zero check. DO NOT add a > 0 guard here: this helper is
-// deliberately called with negative values (isProcessAlive(-pgid)) to probe
-// process groups. Callers MUST validate pid/pgid > 0 before converting to a
-// group probe via unary minus.
-function isProcessAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
+// Thin adapter: PidEntry -> the structural {pid, processGroupId} shape the
+// canonical helper in @paperclipai/adapter-utils expects. The canonical helper
+// already enforces pid > 0 and processGroupId > 0 internally.
 function isTrackedProcessAlive(entry: PidEntry): boolean {
-  if (
-    process.platform !== "win32" &&
-    typeof entry.processGroupId === "number" &&
-    entry.processGroupId > 0 &&
-    isProcessAlive(-entry.processGroupId)
-  ) {
-    return true;
-  }
-  // Defense in depth: readPidFile already filters out pid <= 0, but guard
-  // here too so a bypass (direct caller) cannot reach process.kill(0, ...)
-  // (signal self) or process.kill(-N, ...) (broadcast).
-  return entry.pid > 0 && isProcessAlive(entry.pid);
+  return isTrackedProcessAliveBase({
+    pid: entry.pid,
+    processGroupId: entry.processGroupId,
+  });
 }
 
 function sendSignalToTrackedProcess(entry: PidEntry, signal: NodeJS.Signals): boolean {
