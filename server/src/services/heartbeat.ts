@@ -386,8 +386,18 @@ async function ensureManagedProjectWorkspace(input: {
   }
 }
 
-// SQL-level JSON truncation removed (local/jason fix) -- was using left() which splits multi-byte UTF-8.
-// Truncation now happens in TypeScript via summarizeHeartbeatRunResultJson() after the query.
+// LOCAL/JASON: SQL-level left() truncation removed from heartbeatRunListResultColumns
+// and guarded with a UTF-8-safe regex in heartbeatRunSafeResultJsonColumn.
+// Rationale: Paperclip's embedded Postgres is created with SQL_ASCII encoding, which
+// means Postgres treats text columns as raw bytes. `left(x, N)` then returns the first
+// N bytes -- not N characters -- and when N lands inside a multi-byte UTF-8 sequence
+// (e.g. box-drawing `─` = 0xe2 0x94 0x80 from Hermes CLI borders, or Japanese chars),
+// the orphaned lead byte causes Postgres to return a 22021 encoding error to the
+// UTF-8 client. See heartbeatRunListResultColumns / heartbeatRunSafeResultJsonColumn
+// for the fix sites. Truncation for small-payload reads happens in TypeScript via
+// summarizeHeartbeatRunResultJson() after the query.
+// TODO: PR upstream at paperclipai/paperclip; until accepted, re-apply after any
+// upstream merge that touches this file. Search this file for "LOCAL/JASON".
 const heartbeatRunProcessGroupIdColumn =
   heartbeatRuns.processGroupId ?? sql<number | null>`NULL`.as("processGroupId");
 
@@ -437,10 +447,12 @@ const heartbeatRunListContextColumns = {
 } as const;
 
 const heartbeatRunListResultColumns = {
-  resultSummary: sql<string | null>`left(${heartbeatRuns.resultJson} ->> 'summary', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS})`.as("resultSummary"),
-  resultResult: sql<string | null>`left(${heartbeatRuns.resultJson} ->> 'result', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS})`.as("resultResult"),
-  resultMessage: sql<string | null>`left(${heartbeatRuns.resultJson} ->> 'message', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS})`.as("resultMessage"),
-  resultError: sql<string | null>`left(${heartbeatRuns.resultJson} ->> 'error', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS})`.as("resultError"),
+  // LOCAL/JASON: left() removed -- splits UTF-8 mid-byte in SQL_ASCII DB (see line ~389).
+  // summarizeHeartbeatRunResultJson() truncates in TypeScript after fetch.
+  resultSummary: sql<string | null>`${heartbeatRuns.resultJson} ->> 'summary'`.as("resultSummary"),
+  resultResult: sql<string | null>`${heartbeatRuns.resultJson} ->> 'result'`.as("resultResult"),
+  resultMessage: sql<string | null>`${heartbeatRuns.resultJson} ->> 'message'`.as("resultMessage"),
+  resultError: sql<string | null>`${heartbeatRuns.resultJson} ->> 'error'`.as("resultError"),
   resultTotalCostUsd: sql<string | null>`${heartbeatRuns.resultJson} ->> 'total_cost_usd'`.as("resultTotalCostUsd"),
   resultCostUsd: sql<string | null>`${heartbeatRuns.resultJson} ->> 'cost_usd'`.as("resultCostUsd"),
   resultCostUsdCamel: sql<string | null>`${heartbeatRuns.resultJson} ->> 'costUsd'`.as("resultCostUsdCamel"),
@@ -453,12 +465,17 @@ const heartbeatRunSafeResultJsonColumn = sql<Record<string, unknown> | null>`
       then ${heartbeatRuns.resultJson}
     else jsonb_strip_nulls(
       jsonb_build_object(
-        'summary', left(${heartbeatRuns.resultJson} ->> 'summary', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}),
-        'result', left(${heartbeatRuns.resultJson} ->> 'result', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}),
-        'message', left(${heartbeatRuns.resultJson} ->> 'message', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}),
-        'error', left(${heartbeatRuns.resultJson} ->> 'error', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}),
-        'stdout', left(${heartbeatRuns.resultJson} ->> 'stdout', ${HEARTBEAT_RUN_RESULT_OUTPUT_MAX_CHARS}),
-        'stderr', left(${heartbeatRuns.resultJson} ->> 'stderr', ${HEARTBEAT_RUN_RESULT_OUTPUT_MAX_CHARS}),
+        -- LOCAL/JASON: wrap left() with regexp_replace to strip any trailing partial UTF-8 lead-byte sequence.
+        -- In SQL_ASCII DBs, left() truncates by bytes so can strand 0xe2 of a 3-byte box-drawing char (0xe2 0x94 0x80).
+        -- The regex strips [lead][0-2 continuations]$ (incomplete sequence); may occasionally remove a
+        -- complete trailing 1-3 byte char if it sits exactly at the boundary -- acceptable for the
+        -- oversized-jsonb code path (this whole CASE branch only fires when pg_column_size > MAX_BYTES).
+        'summary', regexp_replace(left(${heartbeatRuns.resultJson} ->> 'summary', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}), E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$', ''),
+        'result', regexp_replace(left(${heartbeatRuns.resultJson} ->> 'result', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}), E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$', ''),
+        'message', regexp_replace(left(${heartbeatRuns.resultJson} ->> 'message', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}), E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$', ''),
+        'error', regexp_replace(left(${heartbeatRuns.resultJson} ->> 'error', ${HEARTBEAT_RUN_RESULT_SUMMARY_MAX_CHARS}), E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$', ''),
+        'stdout', regexp_replace(left(${heartbeatRuns.resultJson} ->> 'stdout', ${HEARTBEAT_RUN_RESULT_OUTPUT_MAX_CHARS}), E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$', ''),
+        'stderr', regexp_replace(left(${heartbeatRuns.resultJson} ->> 'stderr', ${HEARTBEAT_RUN_RESULT_OUTPUT_MAX_CHARS}), E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$', ''),
         'stdoutTruncated', case
           when length(${heartbeatRuns.resultJson} ->> 'stdout') > ${HEARTBEAT_RUN_RESULT_OUTPUT_MAX_CHARS}
             then to_jsonb(true)

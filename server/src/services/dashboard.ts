@@ -63,7 +63,10 @@ export function dashboardService(db: Db) {
 
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const [{ monthSpend }] = await db
+      // LOCAL/JASON: guard against empty result array.
+      // Upstream destructures `[{ monthSpend }]` which throws TypeError for companies with no
+      // cost_events rows in the period (observed on Everaert Family). Use null-safe destructure.
+      const monthSpendRows = await db
         .select({
           monthSpend: sql<number>`coalesce(sum(${costEvents.costCents}), 0)::double precision`,
         })
@@ -74,6 +77,7 @@ export function dashboardService(db: Db) {
             gte(costEvents.occurredAt, monthStart),
           ),
         );
+      const monthSpend = monthSpendRows[0]?.monthSpend ?? 0;
 
       const monthSpendCents = Number(monthSpend);
       const utilization =

@@ -540,7 +540,14 @@ const issueListSelect = {
   description: sql<string | null>`
     CASE
       WHEN ${issues.description} IS NULL THEN NULL
-      ELSE substring(${issues.description} FROM 1 FOR ${ISSUE_LIST_DESCRIPTION_MAX_CHARS})
+      -- LOCAL/JASON: substring() truncates by bytes in SQL_ASCII DB and can split multi-byte UTF-8 sequences
+      -- (e.g. Japanese 0xe6 0xb3 0xa2 = wave). regexp_replace strips any trailing partial lead-byte sequence.
+      -- See server/src/services/heartbeat.ts:~389 for the canonical explanation of this fix pattern.
+      ELSE regexp_replace(
+        substring(${issues.description} FROM 1 FOR ${ISSUE_LIST_DESCRIPTION_MAX_CHARS}),
+        E'[\\xC0-\\xF7][\\x80-\\xBF]{0,2}$',
+        ''
+      )
     END
   `,
   status: issues.status,
